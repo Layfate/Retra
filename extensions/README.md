@@ -11,7 +11,7 @@ https://raw.githubusercontent.com/Layfate/Retra/main/extensions/index.json
 Each website is its own extension. Install the ones you want under **Browse → Extensions**; their GB, GBC and GBA sources then appear in **Sources**, where you can open and search them.
 
 - **FE Universe**: GBA: 251 ROM hacks with cover art, plus website search and downloads into Library
-- **GameBrew**: GBA: 80 ROM hacks with cover art, plus website search and downloads into Library
+- **GameBrew**: GBA: 81 ROM hacks with cover art, plus website search and downloads into Library
 - **Hackdex**: GB, GBC, GBA: website source, searched and downloaded in Retra's in-app browser
 - **Operation iDroid**: GBC, GBA: 109 ROM hacks with cover art, plus website search and downloads into Library
 - **PokéCoders**: GBC, GBA: 170 ROM hacks with cover art, plus website search and downloads into Library

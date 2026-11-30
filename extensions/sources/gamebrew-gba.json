@@ -204,10 +204,23 @@
       "genre": "Translations",
       "developer": "Acer_man",
       "year": "2026",
-      "updatedAt": 1792972800000,
-      "description": "Gyakuten Saiban 2 full English translation patch. Version 3.1.",
+      "updatedAt": 1795910400000,
+      "description": "Gyakuten Saiban 2 full English translation patch. Version 3.2.",
       "cover": "https://www.gamebrew.org/thumb.php?f=GS2GBAEnglish.png&width=400",
       "website": "https://www.gamebrew.org/wiki/Gyakuten_Saiban_2_GBA_English"
+    },
+    {
+      "id": "46549",
+      "title": "Gyakuten Saiban 3 English",
+      "platform": "GBA",
+      "gameType": "romhack",
+      "genre": "Translations",
+      "developer": "Acer_man",
+      "year": "2026",
+      "updatedAt": 1794700800000,
+      "description": "Gyakuten Saiban 3 full English translation patch. Version 0.17.07.",
+      "cover": "https://www.gamebrew.org/thumb.php?f=GS3GBAEnglish.png&width=400",
+      "website": "https://www.gamebrew.org/wiki/Gyakuten_Saiban_3_GBA_English"
     },
     {
       "id": "21404",
