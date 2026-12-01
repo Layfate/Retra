@@ -1,0 +1,19 @@
+{
+  "apiVersion": 1,
+  "id": "org.retra.pokemerald-ds",
+  "versionCode": 1,
+  "sources": [
+    {
+      "id": "pokemerald-nds",
+      "name": "PokéMerald DS",
+      "platforms": [
+        "NDS"
+      ],
+      "latest": true,
+      "catalogUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemerald-nds.json",
+      "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemerald.png",
+      "website": "https://pokemerald.com/",
+      "searchUrl": "https://pokemerald.com/?s={query}"
+    }
+  ]
+}

@@ -70,6 +70,22 @@
       "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/operationidroid.png"
     },
     {
+      "id": "org.retra.operationidroid-ds",
+      "name": "Operation iDroid DS",
+      "publisher": "Retra contributors (catalog of operationidroid.com)",
+      "versionCode": 1,
+      "versionName": "1.0",
+      "format": "retra.catalog",
+      "apiMin": 1,
+      "apiMax": 1,
+      "platforms": [
+        "NDS"
+      ],
+      "packageUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/packages/operationidroid-ds.json",
+      "sha256": "8ac66f8ff51676004eb1d88cce0ca9bfbb536d949a7847874a7679d81eeda620",
+      "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/operationidroid.png"
+    },
+    {
       "id": "org.retra.pokecoders",
       "name": "PokéCoders",
       "publisher": "Retra contributors (catalog of pokemoncoders.com)",
@@ -84,6 +100,22 @@
       ],
       "packageUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/packages/pokecoders.json",
       "sha256": "a3c2a5ae383a21abed7292ac4bd7db876091314f181d233e3a7617f14c9d1bbf",
+      "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokecoders.png"
+    },
+    {
+      "id": "org.retra.pokecoders-ds",
+      "name": "PokéCoders DS",
+      "publisher": "Retra contributors (catalog of pokemoncoders.com)",
+      "versionCode": 1,
+      "versionName": "1.0",
+      "format": "retra.catalog",
+      "apiMin": 1,
+      "apiMax": 1,
+      "platforms": [
+        "NDS"
+      ],
+      "packageUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/packages/pokecoders-ds.json",
+      "sha256": "c204d90aff7287813e2385d0e31918f388c837004f96f68c9ff50817506c41b3",
       "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokecoders.png"
     },
     {
@@ -122,6 +154,22 @@
       "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokeharbor.png"
     },
     {
+      "id": "org.retra.pokeharbor-ds",
+      "name": "PokéHarbor DS",
+      "publisher": "Retra contributors (catalog of pokeharbor.com)",
+      "versionCode": 1,
+      "versionName": "1.0",
+      "format": "retra.catalog",
+      "apiMin": 1,
+      "apiMax": 1,
+      "platforms": [
+        "NDS"
+      ],
+      "packageUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/packages/pokeharbor-ds.json",
+      "sha256": "2188b94fe4d8d21ca1f045d316a51e6b6909246cefb8f957298ad8d53e6b66fb",
+      "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokeharbor.png"
+    },
+    {
       "id": "org.retra.pokemerald",
       "name": "PokéMerald",
       "publisher": "Retra contributors (catalog of pokemerald.com)",
@@ -139,6 +187,22 @@
       "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemerald.png"
     },
     {
+      "id": "org.retra.pokemerald-ds",
+      "name": "PokéMerald DS",
+      "publisher": "Retra contributors (catalog of pokemerald.com)",
+      "versionCode": 1,
+      "versionName": "1.0",
+      "format": "retra.catalog",
+      "apiMin": 1,
+      "apiMax": 1,
+      "platforms": [
+        "NDS"
+      ],
+      "packageUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/packages/pokemerald-ds.json",
+      "sha256": "bc44ebca26d4fe428a6c0498dca2d481f15aef1ec4fac87b043bd841e9de14aa",
+      "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemerald.png"
+    },
+    {
       "id": "org.retra.pokemundo",
       "name": "PokeMundo",
       "publisher": "Retra contributors (catalog of pokemundo.com)",
@@ -153,6 +217,22 @@
       ],
       "packageUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/packages/pokemundo.json",
       "sha256": "f5e119140066572319b2678687570815583d97b6e4b5ecf5449947f45df2e7c4",
+      "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemundo.png"
+    },
+    {
+      "id": "org.retra.pokemundo-ds",
+      "name": "PokeMundo DS",
+      "publisher": "Retra contributors (catalog of pokemundo.com)",
+      "versionCode": 1,
+      "versionName": "1.0",
+      "format": "retra.catalog",
+      "apiMin": 1,
+      "apiMax": 1,
+      "platforms": [
+        "NDS"
+      ],
+      "packageUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/packages/pokemundo-ds.json",
+      "sha256": "609bd7c92082d43f4c248cd9f1c6a9403df3b6549ce7c08b4d865c5caecdea77",
       "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemundo.png"
     },
     {
@@ -207,6 +287,22 @@
       ],
       "packageUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/packages/romsgames.json",
       "sha256": "138c497f6be00d4cad5391f68103abd12989661e232e6a3aac17b55c7da177ee",
+      "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/romsgames.png"
+    },
+    {
+      "id": "org.retra.romsgames-ds",
+      "name": "Roms Games DS",
+      "publisher": "Retra contributors (catalog of romsgames.net)",
+      "versionCode": 1,
+      "versionName": "1.0",
+      "format": "retra.catalog",
+      "apiMin": 1,
+      "apiMax": 1,
+      "platforms": [
+        "NDS"
+      ],
+      "packageUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/packages/romsgames-ds.json",
+      "sha256": "67692d95a7816419135ec39760503572c7943c745ae4eb13b39b7e32711c4f09",
       "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/romsgames.png"
     }
   ]
