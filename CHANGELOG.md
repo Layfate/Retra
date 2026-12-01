@@ -1,3 +1,10 @@
+## Retra v1.1.1 — Gentler haptics default and clearer DS cheats
+
+- Controller haptics: the default D-pad vibration strength is now 30% (was 75% in v1.1.0). A strength you already set in Settings → Sound & haptics is kept.
+- Cheats: in a Nintendo DS game the cheat type reads "Action Replay DS" instead of offering the GB/GBA formats (GameShark, Code Breaker…), which DS does not use. Tapping it explains the format: pairs of 8-digit hex values per line, for example `94000130 FCFF0000`. DS cheats run on melonDS's Action Replay engine every frame.
+- Extension repository: the Roms Games DS catalog no longer hangs the weekly rebuild. Two DS releases share their first 128 id characters, which made unique-id generation loop forever; the DS extensions (PokéHarbor DS, PokeMundo DS, PokéCoders DS, PokéMerald DS, Operation iDroid DS, Roms Games DS) are now published.
+- `versionName 1.1.1`, `versionCode 458`.
+
 ## Retra v1.1.0 — Nintendo DS, a GBA/DS Screen Editor and stronger haptics
 
 - Nintendo DS: DS games (`.nds`, `.dsi`, `.srl`, or zipped) run on melonDS 1.1 with its JIT on arm64-v8a and x86_64 phones; 32-bit builds report DS as unsupported. Screen layouts per orientation (Stacked, Side by side, One screen, Large + small), Swap screens, screen gap, the touch screen, X/Y buttons, Close lid and Blow into microphone in the in-game menu. Settings → Advanced → Nintendo DS holds layouts, threaded 3D, JIT, fast memory and audio interpolation. melonDS is GPL-3.0; see `THIRD_PARTY_NOTICES.md`.

@@ -186,7 +186,7 @@ internal class ControllerFeedbackManager(
         /** Vibration strength setting range and default (percent). */
         internal const val HAPTIC_STRENGTH_MIN = 10
         internal const val HAPTIC_STRENGTH_MAX = 100
-        internal const val HAPTIC_STRENGTH_DEFAULT = 75
+        internal const val HAPTIC_STRENGTH_DEFAULT = 30
 
         /**
          * Amplitude (of 255) for a strength: 140 at 10%, the full motor at 100%.

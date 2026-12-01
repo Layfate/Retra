@@ -16,7 +16,7 @@ Accurate emulation on the [mGBA](https://mgba.io/) and [melonDS](https://melonds
 
 ## Download
 
-<a href="https://github.com/Layfate/Retra/releases/latest"><img src="https://img.shields.io/badge/version-v1.1.0-E0457B?style=for-the-badge&amp;label=Stable&amp;labelColor=27303D" height="24" alt="Retra Stable v1.1.0" /></a>
+<a href="https://github.com/Layfate/Retra/releases/latest"><img src="https://img.shields.io/badge/version-v1.1.1-E0457B?style=for-the-badge&amp;label=Stable&amp;labelColor=27303D" height="24" alt="Retra Stable v1.1.1" /></a>
 
 *Requires Android 8.0 or higher.*
 

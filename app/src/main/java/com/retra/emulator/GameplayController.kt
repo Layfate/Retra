@@ -766,6 +766,10 @@ internal fun MainActivity.renderCheatEditor(dialog: Dialog, existing: CheatEntry
     }
 
     typeValue = addField("Cheat type", { cheatTypeLabel(draft.type) }) {
+        if (isDsSession()) {
+            RetraNotice.makeText(this, "DS cheats use Action Replay DS codes: pairs of 8-digit hex values, like 94000130 FCFF0000", RetraNotice.LENGTH_LONG).show()
+            return@addField
+        }
         showCheatTypeDialog(draft.type) { type ->
             draft.type = type
             typeValue.text = cheatTypeLabel(type)
@@ -1009,7 +1013,9 @@ internal fun MainActivity.cheatTypeLabels(): Array<String> = arrayOf(
     "Raw code"
 )
 
-internal fun MainActivity.cheatTypeLabel(type: Int): String = cheatTypeLabels().getOrElse(type) { "Auto detect" }
+/** DS cheats are always Action Replay DS codes (melonDS); the GB/GBA formats do not apply. */
+internal fun MainActivity.cheatTypeLabel(type: Int): String =
+    if (isDsSession()) "Action Replay DS" else cheatTypeLabels().getOrElse(type) { "Auto detect" }
 
 internal fun MainActivity.cheatFile(romId: String = currentRomId): File = cheatRepository.cheatFile(romId)
 
