@@ -525,6 +525,13 @@ function displayTitle(base){
 }
 function officialGames(platform, entries, meta){
   const covers = new Map(entries.map(entry => [artKey(entry.name), entry.name]));
+  // Fallback art by title without the "(Region…)" suffix; the first entry wins, as a linear find would.
+  // Built once: scanning every entry per release took minutes for the ~7,500 DS releases.
+  const coversByBaseTitle = new Map();
+  for (const entry of entries) {
+    const base = entry.name.replace(/\s*\(.*$/, '');
+    if (!coversByBaseTitle.has(base)) coversByBaseTitle.set(base, entry.name);
+  }
   // Include cartridge releases without a thumbnail, rather than silently dropping those games.
   const releases = (meta.releases || []).map(name => {
     const regions = ((name.match(/\(([^)]*)\)/) || [])[1] || '').split(/,\s*/);
@@ -548,10 +555,15 @@ function officialGames(platform, entries, meta){
     const region = ((entry.name.match(/\(([^)]*)\)/) || [])[1] || '').split(/,\s*/).filter(region => /^[A-Z][a-z]+$|^USA$/.test(region)).join(', ');
     const year = (meta.releaseyear.get(key) || '').match(/^\d{4}$/)?.[0];
     let id = catalogId(`${title}`.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-')) || 'game';
-    for (let n = 2; ids.has(id); n++) id = catalogId(`${id.replace(/-\d+$/, '')}-${n}`);
+    // Shorten the stem so the "-n" suffix always fits in catalogId's 128 characters. Otherwise two long titles
+    // that share their first 128 characters (several DS releases do) lose the suffix and loop forever.
+    for (let n = 2; ids.has(id); n++) {
+      const suffix = `-${n}`;
+      id = catalogId(`${id.replace(/-\d+$/, '').slice(0, 128 - suffix.length)}${suffix}`);
+    }
     ids.add(id);
     const baseTitle = entry.name.replace(/\s*\(.*$/, '');
-    const art = covers.get(key) || entries.find(row => row.name.replace(/\s*\(.*$/, '') === baseTitle)?.name;
+    const art = covers.get(key) || coversByBaseTitle.get(baseTitle);
     const cover = art ? boxartUrl(platform, art) : '';
     return {
       id, title, platform,
@@ -804,5 +816,5 @@ if (require.main === module) {
   if (!base || !out) { console.error('Usage: node tools/extension-repo/build-repo.cjs <https-base-url/> <output-dir> [--homebrew]'); process.exit(2); }
   build(base, path.resolve(out), {homebrew}).catch(error => { console.error(error); process.exit(1); });
 }
-module.exports = {build, normalizeLicense, toGame, acceptedUrl, DS, ALL_PLATFORMS, DS_SUFFIX, SITES, ROMSGAMES, IDROID, GAMEBREW, FEU, WEB_ONLY, EXTENSION_VERSION, EXTENSION_PREFIX, LEGACY_BUNDLE, siteSummary, readme, plainText, websiteGame,
+module.exports = {build, boxartIndex, metadata, normalizeLicense, toGame, acceptedUrl, DS, ALL_PLATFORMS, DS_SUFFIX, SITES, ROMSGAMES, IDROID, GAMEBREW, FEU, WEB_ONLY, EXTENSION_VERSION, EXTENSION_PREFIX, LEGACY_BUNDLE, siteSummary, readme, plainText, websiteGame,
   websiteCatalogs, idroidGame, gamebrewGame, gamebrewCatalogs, feuGame, feuCatalogs, infobox, wikiText, siteDate, displayTitle, officialGames, LICENSE};

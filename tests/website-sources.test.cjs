@@ -119,6 +119,20 @@ test('official release lists include games missing box art and regional releases
   assert.equal(games[0].cover, undefined);
 });
 
+test('long titles that share their first 128 id characters still get unique ids (no infinite loop)', () => {
+  // Real case: two DS releases whose ids are identical up to the 128-character limit.
+  const stem = 'Zaidan Houjin Nihon Kanji Nouryoku Kentei Kyoukai Koushiki Soft 250 Mannin no Kanken Shin Kanken DS Taisaku Kanzenban Plus Edition';
+  const names = [`${stem} One (Japan)`, `${stem} Two (Japan)`, `${stem} Three (Japan)`, 'Short Title (USA)', 'Short Title 2 (USA)'];
+  const meta = {official:new Set(names.map(name => name.toLowerCase())), releases:names, names:new Map(),
+    developer:new Map(), publisher:new Map(), releaseyear:new Map(), genre:new Map()};
+  const games = officialGames('NDS', [], meta);
+  const ids = games.map(game => game.id);
+  assert.equal(games.length, 5);
+  assert.equal(new Set(ids).size, 5);
+  assert.ok(ids.every(id => id.length <= 128), ids.join('\n'));
+  assert.ok(ids.includes('short-title') && ids.includes('short-title-2'), 'ids below the limit are unchanged');
+});
+
 test('default repository publishes one extension per website and no all-in-one bundle', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'retra-sites-'));
   const originalFetch = global.fetch;
