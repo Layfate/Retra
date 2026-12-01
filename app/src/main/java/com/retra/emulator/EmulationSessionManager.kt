@@ -50,6 +50,15 @@ internal fun MainActivity.loadAutoState(force: Boolean = false): Boolean {
 internal fun MainActivity.loadAutoStateIfEnabled(): Boolean = loadAutoState(force = false)
 
 internal fun MainActivity.loadRomFile(file: File, requestedTitle: String, patchFile: File? = null, romId: String? = null) {
+    val isDsRom = file.extension.lowercase(Locale.US) in DS_EXTENSIONS
+    if (isDsRom && !runCatching { DsNative.isDsCoreAvailable() }.getOrDefault(false)) {
+        RetraNotice.makeText(this, "Nintendo DS games need a 64-bit (arm64) device", RetraNotice.LENGTH_LONG).show()
+        return
+    }
+    if (isDsRom && patchFile != null) {
+        RetraNotice.makeText(this, "ROM patches are not supported for DS games yet", RetraNotice.LENGTH_LONG).show()
+        return
+    }
     stopEmulation()
     // Persist the previous session before mGBA replaces its native core.
     // This also makes switching directly from one ROM to another safe.
@@ -82,7 +91,11 @@ internal fun MainActivity.loadRomFile(file: File, requestedTitle: String, patchF
         pendingStateLoadSlot = null
         RetraNotice.makeText(
             this,
-            if (patchFile != null) "mGBA could not load this ROM + patch" else "mGBA could not load this ROM",
+            when {
+                isDsRom -> "melonDS could not load this DS ROM"
+                patchFile != null -> "mGBA could not load this ROM + patch"
+                else -> "mGBA could not load this ROM"
+            },
             RetraNotice.LENGTH_LONG
         ).show()
         return
@@ -129,7 +142,9 @@ internal fun MainActivity.loadRomFile(file: File, requestedTitle: String, patchF
 
     val platform = getPlatform()
     currentPlatform = platform
+    dsState.lidClosed = false
     val system = when (platform) {
+        PLATFORM_DS -> "Nintendo DS"
         PLATFORM_GBA -> "Game Boy Advance"
         PLATFORM_GB -> when (currentRomExtension) {
             "gbc" -> "Game Boy Color"
@@ -142,7 +157,8 @@ internal fun MainActivity.loadRomFile(file: File, requestedTitle: String, patchF
     binding.gameTitle.text = currentRomTitle
     binding.systemLabel.text = if (patchFile != null) "$system • Patched" else system
 
-    val gbaShoulders = platform == PLATFORM_GBA
+    val gbaShoulders = platform == PLATFORM_GBA || platform == PLATFORM_DS
+    updateDsControlsVisibility()
     binding.buttonL.visibility = if (gbaShoulders) View.VISIBLE else View.INVISIBLE
     binding.buttonR.visibility = if (gbaShoulders) View.VISIBLE else View.INVISIBLE
 
@@ -197,14 +213,16 @@ internal fun MainActivity.startEmulation() {
         val cpuProfile = RetiredSettings.CPU_PROFILE
         val userFrameSkip = RetiredSettings.FRAME_SKIP
         val framePacer = EmulationFramePacer()
-        val turboGovernor = TurboThroughputGovernor(FRAME_TIME_NS)
+        // DS runs at 59.83 Hz, GB/GBA at 59.73 Hz.
+        val frameTimeNs = if (currentPlatform == PLATFORM_DS) DS_FRAME_TIME_NS else FRAME_TIME_NS
+        val turboGovernor = TurboThroughputGovernor(frameTimeNs)
         val turboSlicePlanner = TurboSlicePlanner()
         val performanceHints = EmulationPerformanceHints(this)
         val framePublishResult = GameplayFrameMailbox.PublishResult()
         val normalPrecisionWindow = EmulationFramePacer.precisionWindowForProfile(cpuProfile)
         framePacer.reset()
         turboGovernor.reset()
-        performanceHints.start(FRAME_TIME_NS)
+        performanceHints.start(frameTimeNs)
 
         // Automatic turbo renderer frameskip made the core advance correctly while
         // leaving an old framebuffer visible. That looked like dragging/low FPS.
@@ -219,7 +237,7 @@ internal fun MainActivity.startEmulation() {
             if (kotlin.math.abs(speed - lastSpeed) > 0.0001) {
                 framePacer.reset()
                 turboGovernor.reset()
-                turboSlicePlanner.reset(speed, FRAME_TIME_NS, turboPresentationHz)
+                turboSlicePlanner.reset(speed, frameTimeNs, turboPresentationHz)
                 audioController.onSpeedChanged(speed)
                 if (hasGameplayFramePresenter()) {
                     // During Speed Mode, keep one Choreographer callback armed per
@@ -257,7 +275,7 @@ internal fun MainActivity.startEmulation() {
             }
             val sliceCadenceNs = TurboFramePolicy.sliceCadenceNs(
                 speed = speed,
-                frameTimeNs = FRAME_TIME_NS,
+                frameTimeNs = frameTimeNs,
                 framesPerSlice = framesThisSlice
             )
 

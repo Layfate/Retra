@@ -114,7 +114,20 @@ class WebUiController(
                     fileCallback?.onReceiveValue(null)
                     fileCallback = filePathCallback
                     return try {
-                        val intent = fileChooserParams?.createIntent()
+                        // ROM and RetroArch overlay imports: Android has no MIME
+                        // type for .nds/.gba/.cfg, so a MIME-filtered picker can
+                        // hide the files. Open unfiltered; the importer validates.
+                        val romPicker = fileChooserParams?.acceptTypes.orEmpty()
+                            .any { it.trim().lowercase() in setOf(".nds", ".gba", ".gbc", ".gb", ".cfg") }
+                        val intent = if (romPicker) {
+                            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                type = "*/*"
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                if (fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                                }
+                            }
+                        } else fileChooserParams?.createIntent()
                             ?: Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                                 type = "image/*"
                                 addCategory(Intent.CATEGORY_OPENABLE)
@@ -137,6 +150,12 @@ class WebUiController(
         val callback = fileCallback
         fileCallback = null
         if (callback == null) return
+        // Our own multi-select ROM picker returns several files as ClipData.
+        val clip = data?.clipData
+        if (resultCode == android.app.Activity.RESULT_OK && clip != null && clip.itemCount > 0) {
+            callback.onReceiveValue(Array(clip.itemCount) { clip.getItemAt(it).uri })
+            return
+        }
         callback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
     }
 

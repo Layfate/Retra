@@ -101,6 +101,13 @@ jobs:
           test -f third_party/mgba/CMakeLists.txt
           echo "Locked mGBA source is ready for Gradle/CMake."
 
+      - name: Prepare locked melonDS source (Nintendo DS core)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/prepare_melonds.py
+          test -f third_party/melonDS/src/NDS.cpp
+
       - name: Print build tool versions
         shell: bash
         run: |

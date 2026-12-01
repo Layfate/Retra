@@ -14,6 +14,18 @@ Retra's native emulator integration is built around the mGBA emulator core.
 
 When building or redistributing Retra with mGBA, retain the mGBA license and notices from the exact source revision used for the build. Retra does not claim ownership of mGBA.
 
+## melonDS (Nintendo DS core)
+
+Retra's Nintendo DS support is built on the melonDS emulator core, compiled into `libemulator.so` for arm64-v8a and x86_64.
+
+- Project: melonDS
+- Upstream: https://github.com/melonDS-emu/melonDS
+- Copyright: the melonDS team (Arisotura and contributors)
+- License: GNU General Public License v3.0 or later (GPL-3.0-or-later)
+- Retra pinned revision: tag 1.1, `b86390e4428bf38ce4c1ce0e9ca446d6d25955e8` (see `third_party/melonDS.lock`; fetch with `tools/prepare_melonds.py`)
+
+melonDS is GPL-3.0. A Retra build that includes it is a combined work that must be distributed under GPL-3.0 terms (Retra's MPL-2.0 code permits this as a "Larger Work"), including offering the complete corresponding source. Retra does not claim ownership of melonDS.
+
 ## glslang and SPIRV-Cross (RetroArch .slang shaders)
 
 Retra's optional `libretra_shaders` compiles imported RetroArch `.slang` shaders with glslang (Vulkan GLSL to SPIR-V) and converts them to OpenGL ES GLSL with SPIRV-Cross.

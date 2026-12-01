@@ -160,7 +160,7 @@ internal class WebsiteDownloadResolver(private val http: BrowseHttp) {
         val assets = Regex(""""browser_download_url"\s*:\s*"([^"]+)"""").findAll(json).map { it.groupValues[1] }.toList()
         val best = assets.sortedBy { asset ->
             val ext = asset.substringAfterLast('.', "").lowercase(Locale.US)
-            listOf("gba", "gbc", "gb", "zip", "bps", "ups", "ips").indexOf(ext).let { if (it < 0) 99 else it }
+            listOf("gba", "gbc", "gb", "nds", "zip", "bps", "ups", "ips").indexOf(ext).let { if (it < 0) 99 else it }
         }.firstOrNull { asset -> SUPPORTED.any { asset.lowercase(Locale.US).endsWith(".$it") } }
             ?: error("The GitHub release has no ROM, ZIP or patch file")
         return Resolved(BrowseProtocol.https(best), null, -1, "GitHub")
@@ -177,7 +177,7 @@ internal class WebsiteDownloadResolver(private val http: BrowseHttp) {
             val name = resolved.fileName ?: fileNameFromDisposition(connection.getHeaderField("Content-Disposition"))
                 ?: fileNameFromUrl(connection.url.toString()).ifBlank { fileNameFromUrl(resolved.url) }
             require(SUPPORTED.any { name.lowercase(Locale.US).endsWith(".$it") }) {
-                "${resolved.host} file \"$name\" is not a GB, GBC, GBA, ZIP or patch file"
+                "${resolved.host} file \"$name\" is not a GB, GBC, GBA, NDS, ZIP or patch file"
             }
             val size = if (resolved.size > 0) resolved.size else connection.contentLengthLong
             return Resolved(resolved.url, name, size, resolved.host, resolved.aesKey, resolved.aesIv)
@@ -213,7 +213,7 @@ internal class WebsiteDownloadResolver(private val http: BrowseHttp) {
     internal companion object {
         const val PAGE_LIMIT = 4 * 1024 * 1024
         const val MAX_ATTEMPTS = 6
-        val SUPPORTED = setOf("gba", "gbc", "gb", "zip", "ips", "ups", "bps")
+        val SUPPORTED = setOf("gba", "gbc", "gb", "nds", "zip", "ips", "ups", "bps")
         val ANCHOR = Regex("""<a\b([^>]*)>(.*?)</a>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
         val HREF = Regex("""\bhref\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
         val TAG = Regex("<[^>]*>")

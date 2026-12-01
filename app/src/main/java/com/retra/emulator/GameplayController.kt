@@ -257,6 +257,7 @@ internal fun MainActivity.renderGameplayMainMenu(dialog: Dialog) {
             renderCheatsScreen(dialog)
         }
     }
+    addDsGameplayActions(content, dialog)
     addLayoutAndImportGameplayActions(content, dialog)
     addMenuAction(content, "Settings") { openInGameSettings(dialog) }
 
@@ -1158,7 +1159,7 @@ internal fun MainActivity.releaseAllKeys() {
     // avoids up to ten unnecessary JNI calls / Remote Link packets on every
     // menu open, pause or lifecycle transition.
     val heldMask = gameplayInputState.activeGameplayKeyMask
-    for (key in 0..9) {
+    for (key in 0..11) {
         if (heldMask and (1 shl key) == 0) continue
         try { setGameplayKey(key, false) } catch (_: Throwable) {}
     }

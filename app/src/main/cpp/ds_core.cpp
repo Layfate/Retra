@@ -1,0 +1,635 @@
+// Retra's Nintendo DS backend on melonDS. See ds_core.h.
+
+#include "ds_core.h"
+
+#include <algorithm>
+#include <atomic>
+#include <cctype>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <memory>
+#include <new>
+#include <string>
+#include <vector>
+
+#ifdef RETRA_DS_ENABLED
+#include <android/log.h>
+
+#include "Args.h"
+#include "GPU3D_Soft.h"
+#include "NDS.h"
+#include "NDSCart.h"
+#include "SPI_Firmware.h"
+#include "Savestate.h"
+#include "frontend/mic_blow.h"
+#endif
+
+namespace retra_ds {
+
+static std::string gLocalDirectory = "/data/local/tmp";
+
+void setLocalDirectory(const std::string& path) {
+    if (!path.empty()) gLocalDirectory = path;
+}
+
+const std::string& localDirectory() { return gLocalDirectory; }
+
+bool isDsRomPath(const char* path) {
+    if (!path) return false;
+    const char* dot = std::strrchr(path, '.');
+    if (!dot) return false;
+    std::string ext(dot + 1);
+    for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return ext == "nds" || ext == "dsi" || ext == "srl";
+}
+
+#ifndef RETRA_DS_ENABLED
+
+// 32-bit builds: melonDS has no JIT there, so DS is not offered.
+bool available() { return false; }
+bool active() { return false; }
+bool load(const char*, const char*, unsigned) { return false; }
+void shutdown() {}
+bool reset() { return false; }
+void runFrames(int, uint32_t) {}
+unsigned frameWidth() { return 256; }
+unsigned frameHeight() { return 384; }
+void copyFrame(int32_t*) {}
+bool touch(float, float, bool) { return false; }
+void releaseTouch() {}
+size_t readAudio(int16_t*, size_t, double, unsigned) { return 0; }
+void discardAudio() {}
+bool saveState(const char*) { return false; }
+bool loadState(const char*) { return false; }
+void clearCheats() {}
+bool addCheat(const std::string&, const std::string&, bool) { return false; }
+bool setOption(const std::string&, const std::string&) { return false; }
+void onNdsSaveWritten(const uint8_t*, uint32_t, uint32_t, uint32_t) {}
+void onCoreStopped() {}
+int readMicInput(int16_t*, int) { return 0; }
+
+#else
+
+using namespace melonDS;
+
+namespace {
+
+constexpr int SCREEN_W = 256;
+constexpr int SCREEN_H = 192;
+constexpr int SCREEN_PIXELS = SCREEN_W * SCREEN_H;
+// Flush battery saves once the game has stopped writing for this many frames.
+constexpr int SAVE_FLUSH_IDLE_FRAMES = 30;
+
+struct Rect {
+    int x = 0, y = 0, w = 0, h = 0;
+    bool contains(float px, float py) const {
+        return px >= x && py >= y && px < x + w && py < y + h;
+    }
+};
+
+struct Composition {
+    unsigned width = SCREEN_W;
+    unsigned height = SCREEN_H * 2;
+    Rect top;     // where the DS top screen is drawn (w == 0: hidden)
+    Rect bottom;  // where the DS bottom (touch) screen is drawn
+};
+
+struct Session {
+    std::unique_ptr<NDS> nds;
+    std::string savePath;
+    std::vector<uint8_t> saveData;
+    bool saveDirty = false;
+    int framesSinceSaveWrite = 0;
+
+    int layout = LAYOUT_STACKED;
+    bool swapScreens = false;
+    int gap = 0;  // DS pixels between screens (stacked / side by side)
+    Composition composition;
+
+    bool touching = false;
+    bool micBlowing = false;
+    size_t micPosition = 0;
+    bool lidClosed = false;
+    bool stopped = false;
+
+    std::vector<int16_t> audioScratch;
+    double audioPhase = 0.0;
+};
+
+std::unique_ptr<Session> gSession;
+
+// Options survive between games so the user's layout applies to the next ROM.
+int gLayout = LAYOUT_STACKED;
+bool gSwap = false;
+int gGap = 0;
+bool gThreaded3D = true;
+bool gJit = true;
+bool gFastMemory = false;
+int gInterpolation = 0;
+
+Composition composeFor(int layout, bool swap, int gap) {
+    Composition c;
+    gap = std::max(0, std::min(gap, 96));
+    switch (layout) {
+        case LAYOUT_SIDE_BY_SIDE: {
+            c.width = SCREEN_W * 2 + gap;
+            c.height = SCREEN_H;
+            Rect first{0, 0, SCREEN_W, SCREEN_H};
+            Rect second{SCREEN_W + gap, 0, SCREEN_W, SCREEN_H};
+            c.top = swap ? second : first;
+            c.bottom = swap ? first : second;
+            break;
+        }
+        case LAYOUT_SINGLE: {
+            c.width = SCREEN_W;
+            c.height = SCREEN_H;
+            Rect full{0, 0, SCREEN_W, SCREEN_H};
+            // Single shows the top screen; Swap shows the touch screen instead.
+            if (swap) c.bottom = full; else c.top = full;
+            break;
+        }
+        case LAYOUT_HYBRID: {
+            // Focused screen at 2x on the left, the other at 1x vertically
+            // centered on the right (DraStic's large + small arrangement).
+            c.width = SCREEN_W * 3;
+            c.height = SCREEN_H * 2;
+            Rect large{0, 0, SCREEN_W * 2, SCREEN_H * 2};
+            Rect small{SCREEN_W * 2, SCREEN_H / 2, SCREEN_W, SCREEN_H};
+            c.top = swap ? small : large;
+            c.bottom = swap ? large : small;
+            break;
+        }
+        case LAYOUT_STACKED:
+        default: {
+            c.width = SCREEN_W;
+            c.height = SCREEN_H * 2 + gap;
+            Rect first{0, 0, SCREEN_W, SCREEN_H};
+            Rect second{0, SCREEN_H + gap, SCREEN_W, SCREEN_H};
+            c.top = swap ? second : first;
+            c.bottom = swap ? first : second;
+            break;
+        }
+    }
+    return c;
+}
+
+void applyComposition(Session& s) {
+    s.layout = gLayout;
+    s.swapScreens = gSwap;
+    s.gap = gGap;
+    s.composition = composeFor(gLayout, gSwap, gGap);
+}
+
+bool readFile(const std::string& path, std::vector<uint8_t>& out) {
+    out.clear();
+    FILE* file = std::fopen(path.c_str(), "rb");
+    if (!file) return false;
+    if (std::fseek(file, 0, SEEK_END) != 0) { std::fclose(file); return false; }
+    const long size = std::ftell(file);
+    if (size < 0) { std::fclose(file); return false; }
+    std::rewind(file);
+    out.resize(static_cast<size_t>(size));
+    const size_t read = size > 0 ? std::fread(out.data(), 1, out.size(), file) : 0;
+    std::fclose(file);
+    return read == out.size();
+}
+
+bool writeFileAtomic(const std::string& path, const uint8_t* data, size_t size) {
+    if (path.empty()) return false;
+    const std::string temp = path + ".retra-tmp";
+    FILE* file = std::fopen(temp.c_str(), "wb");
+    if (!file) return false;
+    const size_t written = size ? std::fwrite(data, 1, size, file) : 0;
+    const bool flushed = std::fflush(file) == 0;
+    const bool closed = std::fclose(file) == 0;
+    if (written != size || !flushed || !closed) {
+        std::remove(temp.c_str());
+        return false;
+    }
+    if (std::rename(temp.c_str(), path.c_str()) != 0) {
+        std::remove(temp.c_str());
+        return false;
+    }
+    return true;
+}
+
+void flushSave(Session& s) {
+    if (!s.saveDirty || s.saveData.empty()) return;
+    if (writeFileAtomic(s.savePath, s.saveData.data(), s.saveData.size())) {
+        s.saveDirty = false;
+    } else {
+        __android_log_print(ANDROID_LOG_WARN, "RetraDS", "Could not write DS save %s", s.savePath.c_str());
+    }
+}
+
+void setClockToNow(NDS& nds) {
+    const std::time_t now = std::time(nullptr);
+    std::tm local{};
+    localtime_r(&now, &local);
+    nds.RTC.SetDateTime(local.tm_year + 1900, local.tm_mon + 1, local.tm_mday,
+                        local.tm_hour, local.tm_min, local.tm_sec);
+}
+
+void configureRenderer(NDS& nds) {
+    auto& renderer = static_cast<SoftRenderer&>(nds.GPU.GetRenderer3D());
+    renderer.SetThreaded(gThreaded3D, nds.GPU);
+}
+
+uint32_t toMelonKeyMask(uint32_t retraKeys) {
+    // melonDS input is active-low: a set bit means the button is released.
+    return (~retraKeys) & KEY_MASK_ALL;
+}
+
+inline uint32_t toArgb(uint32_t melon) {
+    // melonDS framebuffers are 0x00RRGGBB.
+    return 0xFF000000u | (melon & 0x00FFFFFFu);
+}
+
+void blit(const uint32_t* source, const Rect& rect, uint32_t* dest, unsigned destWidth) {
+    if (!source || rect.w <= 0 || rect.h <= 0) return;
+    const int scale = rect.w / SCREEN_W;
+    if (scale <= 1) {
+        for (int y = 0; y < SCREEN_H; ++y) {
+            const uint32_t* row = source + y * SCREEN_W;
+            uint32_t* out = dest + static_cast<size_t>(rect.y + y) * destWidth + rect.x;
+            for (int x = 0; x < SCREEN_W; ++x) out[x] = toArgb(row[x]);
+        }
+        return;
+    }
+    // Integer nearest-neighbour upscale keeps pixel art sharp.
+    for (int y = 0; y < SCREEN_H; ++y) {
+        const uint32_t* row = source + y * SCREEN_W;
+        for (int sy = 0; sy < scale; ++sy) {
+            uint32_t* out = dest + static_cast<size_t>(rect.y + y * scale + sy) * destWidth + rect.x;
+            for (int x = 0; x < SCREEN_W; ++x) {
+                const uint32_t pixel = toArgb(row[x]);
+                for (int sx = 0; sx < scale; ++sx) *out++ = pixel;
+            }
+        }
+    }
+}
+
+} // namespace
+
+bool available() { return true; }
+bool active() { return gSession && gSession->nds; }
+
+bool load(const char* romPath, const char* savePath, unsigned audioRate) {
+    shutdown();
+    if (!romPath) return false;
+
+    // Read straight into the buffer melonDS takes ownership of: DS ROMs can be
+    // hundreds of MiB, so never hold a second copy.
+    std::unique_ptr<u8[]> romData;
+    u32 romLength = 0;
+    {
+        FILE* file = std::fopen(romPath, "rb");
+        if (!file) return false;
+        std::fseek(file, 0, SEEK_END);
+        const long size = std::ftell(file);
+        std::rewind(file);
+        if (size < 0x200 || size > 0x20000000L) { std::fclose(file); return false; }
+        romLength = static_cast<u32>(size);
+        romData = std::unique_ptr<u8[]>(new (std::nothrow) u8[romLength]);
+        const bool ok = romData && std::fread(romData.get(), 1, romLength, file) == romLength;
+        std::fclose(file);
+        if (!ok) return false;
+    }
+
+    auto session = std::make_unique<Session>();
+    session->savePath = savePath ? savePath : "";
+
+    NDSCart::NDSCartArgs cartArgs{};
+    if (!session->savePath.empty()) {
+        std::vector<uint8_t> save;
+        if (readFile(session->savePath, save) && !save.empty()) {
+            cartArgs.SRAM = std::make_unique<u8[]>(save.size());
+            std::memcpy(cartArgs.SRAM.get(), save.data(), save.size());
+            cartArgs.SRAMLength = static_cast<u32>(save.size());
+            session->saveData = std::move(save);
+        }
+    }
+
+    auto cart = NDSCart::ParseROM(std::move(romData), romLength, session.get(), std::move(cartArgs));
+    if (!cart) {
+        __android_log_print(ANDROID_LOG_ERROR, "RetraDS", "melonDS could not parse %s", romPath);
+        return false;
+    }
+
+    NDSArgs args{};
+    // Built-in FreeBIOS + generated firmware: no dumps needed. Direct boot
+    // is forced below because FreeBIOS cannot run the firmware menu.
+    args.Firmware = Firmware(0);
+    if (gJit) {
+        JITArgs jit{};
+        jit.FastMemory = gFastMemory;
+        args.JIT = jit;
+    } else {
+        args.JIT = std::nullopt;
+    }
+    args.Interpolation = static_cast<AudioInterpolation>(std::max(0, std::min(gInterpolation, 4)));
+    args.OutputSampleRate = static_cast<double>(audioRate ? audioRate : 48000u);
+
+    session->nds = std::make_unique<NDS>(std::move(args), session.get());
+    NDS& nds = *session->nds;
+    nds.Reset();
+    nds.SetNDSCart(std::move(cart));
+    nds.Reset();
+    setClockToNow(nds);
+    configureRenderer(nds);
+    nds.SetupDirectBoot("game.nds");
+    nds.Start();
+
+    // A cart without an existing save gets its detected size from melonDS.
+    if (session->saveData.empty()) {
+        const u32 length = nds.GetNDSSaveLength();
+        if (length > 0) {
+            if (const u8* memory = nds.GetNDSSave()) {
+                session->saveData.assign(memory, memory + length);
+            }
+        }
+    }
+
+    applyComposition(*session);
+    gSession = std::move(session);
+    return true;
+}
+
+void shutdown() {
+    if (!gSession) return;
+    flushSave(*gSession);
+    if (gSession->nds) gSession->nds->Stop();
+    gSession->nds.reset();
+    gSession.reset();
+}
+
+bool reset() {
+    if (!active()) return false;
+    Session& s = *gSession;
+    flushSave(s);
+    s.nds->Reset();
+    setClockToNow(*s.nds);
+    s.nds->SetupDirectBoot("game.nds");
+    s.nds->Start();
+    s.stopped = false;
+    s.touching = false;
+    return true;
+}
+
+void runFrames(int frames, uint32_t keys) {
+    if (!active()) return;
+    Session& s = *gSession;
+    NDS& nds = *s.nds;
+    if (s.stopped) return;
+    const int count = std::max(1, std::min(frames, 16));
+    for (int i = 0; i < count; ++i) {
+        nds.SetKeyMask(toMelonKeyMask(keys));
+        if (nds.IsLidClosed() != s.lidClosed) nds.SetLidClosed(s.lidClosed);
+        nds.RunFrame();
+        if (s.saveDirty && ++s.framesSinceSaveWrite >= SAVE_FLUSH_IDLE_FRAMES) {
+            flushSave(s);
+        }
+    }
+}
+
+unsigned frameWidth() { return active() ? gSession->composition.width : composeFor(gLayout, gSwap, gGap).width; }
+unsigned frameHeight() { return active() ? gSession->composition.height : composeFor(gLayout, gSwap, gGap).height; }
+
+void copyFrame(int32_t* destination) {
+    if (!active() || !destination) return;
+    Session& s = *gSession;
+    NDS& nds = *s.nds;
+    const Composition& c = s.composition;
+    auto* out = reinterpret_cast<uint32_t*>(destination);
+    std::fill(out, out + static_cast<size_t>(c.width) * c.height, 0xFF000000u);
+    const int front = nds.GPU.FrontBuffer;
+    const uint32_t* top = nds.GPU.Framebuffer[front][0].get();
+    const uint32_t* bottom = nds.GPU.Framebuffer[front][1].get();
+    blit(top, c.top, out, c.width);
+    blit(bottom, c.bottom, out, c.width);
+}
+
+bool touch(float frameX, float frameY, bool down) {
+    if (!active()) return false;
+    Session& s = *gSession;
+    const Rect& r = s.composition.bottom;
+    if (r.w <= 0) return false;
+    if (!down) {
+        releaseTouch();
+        return false;
+    }
+    const bool inside = r.contains(frameX, frameY);
+    // A drag that started on the touch screen keeps tracking at the edge.
+    if (!inside && !s.touching) return false;
+    float x = (frameX - r.x) * SCREEN_W / static_cast<float>(r.w);
+    float y = (frameY - r.y) * SCREEN_H / static_cast<float>(r.h);
+    x = std::max(0.0f, std::min(x, static_cast<float>(SCREEN_W - 1)));
+    y = std::max(0.0f, std::min(y, static_cast<float>(SCREEN_H - 1)));
+    s.nds->TouchScreen(static_cast<u16>(x), static_cast<u16>(y));
+    s.touching = true;
+    return true;
+}
+
+void releaseTouch() {
+    if (!active()) return;
+    gSession->nds->ReleaseScreen();
+    gSession->touching = false;
+}
+
+size_t readAudio(int16_t* output, size_t maxFrames, double speed, unsigned) {
+    if (!active() || !output || maxFrames == 0) return 0;
+    Session& s = *gSession;
+    SPU& spu = s.nds->SPU;
+    speed = std::max(1.0, std::min(speed, 16.0));
+
+    if (speed <= 1.0001) {
+        return static_cast<size_t>(spu.ReadOutput(output, static_cast<int>(maxFrames)));
+    }
+
+    // Fast-forward: average each `speed`-sized group of frames into one, so
+    // the audible stream stays at wall-clock length without aliasing hard.
+    const int available = spu.GetOutputSize();
+    if (available <= 0) return 0;
+    const size_t wanted = std::min(static_cast<size_t>(available),
+                                   static_cast<size_t>(maxFrames * speed + 2));
+    s.audioScratch.resize(wanted * 2);
+    const int got = spu.ReadOutput(s.audioScratch.data(), static_cast<int>(wanted));
+    size_t produced = 0;
+    double position = s.audioPhase;
+    while (produced < maxFrames) {
+        const size_t begin = static_cast<size_t>(position);
+        const size_t end = static_cast<size_t>(position + speed);
+        if (end > static_cast<size_t>(got) || begin >= end) break;
+        int32_t left = 0, right = 0;
+        for (size_t i = begin; i < end; ++i) {
+            left += s.audioScratch[i * 2];
+            right += s.audioScratch[i * 2 + 1];
+        }
+        const int32_t n = static_cast<int32_t>(end - begin);
+        output[produced * 2] = static_cast<int16_t>(left / n);
+        output[produced * 2 + 1] = static_cast<int16_t>(right / n);
+        ++produced;
+        position += speed;
+    }
+    s.audioPhase = std::max(0.0, position - got);
+    return produced;
+}
+
+void discardAudio() {
+    if (!active()) return;
+    gSession->nds->SPU.DrainOutput();
+    gSession->audioPhase = 0.0;
+}
+
+bool saveState(const char* path) {
+    if (!active() || !path) return false;
+    Savestate state;
+    if (state.Error) return false;
+    gSession->nds->DoSavestate(&state);
+    if (state.Error) return false;
+    return writeFileAtomic(path, static_cast<const uint8_t*>(state.Buffer()), state.Length());
+}
+
+bool loadState(const char* path) {
+    if (!active() || !path) return false;
+    std::vector<uint8_t> bytes;
+    if (!readFile(path, bytes) || bytes.empty()) return false;
+    NDS& nds = *gSession->nds;
+
+    auto backup = std::make_unique<Savestate>(Savestate::DEFAULT_SIZE);
+    if (backup->Error || !nds.DoSavestate(backup.get()) || backup->Error) return false;
+
+    Savestate state(bytes.data(), static_cast<u32>(bytes.size()), false);
+    if (!nds.DoSavestate(&state) || state.Error) {
+        backup->Rewind(false);
+        nds.DoSavestate(backup.get());
+        return false;
+    }
+    gSession->touching = false;
+    nds.ReleaseScreen();
+    return true;
+}
+
+void clearCheats() {
+    if (!active()) return;
+    gSession->nds->AREngine.Cheats.clear();
+}
+
+bool addCheat(const std::string& name, const std::string& code, bool enabled) {
+    if (!active()) return false;
+    // Action Replay DS: pairs of 32-bit hex words ("XXXXXXXX YYYYYYYY").
+    std::vector<u32> words;
+    std::string token;
+    auto flush = [&]() -> bool {
+        if (token.empty()) return true;
+        if (token.size() != 8) return false;
+        words.push_back(static_cast<u32>(std::stoul(token, nullptr, 16)));
+        token.clear();
+        return true;
+    };
+    for (char c : code) {
+        if (std::isxdigit(static_cast<unsigned char>(c))) {
+            token += c;
+            if (token.size() > 8) return false;
+        } else if (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == ':' || c == '-') {
+            if (!flush()) return false;
+        } else {
+            return false;
+        }
+    }
+    if (!flush() || words.empty() || (words.size() % 2) != 0) return false;
+
+    ARCode cheat{};
+    cheat.Parent = nullptr;
+    cheat.Name = name;
+    cheat.Enabled = enabled;
+    cheat.Code = std::move(words);
+    gSession->nds->AREngine.Cheats.push_back(std::move(cheat));
+    return true;
+}
+
+static bool parseFlag(const std::string& value) {
+    return value == "1" || value == "true" || value == "on" || value == "yes";
+}
+
+static int parseInt(const std::string& value, int fallback) {
+    try { return std::stoi(value); } catch (...) { return fallback; }
+}
+
+bool setOption(const std::string& key, const std::string& value) {
+    const unsigned oldWidth = frameWidth();
+    const unsigned oldHeight = frameHeight();
+
+    if (key == "retra.ds.layout") {
+        gLayout = std::max(0, std::min(parseInt(value, LAYOUT_STACKED), static_cast<int>(LAYOUT_HYBRID)));
+    } else if (key == "retra.ds.swap") {
+        gSwap = parseFlag(value);
+    } else if (key == "retra.ds.gap") {
+        gGap = std::max(0, std::min(parseInt(value, 0), 96));
+    } else if (key == "retra.ds.threaded3d") {
+        gThreaded3D = parseFlag(value);
+        if (active()) configureRenderer(*gSession->nds);
+    } else if (key == "retra.ds.jit") {
+        gJit = parseFlag(value);  // applies to the next game
+    } else if (key == "retra.ds.fastmem") {
+        gFastMemory = parseFlag(value);  // applies to the next game
+    } else if (key == "retra.ds.interpolation") {
+        gInterpolation = std::max(0, std::min(parseInt(value, 0), 4));
+        if (active()) gSession->nds->SPU.SetInterpolation(static_cast<AudioInterpolation>(gInterpolation));
+    } else if (key == "retra.ds.lid") {
+        if (active()) gSession->lidClosed = parseFlag(value);
+        return false;
+    } else if (key == "retra.ds.mic") {
+        if (active()) {
+            gSession->micBlowing = parseFlag(value);
+            if (!gSession->micBlowing) gSession->micPosition = 0;
+        }
+        return false;
+    } else {
+        return false;
+    }
+
+    if (active()) {
+        gSession->composition = composeFor(gLayout, gSwap, gGap);
+        if (gSession->touching) releaseTouch();
+    }
+    return frameWidth() != oldWidth || frameHeight() != oldHeight;
+}
+
+void onNdsSaveWritten(const uint8_t* data, uint32_t length, uint32_t offset, uint32_t count) {
+    if (!gSession || !data || length == 0) return;
+    Session& s = *gSession;
+    if (s.saveData.size() != length) {
+        s.saveData.assign(data, data + length);
+    } else if (offset < length) {
+        const uint32_t n = std::min(count, length - offset);
+        std::memcpy(s.saveData.data() + offset, data + offset, n);
+    }
+    s.saveDirty = true;
+    s.framesSinceSaveWrite = 0;
+}
+
+void onCoreStopped() {
+    if (gSession) gSession->stopped = true;
+}
+
+int readMicInput(int16_t* data, int maxLength) {
+    if (!gSession || !data || maxLength <= 0) return 0;
+    Session& s = *gSession;
+    if (!s.micBlowing) {
+        std::fill(data, data + maxLength, static_cast<int16_t>(0));
+        return maxLength;
+    }
+    // Loop melonDS's recorded "blow into the mic" sample while held.
+    constexpr size_t sampleCount = sizeof(mic_blow) / sizeof(mic_blow[0]);
+    for (int i = 0; i < maxLength; ++i) {
+        data[i] = mic_blow[s.micPosition];
+        s.micPosition = (s.micPosition + 1) % sampleCount;
+    }
+    return maxLength;
+}
+
+#endif // RETRA_DS_ENABLED
+
+} // namespace retra_ds

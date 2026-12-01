@@ -1,0 +1,146 @@
+/* Screen Editor: tool row (GBA/DS switch, grid, styles), DS screen preview,
+   X/Y cluster visibility and the grouped Add control / Layout styles sheets. */
+
+/* One centred tool row between Back and +, instead of loose floating buttons. */
+.screen-editor-tools{
+  position:fixed;
+  z-index:31;
+  top:30px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+body.screen-editor-landscape .screen-editor-tools{top:66px;}
+.screen-editor-tools .screen-grid-toggle{
+  position:static !important;
+  transform:none !important;
+  top:auto !important;
+  left:auto !important;
+  width:44px;
+  min-width:44px;
+  padding:0;
+}
+.screen-editor-tools .screen-grid-toggle span{display:none;}
+.screen-editor-tool-btn{
+  width:44px;
+  height:44px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:15px;
+  border:1px solid rgba(255,255,255,.14);
+  background:rgba(55,60,73,.82);
+  color:#fff;
+  box-shadow:0 7px 18px rgba(0,0,0,.24);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+.screen-editor-tool-btn svg{
+  width:19px;
+  height:19px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.6;
+  stroke-linecap:round;
+}
+
+.editor-system-switch{
+  display:flex;
+  height:44px;
+  padding:3px;
+  gap:2px;
+  box-sizing:border-box;
+  border-radius:15px;
+  border:1px solid rgba(255,255,255,.14);
+  background:rgba(55,60,73,.82);
+  box-shadow:0 7px 18px rgba(0,0,0,.24);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+.editor-system-switch[hidden]{display:none;}
+.editor-system-switch button{
+  min-width:46px;
+  padding:0 10px;
+  border:0;
+  border-radius:12px;
+  background:transparent;
+  color:rgba(255,255,255,.72);
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.02em;
+}
+.editor-system-switch button.active{
+  background:var(--accent, #9ecaff);
+  color:var(--m3-on-primary, #0b0d12);
+}
+.editor-system-switch button:disabled{opacity:.38;}
+
+/* X/Y belong to the DS layout only. */
+#screenPreviewShell:not([data-system="ds"]) .preview-xy{display:none !important;}
+
+/* DS: outline both screens of the chosen layout inside the game frame. */
+.ds-preview-screens{
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+}
+.ds-preview-screen{
+  position:absolute;
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px dashed rgba(255,255,255,.3);
+  border-radius:4px;
+  color:rgba(255,255,255,.5);
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.02em;
+}
+.ds-preview-screen.touch{background:rgba(255,255,255,.05);}
+#screenPreviewShell[data-system="ds"] .screen-watermark{opacity:0;}
+
+/* Add control: titled groups (Buttons / Combos & turbo / Shortcuts). */
+.add-control-section[hidden]{display:none;}
+.add-control-section-title,
+.restore-default-controls-title{
+  padding:14px 22px 4px;
+  color:var(--m3-on-surface-variant, rgba(255,255,255,.62));
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+}
+.add-control-section .add-control-item{padding-top:12px;padding-bottom:12px;}
+
+/* Layout styles sheet. */
+.layout-styles-hint{
+  display:block;
+  margin-top:4px;
+  color:var(--m3-on-surface-variant, rgba(255,255,255,.62));
+  font-size:13px;
+  line-height:1.4;
+}
+.layout-style-item{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:3px;
+  padding:12px 22px;
+  border:0;
+  border-radius:12px;
+  background:transparent;
+  color:var(--m3-on-surface, #fff);
+  text-align:left;
+}
+.layout-style-item strong{font-size:15px;font-weight:600;}
+.layout-style-item span{
+  color:var(--m3-on-surface-variant, rgba(255,255,255,.62));
+  font-size:13px;
+  line-height:1.35;
+}
+.layout-style-item:active{background:var(--m3-state-press, rgba(255,255,255,.1));}

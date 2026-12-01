@@ -34,7 +34,7 @@ test('speed changes reset turbo pacing and audio time-scale state before the fir
   assert.ok(speedChange);
   assert.match(speedChange[0], /framePacer\.reset\(\)/);
   assert.match(speedChange[0], /turboGovernor\.reset\(\)/);
-  assert.match(speedChange[0], /turboSlicePlanner\.reset\(speed, FRAME_TIME_NS, turboPresentationHz\)/);
+  assert.match(speedChange[0], /turboSlicePlanner\.reset\(speed, frameTimeNs, turboPresentationHz\)/);
   assert.match(speedChange[0], /audioController\.onSpeedChanged\(speed\)/);
   assert.match(audio, /fun onSpeedChanged\(speed: Double\)[\s\S]*prepareTransform\(normalizeSpeed\(speed\)\)/);
 });

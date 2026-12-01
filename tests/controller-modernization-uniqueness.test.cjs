@@ -17,8 +17,10 @@ test('screen editor prevents duplicate control types and hides already-added row
 
 test('built-in A\/B cluster owns A and B so individual duplicates are unavailable', () => {
   const js = read('app/src/main/assets/retra/controller-editor-ui.js') + '\n' + read('app/src/main/assets/retra/screen-editor.js');
-  assert.match(js, /firstType === 'ab'.*secondType === 'buttonA'.*secondType === 'buttonB'/s);
-  assert.match(js, /secondType === 'ab'.*firstType === 'buttonA'.*firstType === 'buttonB'/s);
+  // A/B and the DS X/Y cluster share one rule: a cluster conflicts with its own single buttons.
+  assert.match(js, /previewClusterMembers = \{ ab: \['buttonA', 'buttonB'\], xy: \['buttonX', 'buttonY'\] \}/);
+  assert.match(js, /firstType === cluster && members\.includes\(secondType\)/);
+  assert.match(js, /secondType === cluster && members\.includes\(firstType\)/);
 });
 
 test('classic controller visuals remain active while uniqueness logic stays separate', () => {

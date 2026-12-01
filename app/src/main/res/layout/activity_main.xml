@@ -389,6 +389,53 @@
                     android:textStyle="bold" />
             </FrameLayout>
 
+            <!-- Nintendo DS X/Y row. Shown only for DS games, placed right
+                 above the A/B group so the four face buttons form a grid. -->
+            <FrameLayout
+                android:id="@+id/xyContainer"
+                android:layout_width="150dp"
+                android:layout_height="94dp"
+                android:splitMotionEvents="true"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="18dp"
+                android:layout_marginBottom="110dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/buttonY"
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
+                    android:layout_gravity="center_vertical|start"
+                    android:background="@drawable/bg_controller_circle"
+                    android:gravity="center"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="Y"
+                    android:textColor="#FF767D85"
+                    android:shadowColor="#CCFFFFFF"
+                    android:shadowDy="1"
+                    android:shadowRadius="0.01"
+                    android:paddingBottom="2.5dp"
+                    android:textSize="23sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/buttonX"
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
+                    android:layout_gravity="center_vertical|end"
+                    android:background="@drawable/bg_controller_circle"
+                    android:gravity="center"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="X"
+                    android:textColor="#FF767D85"
+                    android:shadowColor="#CCFFFFFF"
+                    android:shadowDy="1"
+                    android:shadowRadius="0.01"
+                    android:paddingBottom="2.5dp"
+                    android:textSize="23sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+
         </FrameLayout>
     </FrameLayout>
 </FrameLayout>

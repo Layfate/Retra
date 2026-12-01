@@ -12,7 +12,7 @@ test('landscape primary controls default to 105% while utility controls stay ind
   assert.match(native, /landscapePrimaryScale = 1\.05f/);
   assert.match(native, /buttonL, binding\.buttonR, binding\.dpadContainer, binding\.abContainer/);
   assert.match(editor, /DEFAULT_CONTROLLER_SCALE_LANDSCAPE_PRIMARY = 1\.05/);
-  assert.match(editor, /landscapePrimaryBaseControls = new Set\(\['shoulderLeft', 'shoulderRight', 'dpad', 'ab'\]\)/);
+  assert.match(editor, /landscapePrimaryBaseControls = new Set\(\['shoulderLeft', 'shoulderRight', 'dpad', 'ab', 'xy'\]\)/);
 });
 
 test('Screen Editor has a persistent editor-only grid and aligned safe toolbar row', () => {

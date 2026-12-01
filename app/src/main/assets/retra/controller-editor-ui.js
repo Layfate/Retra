@@ -3,7 +3,7 @@
 // state when invoked after screen-editor.js has initialized its bindings.
 
 const DEFAULT_CONTROLLER_SCALE_LANDSCAPE_PRIMARY = 1.05;
-const landscapePrimaryBaseControls = new Set(['shoulderLeft', 'shoulderRight', 'dpad', 'ab']);
+const landscapePrimaryBaseControls = new Set(['shoulderLeft', 'shoulderRight', 'dpad', 'ab', 'xy']);
 
 function defaultBaseControllerScale(controlId, orientation = currentEditorOrientation()){
   if (orientation === 'landscape' && landscapePrimaryBaseControls.has(controlId)) {
@@ -14,13 +14,15 @@ function defaultBaseControllerScale(controlId, orientation = currentEditorOrient
 
 // A control type can exist only once in each orientation-specific layout.
 // The built-in A/B cluster also owns the A and B gameplay actions, so the
-// individual A/B add-items are hidden while that cluster is present.
+// individual A/B add-items are hidden while that cluster is present. The DS
+// X/Y cluster works the same way for X and Y.
+const previewClusterMembers = { ab: ['buttonA', 'buttonB'], xy: ['buttonX', 'buttonY'] };
 function previewControlTypesConflict(firstType, secondType){
   if (!firstType || !secondType) return false;
   if (firstType === secondType) return true;
-  return (
-    (firstType === 'ab' && (secondType === 'buttonA' || secondType === 'buttonB')) ||
-    (secondType === 'ab' && (firstType === 'buttonA' || firstType === 'buttonB'))
+  return Object.entries(previewClusterMembers).some(([cluster, members]) =>
+    (firstType === cluster && members.includes(secondType)) ||
+    (secondType === cluster && members.includes(firstType))
   );
 }
 
@@ -70,8 +72,14 @@ function refreshAddControlAvailability(){
 
   addControlItems.forEach(item => {
     const type = item.dataset.controlType;
-    const alreadyAdded = Boolean(type && isPreviewControlTypePlaced(type));
-    setAddControlItemAvailability(item, alreadyAdded);
+    // X and Y exist only on the DS layout.
+    const unavailable = Boolean(type && (!isPreviewControlForSystem(type) || isPreviewControlTypePlaced(type)));
+    setAddControlItemAvailability(item, unavailable);
+  });
+  // A section title disappears with the last control it lists.
+  addControlList.querySelectorAll('.add-control-section').forEach(section => {
+    const anyVisible = [...section.querySelectorAll('.add-control-item')].some(item => item.style.display !== 'none' && !item.hidden);
+    section.hidden = !anyVisible;
   });
 
   let emptyState = addControlList.querySelector('.add-control-empty-state');
@@ -106,6 +114,10 @@ function makeExtraControlMarkup(type){
       return '<span class="extra-control-face circle-text">A</span>';
     case 'buttonB':
       return '<span class="extra-control-face circle-text">B</span>';
+    case 'buttonX':
+      return '<span class="extra-control-face circle-text">X</span>';
+    case 'buttonY':
+      return '<span class="extra-control-face circle-text">Y</span>';
     case 'comboAB':
       return '<span class="extra-control-face circle-text">AB</span>';
     case 'comboLR':
@@ -149,6 +161,12 @@ function makeAddControlItemInnerMarkup(type){
       return `<span class="add-control-icon native-start-select-preview" aria-hidden="true"><i></i><i></i></span><span class="add-control-label">${label}</span>`;
     case 'ab':
       return `<span class="add-control-icon duo"><span>B</span><span>A</span></span><span class="add-control-label">${label}</span>`;
+    case 'xy':
+      return `<span class="add-control-icon duo"><span>Y</span><span>X</span></span><span class="add-control-label">${label}</span>`;
+    case 'buttonX':
+      return '<span class="add-control-icon circle">X</span><span class="add-control-label">Button X</span>';
+    case 'buttonY':
+      return '<span class="add-control-icon circle">Y</span><span class="add-control-label">Button Y</span>';
     case 'buttonA':
       return '<span class="add-control-icon circle">A</span><span class="add-control-label">Button A</span>';
     case 'buttonB':

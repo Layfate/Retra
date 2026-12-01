@@ -18,8 +18,10 @@ test('separate A and B controls are applied to native gameplay', () => {
 });
 
 test('A/B grouped control and separate A or B cannot coexist in editor', () => {
-  assert.match(editor, /firstType === 'ab'.*secondType === 'buttonA'.*secondType === 'buttonB'/s);
-  assert.match(editor, /secondType === 'ab'.*firstType === 'buttonA'.*firstType === 'buttonB'/s);
+  // A/B and the DS X/Y cluster share one rule: a cluster conflicts with its own single buttons.
+  assert.match(editor, /previewClusterMembers = \{ ab: \['buttonA', 'buttonB'\], xy: \['buttonX', 'buttonY'\] \}/);
+  assert.match(editor, /firstType === cluster && members\.includes\(secondType\)/);
+  assert.match(editor, /secondType === cluster && members\.includes\(firstType\)/);
   assert.match(editor, /if \(isPreviewControlTypePlaced\(type\)\)/);
   assert.match(editor, /item\.hidden = alreadyAdded/);
 });

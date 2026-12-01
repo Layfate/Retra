@@ -42,3 +42,15 @@ The script uses a sparse checkout (upstream test fixtures are large and exceed W
 limits). The library is optional: without the checkout CMake skips it, and Retra falls back to
 its built-in text converter, which handles far fewer slang shaders. Release builds should
 include it.
+
+# melonDS (Nintendo DS core)
+
+DS games run on melonDS, pinned in `third_party/melonDS.lock` (tag 1.1) and fetched with:
+
+```bash
+python3 tools/prepare_melonds.py
+```
+
+CMake builds it only for arm64-v8a and x86_64, where melonDS has a JIT recompiler; 32-bit ABIs
+build without DS support. Without the checkout, CMake prints a warning and DS is disabled.
+melonDS is GPL-3.0; see the repository-root `THIRD_PARTY_NOTICES.md`.

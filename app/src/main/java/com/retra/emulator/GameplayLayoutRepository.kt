@@ -15,13 +15,21 @@ class GameplayLayoutRepository(
     private val controllerLayoutPref: String = "controller_layout_v390",
     private val screenLayoutPref: String = "screen_layout_v388"
 ) {
-    fun readBundle(romId: String, portrait: Boolean): JSONObject? {
-        val requested = layoutFile(romId.ifBlank { "_default" }, portrait)
-        val fallback = layoutFile("_default", portrait)
+    /**
+     * Reads [romId]'s layout, else the system layout [fallbackId]: "_default"
+     * for GB/GBC/GBA, [DS_LAYOUT_ID] for Nintendo DS. A DS game never falls back
+     * to the GBA layout because the screens and buttons differ; without a saved
+     * DS layout it uses the built-in DS defaults.
+     */
+    fun readBundle(romId: String, portrait: Boolean, fallbackId: String = DEFAULT_LAYOUT_ID): JSONObject? {
+        val requested = layoutFile(romId.ifBlank { fallbackId }, portrait)
+        val fallback = layoutFile(fallbackId, portrait)
         val file = requested.takeIf { it.exists() } ?: fallback.takeIf { it.exists() }
         if (file != null) {
             runCatching { return JSONObject(file.readText()) }
         }
+        // The legacy global keys only ever held GBA layouts.
+        if (fallbackId != DEFAULT_LAYOUT_ID) return null
 
         // Read-only compatibility fallback for installs that predate per-ROM files.
         val controllerRaw = prefs.getString(controllerKey(portrait), null)
@@ -34,20 +42,21 @@ class GameplayLayoutRepository(
         }
     }
 
-    fun controllerJson(romId: String, portrait: Boolean): String? =
-        readBundle(romId, portrait)?.optJSONObject("controller")?.toString()
+    fun controllerJson(romId: String, portrait: Boolean, fallbackId: String = DEFAULT_LAYOUT_ID): String? =
+        readBundle(romId, portrait, fallbackId)?.optJSONObject("controller")?.toString()
 
-    fun screenJson(romId: String, portrait: Boolean): String? =
-        readBundle(romId, portrait)?.optJSONObject("screen")?.toString()
+    fun screenJson(romId: String, portrait: Boolean, fallbackId: String = DEFAULT_LAYOUT_ID): String? =
+        readBundle(romId, portrait, fallbackId)?.optJSONObject("screen")?.toString()
 
     fun writeBundle(
         romId: String,
         portrait: Boolean,
         controller: JSONObject?,
-        screen: JSONObject?
+        screen: JSONObject?,
+        fallbackId: String = DEFAULT_LAYOUT_ID
     ): Boolean = runCatching {
-        val normalizedId = romId.ifBlank { "_default" }
-        val existing = readBundle(normalizedId, portrait)
+        val normalizedId = romId.ifBlank { fallbackId }
+        val existing = readBundle(normalizedId, portrait, fallbackId)
         val out = JSONObject().apply {
             put("schemaVersion", 1)
             put("romId", normalizedId)
@@ -98,7 +107,11 @@ class GameplayLayoutRepository(
     private fun screenKey(portrait: Boolean): String =
         "${screenLayoutPref}_${if (portrait) "portrait" else "landscape"}"
 
-    private companion object {
-        const val MIGRATION_KEY = "layouts_files_migration_v1"
+    companion object {
+        /** Shared GB/GBC/GBA layout. */
+        const val DEFAULT_LAYOUT_ID = "_default"
+        /** Shared Nintendo DS layout (screens and X/Y differ from the GBA). */
+        const val DS_LAYOUT_ID = "_ds"
+        private const val MIGRATION_KEY = "layouts_files_migration_v1"
     }
 }

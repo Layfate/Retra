@@ -1,3 +1,16 @@
+## Retra v1.1.0 — Nintendo DS, a GBA/DS Screen Editor and stronger haptics
+
+- Nintendo DS: DS games (`.nds`, `.dsi`, `.srl`, or zipped) run on melonDS 1.1 with its JIT on arm64-v8a and x86_64 phones; 32-bit builds report DS as unsupported. Screen layouts per orientation (Stacked, Side by side, One screen, Large + small), Swap screens, screen gap, the touch screen, X/Y buttons, Close lid and Blow into microphone in the in-game menu. Settings → Advanced → Nintendo DS holds layouts, threaded 3D, JIT, fast memory and audio interpolation. melonDS is GPL-3.0; see `THIRD_PARTY_NOTICES.md`.
+- Screen Editor: one editor for both systems with a **GBA | DS** switch. The DS has its own saved layout (portrait and landscape), shows both DS screens of the chosen layout, and never falls back to the GBA layout. Opened from a running game, the editor edits that game's system. Layout profiles keep holding the GB/GBC/GBA layout.
+- Screen Editor: X and Y move and resize like A/B — as one group, or as separate X and Y buttons once the group is removed. Without a saved position they sit above A/B as before.
+- Screen Editor: **Layout styles** applies a Lemuroid-style, DraStic-style, RetroArch-style or the Retra layout in one tap, and **Import RetroArch overlay (.cfg)** reads button positions from RetroArch overlay files (normalized and pixel overlays, `overlay_rect`, portrait/landscape overlays).
+- Screen Editor: Grid, Layout styles and the system switch share one toolbar; Add control is grouped into Buttons, Combos & turbo and Shortcuts.
+- Controller haptics: D-pad ticks are stronger (20–32 ms pulses from amplitude 140 up to the full motor, default strength 75%) because short faint pulses could not be felt on many phones. Each direction change gets its own tick (24 ms limit) and the tick fires before the key update, so it lands with the press.
+- Extensions: Nintendo DS catalogs as separate extensions — PokéHarbor DS, PokeMundo DS, PokéCoders DS, PokéMerald DS, Operation iDroid DS and Roms Games DS (official releases with box art). They are separate (`org.retra.<site>-ds`) so the existing GB/GBC/GBA extensions keep working on older Retra versions. Browse accepts NDS catalogs and downloads.
+- Downloads: website downloads of DS games larger than 128 MiB no longer stop with "Download too large".
+- Library: changing a cover rebuilds the detail background from the new cover (unless you picked your own background), and large phone photos are down-sampled instead of failing silently.
+- `versionName 1.1.0`, `versionCode 457`.
+
 ## Retra v1.0.5 — Per-site extensions, redesigned Settings, reliable Drive backups
 
 - Extensions: each website is now its own extension (Operation iDroid, PokéHarbor, PokeMundo, PokéCoders, PokéMerald, GameBrew, FE Universe, Roms Games, Romhacking.net, Hackdex, RHDI, PokéCommunity), published as `extensions/packages/<site>.json` with IDs `org.retra.<site>`. Install only the sites you want; their GB/GBC/GBA sources then appear in Sources. Source IDs are unchanged.

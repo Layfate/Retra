@@ -622,7 +622,7 @@ class SaveTransferRepository(
 
     private fun normalizedSaveBase(value: String): String {
         var base = value.trim().lowercase(Locale.US)
-        val suffixes = listOf(".sav", ".srm", ".rtc", ".gba", ".gbc", ".gb", ".mgba", ".zip")
+        val suffixes = listOf(".sav", ".srm", ".rtc", ".dsv", ".gba", ".gbc", ".gb", ".nds", ".mgba", ".zip")
         var changed: Boolean
         do {
             changed = false

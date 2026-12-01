@@ -1,6 +1,6 @@
 (function(root){
   'use strict';
-  const platformNames = ['GBA', 'GBC', 'GB'];
+  const platformNames = ['GBA', 'GBC', 'GB', 'NDS'];
   // Licenses that permit redistribution. Keep in sync with BrowseProtocol.LICENSE (BrowseModels.kt).
   const licensePattern = /^(CC0-1\.0|CC-BY(-NC)?(-SA|-ND)?(-[1-4]\.0)?|MIT|0BSD|ISC|BSD-[23]-Clause|Apache-2\.0|(L|A)?GPL-[23]\.0(-only|-or-later)?|MPL-2\.0|Zlib|Unlicense|WTFPL|FSFAP|public-domain|homebrew-freeware)$/;
   const allowedLicense = value => typeof value === 'string' && value.length <= 200 && value.split(' AND ').every(part => licensePattern.test(part));

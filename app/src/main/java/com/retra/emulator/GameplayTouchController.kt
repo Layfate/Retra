@@ -25,6 +25,9 @@ internal fun MainActivity.bindControls() {
     controllerFeedback.prepare()
     bindKey(binding.buttonA, KEY_A)
     bindKey(binding.buttonB, KEY_B)
+    bindKey(binding.buttonX, KEY_X)
+    bindKey(binding.buttonY, KEY_Y)
+    bindDsTouchScreen()
     bindDpad()
     bindKey(binding.buttonL, KEY_L)
     bindKey(binding.buttonR, KEY_R)
@@ -188,12 +191,13 @@ internal fun MainActivity.setActiveDpadMask(nextMask: Int) {
         view.isPressed = isPressed
     }
 
+    // Tick on press and on each direction change (none while held). It fires
+    // before the key updates so the vibration is in sync with the press.
+    controllerFeedback.performDpad(binding.dpadContainer, gameplayInputState.activeDpadMask, nextMask)
     syncDirection(KEY_UP, binding.buttonUp)
     syncDirection(KEY_DOWN, binding.buttonDown)
     syncDirection(KEY_LEFT, binding.buttonLeft)
     syncDirection(KEY_RIGHT, binding.buttonRight)
-    // Light tick on press and on each direction change; none while held.
-    controllerFeedback.performDpad(binding.dpadContainer, gameplayInputState.activeDpadMask, nextMask)
     gameplayInputState.activeDpadMask = nextMask
 }
 

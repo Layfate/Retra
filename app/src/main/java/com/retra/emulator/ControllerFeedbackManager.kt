@@ -113,17 +113,20 @@ internal class ControllerFeedbackManager(
      * a diagonal into a few crisp ticks instead of a buzz.
      *
      * Sound and vibration are one event: both pass the same gate, so every
-     * tick you feel is a click you hear and vice versa. The click is queued
-     * first because the audio path has more output latency than the motor,
-     * which lands the two together instead of buzz-then-click.
+     * tick you feel is a click you hear and vice versa. The caller reports the
+     * change before it touches the emulator keys, so the tick is not delayed by
+     * input work.
      */
     fun performDpad(view: View, previousMask: Int, nextMask: Int) {
         if (nextMask == 0 || nextMask == previousMask) return
         val now = SystemClock.uptimeMillis()
         if (!dpadTickDue(previousMask, nextMask, now, lastDpadHapticAtMs)) return
         lastDpadHapticAtMs = now
-        click(now, ignoreGap = true)
+        // Motor first: it is the fastest output, so the tick lands with the
+        // press. A new tick cancels a still-running one, so a quick direction
+        // change is felt at its own moment instead of merging into the last.
         if (hapticsEnabled()) tick(view, hapticStrength())
+        click(now, ignoreGap = true)
     }
 
     /**
@@ -142,6 +145,7 @@ internal class ControllerFeedbackManager(
         val motor = vibrator
         if (motor != null && effect != null) {
             val played = runCatching {
+                motor.cancel()
                 if (Build.VERSION.SDK_INT >= 33 && vibrationAttributes != null) {
                     motor.vibrate(effect, vibrationAttributes)
                 } else {
@@ -176,30 +180,37 @@ internal class ControllerFeedbackManager(
     }
 
     companion object {
-        internal const val DPAD_HAPTIC_GAP_MS = 40L
+        internal const val DPAD_HAPTIC_GAP_MS = 24L
         private const val PREVIEW_GAP_MS = 110L
 
         /** Vibration strength setting range and default (percent). */
         internal const val HAPTIC_STRENGTH_MIN = 10
         internal const val HAPTIC_STRENGTH_MAX = 100
-        internal const val HAPTIC_STRENGTH_DEFAULT = 55
+        internal const val HAPTIC_STRENGTH_DEFAULT = 75
 
-        /** Amplitude (of 255) for a strength: 70 at 10%, the full motor at 100%. */
+        /**
+         * Amplitude (of 255) for a strength: 140 at 10%, the full motor at 100%.
+         * Below ~140 many phone motors (LRAs) barely move in a short pulse, so
+         * the whole slider stays in the range people can actually feel.
+         */
         internal fun tickAmplitude(strength: Int): Int {
             val s = strength.coerceIn(HAPTIC_STRENGTH_MIN, HAPTIC_STRENGTH_MAX)
             val t = (s - HAPTIC_STRENGTH_MIN) / (HAPTIC_STRENGTH_MAX - HAPTIC_STRENGTH_MIN).toFloat()
-            return (70 + t * (255 - 70)).roundToInt().coerceIn(1, 255)
+            return (140 + t * (255 - 140)).roundToInt().coerceIn(1, 255)
         }
 
         /**
-         * Pulse length. With amplitude control the tick stays short and crisp
-         * (12-20 ms) and strength mostly comes from amplitude. Motors without it
-         * only run at full power, so length is the strength: 8-22 ms.
+         * Pulse length. A motor needs ~20 ms to spin up, so shorter ticks were
+         * too faint to feel on many phones. With amplitude control the tick is
+         * 20-32 ms and strength mostly comes from amplitude. Motors without it
+         * only run at full power, so length is the strength: 16-38 ms. Both
+         * stay under the [DPAD_HAPTIC_GAP_MS] + one frame window, so quick
+         * direction changes still read as separate ticks.
          */
         internal fun tickDurationMs(strength: Int, amplitudeControl: Boolean): Long {
             val s = strength.coerceIn(HAPTIC_STRENGTH_MIN, HAPTIC_STRENGTH_MAX)
             val t = (s - HAPTIC_STRENGTH_MIN) / (HAPTIC_STRENGTH_MAX - HAPTIC_STRENGTH_MIN).toFloat()
-            return if (amplitudeControl) (12 + t * 8).roundToInt().toLong() else (8 + t * 14).roundToInt().toLong()
+            return if (amplitudeControl) (20 + t * 12).roundToInt().toLong() else (16 + t * 22).roundToInt().toLong()
         }
 
         /**

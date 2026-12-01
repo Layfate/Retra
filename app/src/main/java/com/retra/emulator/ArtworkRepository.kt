@@ -123,6 +123,24 @@ class ArtworkRepository(
         writeMetadata(romId, meta)
     }
 
+    /**
+     * Rebuilds the hero background from the current cover, unless the user
+     * picked their own background. Called after a manual cover change so the
+     * detail page does not keep the previous game's art behind the new cover.
+     */
+    fun refreshDerivedBackground(romId: String): Boolean {
+        if (romId.isBlank()) return false
+        val meta = readMetadata(romId)
+        if (manualBackgrounds.contains(romId) || meta.optString("backgroundSource") == "manual") return false
+        val coverFile = mediaFile(romId, "cover")
+        if (!coverFile.exists() || coverFile.length() <= 0L) return false
+        deriveBackgroundFromCover(coverFile, mediaFile(romId, "background"))
+        meta.put("backgroundSource", "derived")
+        meta.put("updatedAt", System.currentTimeMillis())
+        writeMetadata(romId, meta)
+        return true
+    }
+
     fun clearMetadata(romId: String) {
         metadataDir(romId).deleteRecursively()
         queued.remove(romId)
@@ -748,7 +766,7 @@ class ArtworkRepository(
         .ifBlank { "rom" }
 
     companion object {
-        private val ARCHIVE_PLAYABLE_EXTENSIONS = setOf("gba", "gbc", "gb", "mgba")
+        private val ARCHIVE_PLAYABLE_EXTENSIONS = setOf("gba", "gbc", "gb", "mgba", "nds")
         private const val MAX_ARCHIVE_TITLE_ENTRIES = 512
         private const val ARTWORK_LOOKUP_VERSION = 4
         private const val USER_AGENT_VERSION = "4.33"

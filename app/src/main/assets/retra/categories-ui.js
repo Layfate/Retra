@@ -90,12 +90,60 @@ biosFileRow?.addEventListener('click', () => {
   }
 });
 
-function readImageFile(input, callback){
-  const file = input.files && input.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => callback(reader.result);
-  reader.readAsDataURL(file);
+function readFileAsDataUrl(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('Could not read image'));
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * Shrink a picked photo to display size before it crosses the Android bridge.
+ * Phone photos are often 12-200 MP; sending them whole made the native save
+ * run out of memory (or stall the UI for seconds) and the change was lost.
+ * createImageBitmap applies EXIF rotation. Formats WebView cannot decode
+ * (e.g. some HEIC files) fall back to the original bytes; native also bounds them.
+ */
+async function prepareRomImageDataUrl(file, kind){
+  const maxWidth = kind === 'cover' ? 1200 : 1920;
+  const maxHeight = kind === 'cover' ? 1800 : 1920;
+  if (typeof createImageBitmap === 'function') {
+    let bitmap = null;
+    try {
+      bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, maxWidth / bitmap.width, maxHeight / bitmap.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const encoded = canvas.toDataURL('image/webp', 0.92);
+      canvas.width = canvas.height = 0;
+      if (encoded.startsWith('data:image/')) return encoded;
+    } catch (_) {
+      // Fall through to the original file.
+    } finally {
+      bitmap?.close?.();
+    }
+  }
+  return readFileAsDataUrl(file);
+}
+
+function hasNativeRomMediaBridge(){
+  return Boolean(window.AndroidBridge && typeof window.AndroidBridge.saveRomMedia === 'function');
+}
+
+function applyRomHeroBackground(romId, url){
+  if (!url) return;
+  const card = renderedLibraryCards.get(romId) || null;
+  if (card) card.dataset.bg = url;
+  if (currentRomCard && String(currentRomCard.dataset?.romId || '') === romId) {
+    currentRomCard.dataset.bg = url;
+    romHero.style.setProperty('--rom-hero-image', `url("${url}")`);
+  }
 }
 
 function triggerBackgroundChange(){
@@ -209,70 +257,85 @@ menuChangeCoverBtn?.addEventListener('click', (event) => {
   triggerCoverChange();
 });
 
-bgFileInput.addEventListener('change', () => {
-  readImageFile(bgFileInput, (result) => {
-    const romId = currentRomCard?.dataset?.romId || '';
-    if (romId && saveNativeRomMedia(romId, 'background', result)) {
-      const url = getNativeRomMediaUrl(romId, 'background') || result;
-      romHero.style.setProperty('--rom-hero-image', `url("${url}")`);
-      currentRomCard.dataset.bg = url;
-      showToast('Background saved permanently');
-    } else {
-      romHero.style.setProperty('--rom-hero-image', `url("${result}")`);
-      if (currentRomCard) currentRomCard.dataset.bg = result;
-      showToast('Background updated');
-    }
+bgFileInput.addEventListener('change', async () => {
+  const file = bgFileInput.files && bgFileInput.files[0];
+  const romId = String(currentRomCard?.dataset?.romId || '');
+  if (!file || !romId) {
     bgFileInput.value = '';
-  });
+    return;
+  }
+  try {
+    const dataUrl = await prepareRomImageDataUrl(file, 'background');
+    if (saveNativeRomMedia(romId, 'background', dataUrl)) {
+      applyRomHeroBackground(romId, getNativeRomMediaUrl(romId, 'background') || dataUrl);
+      showToast('Background saved permanently');
+    } else if (!hasNativeRomMediaBridge()) {
+      // Browser preview build: there is no native storage to save into.
+      applyRomHeroBackground(romId, dataUrl);
+      showToast('Background updated');
+    } else {
+      showToast('Could not save background');
+    }
+  } catch (_) {
+    showToast('Could not read background');
+  } finally {
+    bgFileInput.value = '';
+  }
 });
 
-coverFileInput.addEventListener('change', () => {
+coverFileInput.addEventListener('change', async () => {
   const file = coverFileInput.files && coverFileInput.files[0];
-  if (!file) return;
   const rom = currentRomCard ? getRomById(currentRomCard.dataset.romId) : null;
-  if (!rom) return;
+  if (!file || !rom) {
+    coverFileInput.value = '';
+    return;
+  }
 
-  const reader = new FileReader();
-  reader.onload = async () => {
-    try {
-      const dataUrl = String(reader.result || '');
-      if (saveNativeRomMedia(rom.id, 'cover', dataUrl)) {
-        // The file is already permanent at this point. If WebView asset routing
-        // has not observed the new file yet, show the selected data URL now and
-        // the next render will naturally use the persistent appassets URL.
-        const coverUrl = getNativeRomMediaUrl(rom.id, 'cover') || dataUrl;
-        rom.coverCached = true;
-        rom.coverSource = 'manual';
-        delete rom.cover;
-        delete rom.coverLookupCheckedAt;
-        saveLibraryRoms();
-        applyCoverToRenderedRom(rom, coverUrl, currentRomCard);
-        showToast('Cover saved permanently');
-      } else {
-        // IndexedDB remains a compatibility fallback for WebView/provider edge
-        // cases. A failure here is the only condition that should reject the
-        // manual cover operation.
-        await storeRomCoverBlob(rom.id, file, 'manual');
-        const coverUrl = setRomCoverObjectUrl(rom.id, file);
-        rom.coverCached = true;
-        rom.coverSource = 'manual';
-        delete rom.cover;
-        delete rom.coverLookupCheckedAt;
-        saveLibraryRoms();
-        applyCoverToRenderedRom(rom, coverUrl, currentRomCard);
-        showToast('Cover saved');
-      }
-    } catch (error) {
-      showToast('Could not save cover');
-    } finally {
-      coverFileInput.value = '';
-    }
-  };
-  reader.onerror = () => {
+  let dataUrl = '';
+  try {
+    dataUrl = await prepareRomImageDataUrl(file, 'cover');
+  } catch (_) {
     coverFileInput.value = '';
     showToast('Could not read cover');
-  };
-  reader.readAsDataURL(file);
+    return;
+  }
+
+  try {
+    if (saveNativeRomMedia(rom.id, 'cover', dataUrl)) {
+      // The file is already permanent at this point. If WebView asset routing
+      // has not observed the new file yet, show the selected data URL now and
+      // the next render will naturally use the persistent appassets URL.
+      const coverUrl = getNativeRomMediaUrl(rom.id, 'cover') || dataUrl;
+      rom.coverCached = true;
+      rom.coverSource = 'manual';
+      delete rom.cover;
+      delete rom.coverLookupCheckedAt;
+      saveLibraryRoms();
+      applyCoverToRenderedRom(rom, coverUrl, currentRomCard);
+      // Native rebuilds the hero background from the new cover unless the user
+      // chose a custom background; show whichever one is on disk now.
+      applyRomHeroBackground(String(rom.id), getNativeRomMediaUrl(rom.id, 'background'));
+      showToast('Cover saved permanently');
+    } else {
+      // IndexedDB remains a compatibility fallback for WebView/provider edge
+      // cases. A failure here is the only condition that should reject the
+      // manual cover operation.
+      const blob = await (await fetch(dataUrl)).blob();
+      await storeRomCoverBlob(rom.id, blob, 'manual');
+      const coverUrl = setRomCoverObjectUrl(rom.id, blob);
+      rom.coverCached = true;
+      rom.coverSource = 'manual';
+      delete rom.cover;
+      delete rom.coverLookupCheckedAt;
+      saveLibraryRoms();
+      applyCoverToRenderedRom(rom, coverUrl, currentRomCard);
+      showToast('Cover saved');
+    }
+  } catch (error) {
+    showToast('Could not save cover');
+  } finally {
+    coverFileInput.value = '';
+  }
 });
 
 async function resumeCurrentRom(){

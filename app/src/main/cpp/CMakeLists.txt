@@ -149,6 +149,54 @@ add_subdirectory(
 )
 
 # ============================================================
+# NINTENDO DS (melonDS)
+# ============================================================
+#
+# DS games run on melonDS (GPL-3.0), pinned in third_party/melonDS.lock and
+# fetched with tools/prepare_melonds.py. melonDS only has a JIT recompiler for
+# arm64 and x86_64; its interpreter is far too slow for phones, so the DS core
+# is built for those two ABIs only. 32-bit builds compile ds_core.cpp without
+# RETRA_DS_ENABLED (stubs only) and Retra reports DS as unsupported there.
+set(RETRA_MELONDS_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/melonDS"
+    CACHE PATH "Path to the melonDS source checkout")
+set(RETRA_DS_ENABLED OFF)
+if(ANDROID_ABI STREQUAL "arm64-v8a" OR ANDROID_ABI STREQUAL "x86_64")
+    if(EXISTS "${RETRA_MELONDS_SOURCE_DIR}/src/NDS.cpp")
+        set(RETRA_DS_ENABLED ON)
+    else()
+        message(WARNING "melonDS source is missing; DS support is disabled. Run tools/prepare_melonds.py.")
+    endif()
+endif()
+
+if(RETRA_DS_ENABLED)
+    include(CheckLibraryExists)
+    list(APPEND CMAKE_MODULE_PATH "${RETRA_MELONDS_SOURCE_DIR}/cmake")
+    if(ANDROID_ABI STREQUAL "arm64-v8a")
+        set(ARCHITECTURE ARM64)
+        add_compile_definitions(ARCHITECTURE_ARM64=1)
+    else()
+        set(ARCHITECTURE x86_64)
+        add_compile_definitions(ARCHITECTURE_x86_64=1)
+    endif()
+    set(ENABLE_JIT ON CACHE BOOL "" FORCE)
+    set(ENABLE_JIT_PROFILING OFF CACHE BOOL "" FORCE)
+    # Software 3D renderer for now; the desktop GL renderer needs GL 3.2+ contexts.
+    set(ENABLE_OGLRENDERER OFF CACHE BOOL "" FORCE)
+    set(ENABLE_GDBSTUB OFF CACHE BOOL "" FORCE)
+    set(TEAKRA_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
+    set(TEAKRA_BUILD_UNIT_TESTS OFF CACHE BOOL "" FORCE)
+    set(TEAKRA_WARNINGS_AS_ERRORS OFF CACHE BOOL "" FORCE)
+    add_subdirectory(
+            "${RETRA_MELONDS_SOURCE_DIR}/src"
+            "${CMAKE_CURRENT_BINARY_DIR}/melonDS"
+            EXCLUDE_FROM_ALL
+    )
+    message(STATUS "Retra DS core (melonDS): enabled for ${ANDROID_ABI}")
+else()
+    message(STATUS "Retra DS core (melonDS): disabled for ${ANDROID_ABI}")
+endif()
+
+# ============================================================
 # RETRA NATIVE LIBRARY
 # ============================================================
 
@@ -198,6 +246,14 @@ target_link_libraries(
         # Android logging.
         ${log-lib}
 )
+
+if(RETRA_DS_ENABLED)
+    target_sources(emulator PRIVATE ds_core.cpp ds_platform.cpp)
+    target_compile_definitions(emulator PRIVATE RETRA_DS_ENABLED=1)
+    target_link_libraries(emulator core dl)
+else()
+    target_sources(emulator PRIVATE ds_core.cpp)
+endif()
 
 # Google Play / Android 15+ native compatibility: keep the final shared object
 # aligned for devices that use 16 KB memory pages. NDK r28+ also enables this

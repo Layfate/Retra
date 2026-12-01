@@ -106,7 +106,7 @@ class SourceBrowserActivity : AppCompatActivity() {
             setDownloadListener { target, agent, disposition, mime, _ ->
                 val name = URLUtil.guessFileName(target, disposition, mime).substringAfterLast('/').substringAfterLast('\\')
                 if (!supportedDownload(name)) {
-                    status.text = "Choose a GBA, GB, GBC, ZIP, IPS, UPS or BPS file."
+                    status.text = "Choose a GBA, GB, GBC, NDS, ZIP, IPS, UPS or BPS file."
                 } else if (download?.isActive != true) {
                     AlertDialog.Builder(this@SourceBrowserActivity).setTitle("Download into Retra?")
                         .setMessage(name).setNegativeButton("Cancel", null)
@@ -166,7 +166,7 @@ class SourceBrowserActivity : AppCompatActivity() {
 
     companion object {
         internal fun supportedDownload(name: String) = name.substringAfterLast('.', "").lowercase() in
-            setOf("gba", "gbc", "gb", "zip", "ips", "ups", "bps", "mgba")
+            setOf("gba", "gbc", "gb", "nds", "zip", "ips", "ups", "bps", "mgba")
     }
 }
 
@@ -175,7 +175,7 @@ internal suspend fun saveWebsiteDownload(http: BrowseHttp, url: String, target: 
         val connection = http.open(url)
         try {
             require(connection.responseCode == 200) { "Unexpected partial download" }
-            require(connection.contentLengthLong <= MainActivity.MAX_ROM_BYTES) { "Download too large" }
+            require(connection.contentLengthLong <= MAX_DS_ROM_BYTES) { "Download too large" }
             require(!connection.contentType.orEmpty().contains("text/html", true)) { "This is a web page. Follow its download link." }
             var count = 0L
             var reported = 0L
@@ -186,7 +186,8 @@ internal suspend fun saveWebsiteDownload(http: BrowseHttp, url: String, target: 
                     val read = input.read(buffer)
                     if (read < 0) break
                     count += read
-                    require(count <= MainActivity.MAX_ROM_BYTES) { "Download too large" }
+                    // Same cap as the Content-Length check: DS games (and their ZIPs) can exceed 128 MiB.
+                    require(count <= MAX_DS_ROM_BYTES) { "Download too large" }
                     output.write(buffer, 0, read)
                     if (count - reported >= 262144) { reported = count; progress(count) }
                 }

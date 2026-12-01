@@ -354,6 +354,8 @@ screenSizeBtn?.addEventListener('click', () => {
 const commitScreenEditorStateV405 = commitScreenEditorState;
 commitScreenEditorState = function(){
   commitScreenEditorStateV405();
+  // Profiles hold the GB/GBC/GBA layout; the DS layout is saved on its own.
+  if (typeof screenEditorIsDs === 'function' && screenEditorIsDs()) return;
   captureActiveLayoutProfileFromRuntime();
   renderLayoutProfiles();
 };

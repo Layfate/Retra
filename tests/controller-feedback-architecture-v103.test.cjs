@@ -47,7 +47,7 @@ test('shared ROM/import models no longer depend on nested MainActivity types', (
 
 test('D-pad gives a light tick on press and each direction change, never while held', () => {
   assert.match(manager, /fun performDpad\(view: View, previousMask: Int, nextMask: Int\)/);
-  assert.match(manager, /DPAD_HAPTIC_GAP_MS = 40L/);
+  assert.match(manager, /DPAD_HAPTIC_GAP_MS = 24L/);
   assert.match(manager, /nextMask != 0 && nextMask != previousMask && nowMs - lastTickMs >= DPAD_HAPTIC_GAP_MS/);
   // Its own rate limit for a fast roll through a diagonal.
   assert.match(manager, /lastDpadHapticAtMs/);

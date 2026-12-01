@@ -52,7 +52,8 @@ test('Operation iDroid pages become GB/GBC/GBA catalog games from their JSON-LD'
   assert.match(game.description, /^Base game: Pokémon Fire Red\. Version 2\.1\. A new region\.$/);
   assert.equal(game.download, undefined);
   assert.equal(idroidGame(idroidPage('Crystal', 'Game Boy Color'), 'https://operationidroid.com/hacks/crystal').platform, 'GBC');
-  assert.equal(idroidGame(idroidPage('Kaizo', 'Nintendo DS'), 'https://operationidroid.com/hacks/kaizo'), null);
+  assert.equal(idroidGame(idroidPage('Kaizo', 'Nintendo DS'), 'https://operationidroid.com/hacks/kaizo').platform, 'NDS');
+  assert.equal(idroidGame(idroidPage('Other', 'Nintendo 64'), 'https://operationidroid.com/hacks/other'), null);
   assert.equal(idroidGame(idroidPage('Off site', 'Game Boy Advance'), 'https://attacker.example/hacks/x'), null);
   assert.equal(idroidGame('<html></html>', url), null);
   assert.equal(siteDate('06/12/26'), Date.UTC(2026, 5, 12));
@@ -164,8 +165,10 @@ test('default repository publishes one extension per website and no all-in-one b
     await build('https://example.org/repo/', dir);
     const index = JSON.parse(read('index.json'));
     // One extension per website, sorted by name; the Retra Sources bundle is gone.
-    assert.deepEqual(index.extensions.map(ext => ext.name), ['FE Universe', 'GameBrew', 'Hackdex', 'Operation iDroid', 'PokéCoders',
-      'PokéCommunity', 'PokéHarbor', 'PokéMerald', 'PokeMundo', 'RHDI', 'Romhacking.net', 'Roms Games']);
+    // Sites with Nintendo DS games get a separate "<site> DS" extension.
+    assert.deepEqual(index.extensions.map(ext => ext.name), ['FE Universe', 'GameBrew', 'Hackdex', 'Operation iDroid', 'Operation iDroid DS',
+      'PokéCoders', 'PokéCoders DS', 'PokéCommunity', 'PokéHarbor', 'PokéHarbor DS', 'PokéMerald', 'PokéMerald DS', 'PokeMundo', 'PokeMundo DS',
+      'RHDI', 'Romhacking.net', 'Roms Games', 'Roms Games DS']);
     assert.ok(!index.extensions.some(ext => ext.id === LEGACY_BUNDLE || ext.name === 'Retra Sources'));
     assert.equal(fs.existsSync(path.join(dir, 'sources/extension.json')), false);
     const manifests = new Map();
@@ -174,12 +177,16 @@ test('default repository publishes one extension per website and no all-in-one b
       assert.equal(ext.versionCode, EXTENSION_VERSION.versionCode);
       assert.doesNotMatch([ext.name, ext.publisher, ext.packageUrl, ext.icon].join(' '), /romhack ?plaza/i);
       const file = ext.packageUrl.replace('https://example.org/repo/', '');
-      assert.match(file, /^packages\/[a-z]+\.json$/);
+      assert.match(file, /^packages\/[a-z]+(-ds)?\.json$/);
       assert.equal(ext.sha256, createHash('sha256').update(read(file)).digest('hex'));
       const manifest = JSON.parse(read(file));
       assert.equal(manifest.id, ext.id);
       // Extension platforms are exactly the platforms of its sources (the app requires sources to fit).
-      assert.deepEqual(ext.platforms, ['GB', 'GBC', 'GBA'].filter(p => manifest.sources.some(source => source.platforms.includes(p))));
+      assert.deepEqual(ext.platforms, ['GB', 'GBC', 'GBA', 'NDS'].filter(p => manifest.sources.some(source => source.platforms.includes(p))));
+      // Older Retra versions reject an extension listing a platform they do not know, so NDS never joins
+      // a GB/GBC/GBA extension: it lives only in the "-ds" extensions.
+      if (ext.id.endsWith('-ds')) assert.deepEqual(ext.platforms, ['NDS'], ext.id);
+      else assert.ok(!ext.platforms.includes('NDS'), ext.id);
       manifests.set(ext.id, manifest.sources.map(source => source.id));
     }
     // Source IDs are unchanged, so Library games and pins saved from the bundle resolve to the per-site source.
@@ -187,11 +194,15 @@ test('default repository publishes one extension per website and no all-in-one b
     assert.deepEqual(manifests.get('org.retra.pokeharbor'), ['pokeharbor-gba', 'pokeharbor-gbc']);
     assert.deepEqual(manifests.get('org.retra.romsgames'), ['official-gb', 'official-gbc', 'official-gba']);
     assert.deepEqual(manifests.get('org.retra.hackdex'), ['hackdex']);
+    assert.deepEqual(manifests.get('org.retra.operationidroid-ds'), ['operationidroid-nds']);
+    assert.deepEqual(manifests.get('org.retra.pokeharbor-ds'), ['pokeharbor-nds']);
+    assert.deepEqual(manifests.get('org.retra.romsgames-ds'), ['official-nds']);
     assert.equal(index.extensions.find(ext => ext.id === 'org.retra.operationidroid').icon, 'https://example.org/repo/sources/operationidroid.png');
     const sources = index.extensions.flatMap(ext => JSON.parse(read(ext.packageUrl.replace('https://example.org/repo/', ''))).sources);
     assert.deepEqual(sources.map(source => source.id).sort(), ['pokeharbor-gba', 'pokeharbor-gbc', 'pokemundo-gba', 'pokemundo-gbc',
       'pokecoders-gba', 'pokecoders-gbc', 'pokemerald-gba', 'pokemerald-gbc', 'operationidroid-gba', 'operationidroid-gbc',
-      'gamebrew-gba', 'feuniverse-gba', 'romhacking', 'hackdex', 'rhdi', 'pokecommunity', 'official-gb', 'official-gbc', 'official-gba'].sort());
+      'gamebrew-gba', 'feuniverse-gba', 'romhacking', 'hackdex', 'rhdi', 'pokecommunity', 'official-gb', 'official-gbc', 'official-gba',
+      'pokeharbor-nds', 'pokemundo-nds', 'pokecoders-nds', 'pokemerald-nds', 'operationidroid-nds', 'official-nds'].sort());
     const readme = read('README.md').toString();
     assert.match(readme, /Each website is its own extension/);
     assert.match(readme, /\*\*Operation iDroid\*\*: GBC, GBA: /);
@@ -217,6 +228,7 @@ test('default repository publishes one extension per website and no all-in-one b
     assert.equal(sources.find(source => source.id === 'romhacking').searchUrl, 'https://www.romhacking.net/?page=hacks&title={query}&hacksearch=Go');
     assert.deepEqual(JSON.parse(read('sources/operationidroid-gba.json')).games.map(game => game.id), ['unbound']);
     assert.deepEqual(JSON.parse(read('sources/operationidroid-gbc.json')).games.map(game => game.id), ['crystal']);
+    assert.deepEqual(JSON.parse(read('sources/operationidroid-nds.json')).games.map(game => game.id), ['kaizo']);
     assert.deepEqual(JSON.parse(read('sources/gamebrew-gba.json')).games.map(game => game.id), ['21271', '21316']);
     assert.deepEqual(JSON.parse(read('sources/feuniverse-gba.json')).games.map(game => game.id), ['10', '30']);
     assert.equal(JSON.parse(read('sources/pokeharbor-gba.json')).games.length, 101);

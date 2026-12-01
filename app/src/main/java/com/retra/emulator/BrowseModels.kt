@@ -5,7 +5,7 @@ import org.json.JSONObject
 import java.net.URI
 import java.security.MessageDigest
 
-enum class GamePlatform { GBA, GBC, GB }
+enum class GamePlatform { GBA, GBC, GB, NDS }
 data class ExtensionRepository(val url: String, val name: String, val trusted: Boolean)
 data class ExtensionMetadata(val json: JSONObject) {
     val id = json.getString("id")
@@ -92,7 +92,7 @@ object BrowseProtocol {
         return result
     }
     fun platforms(rows: JSONArray): List<GamePlatform> {
-        require(rows.length() in 1..3) { "Supported platforms: GBA, GBC, GB" }
+        require(rows.length() in 1..GamePlatform.entries.size) { "Supported platforms: GBA, GBC, GB, NDS" }
         return (0 until rows.length()).map { GamePlatform.valueOf(rows.getString(it)) }.distinct()
     }
     private fun optionalImage(row: JSONObject, key: String) {
@@ -141,8 +141,10 @@ object BrowseProtocol {
             row.optJSONObject("download")?.let { file ->
                 https(file.getString("url")); hash(file.getString("sha256"))
                 https(file.getString("rightsUrl"))
-                require(file.getLong("size") in 1..(128L * 1024 * 1024))
-                require(file.getString("fileName").matches(Regex("[A-Za-z0-9._ -]+\\.(gba|gbc|gb)")))
+                // The largest retail DS cartridges are 512 MiB; GB/GBC/GBA stay at 128 MiB.
+                val maxBytes = if (game.platform == GamePlatform.NDS) MAX_DS_ROM_BYTES else 128L * 1024 * 1024
+                require(file.getLong("size") in 1..maxBytes)
+                require(file.getString("fileName").matches(Regex("[A-Za-z0-9._ -]+\\.(gba|gbc|gb|nds)")))
                 require(file.getString("fileName").substringAfterLast('.').uppercase() == game.platform.name)
             }
             game

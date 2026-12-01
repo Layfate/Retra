@@ -95,6 +95,7 @@ CI (`.github/workflows/regression.yml`) runs the tests, Kotlin compile and lint 
 
 | Version | Highlights |
 |---|---|
+| v1.1.0 | Nintendo DS support (melonDS), GBA/DS Screen Editor with movable X/Y, layout styles and RetroArch overlay import, stronger D-pad haptics, Nintendo DS extensions |
 | v1.0.5 | One extension per website, redesigned Settings and Statistics, reliable Google Drive backups, update screen, consistent dialogs |
 | v1.0.4 | More sources with real logos, stronger controller haptics and sound, unified controller look, smoother interface on more phones |
 | v1.0.3 | ROM title editing and storage polish |

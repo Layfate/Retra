@@ -76,7 +76,7 @@ class BrowseController(private val activity: MainActivity) {
         return JSONObject().put("id", java.util.UUID.randomUUID().toString())
             .put("title", game?.optString("title")?.ifBlank { null } ?: fileName?.substringBeforeLast('.') ?: "Download")
             .put("fileName", fileName.orEmpty())
-            .put("platform", game?.optString("platform")?.ifBlank { null } ?: extension.takeIf { it in setOf("GB", "GBC", "GBA") }.orEmpty())
+            .put("platform", game?.optString("platform")?.ifBlank { null } ?: extension.takeIf { it in setOf("GB", "GBC", "GBA", "NDS") }.orEmpty())
             .put("source", source.orEmpty()).put("sourceName", sourceName ?: source?.substringAfter('/').orEmpty())
             .put("gameId", game?.optString("id").orEmpty()).put("cover", game?.optString("cover").orEmpty())
     }

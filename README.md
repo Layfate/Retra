@@ -6,9 +6,9 @@
 
 # Retra
 
-### Game Boy, Game Boy Color and Game Boy Advance on Android
+### Game Boy, Game Boy Color, Game Boy Advance and Nintendo DS on Android
 
-Accurate emulation on the [mGBA](https://mgba.io/) core, a cover-art library, customizable controls and built-in source browsing.
+Accurate emulation on the [mGBA](https://mgba.io/) and [melonDS](https://melonds.kuribo64.net/) cores, a cover-art library, customizable controls and built-in source browsing.
 
 <a href="https://github.com/Layfate/Retra/releases"><img src="docs/badges/downloads.svg" height="24" alt="GitHub downloads" /></a>
 <a href="https://github.com/Layfate/Retra/actions/workflows/regression.yml"><img src="https://img.shields.io/github/actions/workflow/status/Layfate/Retra/regression.yml?branch=main&amp;style=for-the-badge&amp;label=Retra%20regression%20checks&amp;labelColor=27303D&amp;logo=github&amp;logoColor=white" height="24" alt="Retra regression checks" /></a>
@@ -16,7 +16,7 @@ Accurate emulation on the [mGBA](https://mgba.io/) core, a cover-art library, cu
 
 ## Download
 
-<a href="https://github.com/Layfate/Retra/releases/latest"><img src="https://img.shields.io/badge/version-v1.0.5-E0457B?style=for-the-badge&amp;label=Stable&amp;labelColor=27303D" height="24" alt="Retra Stable v1.0.5" /></a>
+<a href="https://github.com/Layfate/Retra/releases/latest"><img src="https://img.shields.io/badge/version-v1.1.0-E0457B?style=for-the-badge&amp;label=Stable&amp;labelColor=27303D" height="24" alt="Retra Stable v1.1.0" /></a>
 
 *Requires Android 8.0 or higher.*
 
@@ -31,11 +31,11 @@ Accurate emulation on the [mGBA](https://mgba.io/) core, a cover-art library, cu
 
 ## Features
 
-- **Emulation:** GB, GBC and GBA games with fast-forward up to 16×, slow motion, cheats, ROM patches and RetroArch shaders.
+- **Emulation:** GB, GBC and GBA games, plus Nintendo DS on 64-bit phones, with fast-forward up to 16×, slow motion, cheats, ROM patches and RetroArch shaders.
 - **Library:** cover art, categories, search, sorting, history and playtime statistics.
 - **Browse:** source extensions in the style of [Mihon](https://github.com/mihonapp/mihon). Search catalogs, view game details and download straight into your library.
 - **Saves:** battery saves, save states, auto-resume, `.sav` / `.srm` import, portable `.retra` backups and optional Google Drive backup.
-- **Controls:** a fully editable on-screen controller with separate portrait and landscape layouts.
+- **Controls:** a fully editable on-screen controller with separate portrait and landscape layouts, its own Nintendo DS layout, layout styles and RetroArch overlay import.
 - **Multiplayer:** Local Link, Single-Pak / Multiboot, and Remote Link over Wi-Fi or Bluetooth.
 - **Design:** a responsive Material interface with light, dark and translucent themes.
 
@@ -88,7 +88,7 @@ Pull requests are welcome. For larger changes, please open an issue first. Befor
 
 ## Credits
 
-Retra is built on the [mGBA](https://mgba.io/) emulator core by endrift and contributors. See [Third-party notices](THIRD_PARTY_NOTICES.md).
+Retra is built on the [mGBA](https://mgba.io/) emulator core by endrift and contributors, and runs Nintendo DS games on [melonDS](https://melonds.kuribo64.net/) by Arisotura and contributors (GPL-3.0). See [Third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Disclaimer
 
@@ -103,5 +103,5 @@ This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
 file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-The mGBA core retains its own copyright and license notices.
+The mGBA and melonDS cores retain their own copyright and license notices.
 ```

@@ -190,7 +190,7 @@ internal fun MainActivity.importUri(
 
     if (extension !in IMPORT_EXTENSIONS) {
         throw IllegalArgumentException(
-            "Supported: .mgba, .gba, .gbc, .gb, .zip, .ips, .ups, .bps"
+            "Supported: .nds, .mgba, .gba, .gbc, .gb, .zip, .ips, .ups, .bps"
         )
     }
 
@@ -420,7 +420,7 @@ internal fun MainActivity.extractSupportedFromZip(
                     outputDir,
                     "${fileOps.sanitizeFileName(id)}_rom.${if (ext.isBlank()) "gba" else ext}"
                 )
-                copyLimited(zip, out, MAX_ROM_BYTES)
+                copyLimited(zip, out, if (ext in DS_EXTENSIONS) MAX_DS_ROM_BYTES else MAX_ROM_BYTES)
                 romFile = out
                 romEntryName = entryName
             } else if (patchFile == null && ext in PATCH_EXTENSIONS) {
@@ -486,7 +486,9 @@ internal fun MainActivity.looksLikeZip(file: File): Boolean {
 internal fun MainActivity.maxBytesForExtension(extension: String): Long {
     return when (extension) {
         in PATCH_EXTENSIONS -> MAX_PATCH_BYTES
-        "zip", "mgba" -> MAX_ROM_BYTES + MAX_PATCH_BYTES
+        in DS_EXTENSIONS -> MAX_DS_ROM_BYTES
+        "zip" -> MAX_DS_ROM_BYTES + MAX_PATCH_BYTES
+        "mgba" -> MAX_ROM_BYTES + MAX_PATCH_BYTES
         else -> MAX_ROM_BYTES
     }
 }
@@ -496,6 +498,7 @@ internal fun MainActivity.inferSystemFromExtension(extension: String): String {
         "gba" -> "GBA"
         "gbc" -> "GBC"
         "gb" -> "GB"
+        "nds", "dsi", "srl" -> "NDS"
         "ips", "ups", "bps" -> "PATCH"
         "zip" -> "ARCHIVE"
         "mgba" -> "mGBA"

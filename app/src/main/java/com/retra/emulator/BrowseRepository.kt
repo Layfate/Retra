@@ -388,7 +388,7 @@ class BrowseRepository(
                 require(connection.responseCode == 200) { "Unexpected partial download" }
                 require(!connection.contentType.orEmpty().contains("text/html", true)) { "The file host returned a web page instead of the ROM" }
                 val total = if (file.size > 0) file.size else connection.contentLengthLong
-                require(total <= MainActivity.MAX_ROM_BYTES) { "Download too large" }
+                require(total <= MAX_DS_ROM_BYTES) { "Download too large" }
                 state.put("total", maxOf(total, 0L))
                 val name = file.fileName ?: fileNameFromDisposition(connection.getHeaderField("Content-Disposition"))
                     ?: fileNameFromUrl(connection.url.toString()).ifBlank { fileNameFromUrl(file.url) }
@@ -405,7 +405,7 @@ class BrowseRepository(
                             val read = input.read(buffer)
                             if (read < 0) break
                             count += read
-                            require(count <= MainActivity.MAX_ROM_BYTES) { "Download too large" }
+                            require(count <= MAX_DS_ROM_BYTES) { "Download too large" }
                             output.write(buffer, 0, read)
                             if (System.nanoTime() - reportedAt >= PROGRESS_INTERVAL_NS) { report("downloading"); reportedAt = System.nanoTime() }
                         }

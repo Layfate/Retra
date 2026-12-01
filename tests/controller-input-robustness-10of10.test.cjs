@@ -14,7 +14,7 @@ const gameplay = read('app/src/main/java/com/retra/emulator/GameplayController.k
 const multiplayer = read('app/src/main/java/com/retra/emulator/MultiplayerController.kt');
 
 test('independent controller sources cannot release a key still held by another source', () => {
-  assert.match(inputState, /val keyHoldCounts: IntArray = IntArray\(10\)/);
+  assert.match(inputState, /val keyHoldCounts: IntArray = IntArray\(12\)/);
   assert.match(inputState, /var generation: Long = 0L/);
   assert.match(multiplayer, /internal fun MainActivity\.setGameplayKeyHeld\(key: Int, pressed: Boolean\)/);
   assert.match(multiplayer, /val previousCount = gameplayInputState\.keyHoldCounts\[key\]/);

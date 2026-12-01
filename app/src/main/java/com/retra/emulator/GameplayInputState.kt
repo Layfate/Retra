@@ -11,6 +11,6 @@ internal class GameplayInputState {
     var activeDpadMask: Int = 0
     var activeDpadPointerId: Int = MotionEvent.INVALID_POINTER_ID
     var activeGameplayKeyMask: Int = 0
-    val keyHoldCounts: IntArray = IntArray(10)
+    val keyHoldCounts: IntArray = IntArray(12)
     var generation: Long = 0L
 }

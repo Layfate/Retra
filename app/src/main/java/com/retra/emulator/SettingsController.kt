@@ -121,6 +121,7 @@ internal fun MainActivity.settingsStateJson(): String = JSONObject().apply {
     put("screenOrientation", prefs.getString(ORIENTATION_PREF, "Auto rotate") ?: "Auto rotate")
     put("buttonsOpacity", prefs.getInt(BUTTON_OPACITY_PREF, 70).coerceIn(25, 100))
     put("biosFileLabel", prefs.getString(BIOS_LAST_LABEL_PREF, "No BIOS selected") ?: "No BIOS selected")
+    putDsSettingsState(this)
 }.toString()
 
 internal fun MainActivity.storageSummaryJson(): String {
@@ -173,6 +174,8 @@ internal fun MainActivity.applyRuntimeSettingsToNative() {
     try { setCoreConfigOption("retra.cartridgeSaveType", prefs.getString(CARTRIDGE_SAVE_TYPE_PREF, "Automatic") ?: "Automatic") } catch (_: Throwable) {}
     try { setCoreConfigOption("retra.mosaicEffect", "1") } catch (_: Throwable) {}
     try { setCoreConfigOption("retra.syncCheckLevel", RetiredSettings.SYNC_CHECK_LEVEL.toString()) } catch (_: Throwable) {}
+    applyDsCoreOptions()
+    if (isDsSession() && syncDsLayout()) scheduleNativeEmulatorLayout(0L)
     applyGameplayVisualSettings()
 }
 
@@ -197,6 +200,11 @@ internal fun MainActivity.updateSetting(key: String, value: String): Boolean {
     if (key == "cloudWifiOnly") {
         // Device-local (not a portable setting): each phone decides whether to use mobile data.
         cloudSync.setWifiOnly(value.toBoolean())
+        return true
+    }
+    if (DsPrefs.store(prefs, key, value)) {
+        syncCloudAsync(showResult = false)
+        runOnUiThread { applyRuntimeSettingsToNative() }
         return true
     }
     val editor = prefs.edit()

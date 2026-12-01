@@ -37,6 +37,11 @@ extern "C" {
 #include <mgba-util/vfs.h>
 }
 
+#include "ds_core.h"
+
+// getPlatform() value for Nintendo DS (mGBA uses -1 none, 0 GBA, 1 GB).
+static constexpr int RETRA_PLATFORM_DS = 2;
+
 static constexpr unsigned MAX_VIDEO_WIDTH = 256;
 static constexpr unsigned MAX_VIDEO_HEIGHT = 224;
 static constexpr size_t VIDEO_STRIDE = MAX_VIDEO_WIDTH;
@@ -967,9 +972,20 @@ static void destroyCoreLocked() {
     std::memset(videoBuffer, 0, sizeof(videoBuffer));
 }
 
+static unsigned requestedAudioOutputRateLocked();
+
 static bool loadRomLocked(const char* romPath, const char* patchPath, const char* savePath) {
     destroyLocalLinkLocked();
     destroyCoreLocked();
+    retra_ds::shutdown();
+
+    if (retra_ds::isDsRomPath(romPath)) {
+        // DS ROM patches are applied on the Kotlin side before loading.
+        if (patchPath && patchPath[0] != '\0') return false;
+        keyMask.store(0, std::memory_order_relaxed);
+        keyPressLatch.store(0, std::memory_order_relaxed);
+        return retra_ds::load(romPath, savePath, requestedAudioOutputRateLocked());
+    }
 
     /*
      * mCoreFind sniffs the actual file contents, not just the extension.
@@ -2055,6 +2071,7 @@ Java_com_retra_emulator_MainActivity_getVideoWidth(
         std::lock_guard<std::mutex> frameLock(localPlayers[playerIndex].frameMutex);
         return static_cast<jint>(localPlayers[playerIndex].width);
     }
+    if (retra_ds::active()) return static_cast<jint>(retra_ds::frameWidth());
     return static_cast<jint>(videoWidth);
 }
 
@@ -2069,6 +2086,7 @@ Java_com_retra_emulator_MainActivity_getVideoHeight(
         std::lock_guard<std::mutex> frameLock(localPlayers[playerIndex].frameMutex);
         return static_cast<jint>(localPlayers[playerIndex].height);
     }
+    if (retra_ds::active()) return static_cast<jint>(retra_ds::frameHeight());
     return static_cast<jint>(videoHeight);
 }
 
@@ -2082,6 +2100,7 @@ Java_com_retra_emulator_MainActivity_getPlatform(
     if (localLinkActive.load(std::memory_order_acquire)) {
         return static_cast<jint>(mPLATFORM_GBA);
     }
+    if (retra_ds::active()) return static_cast<jint>(RETRA_PLATFORM_DS);
     if (!core) {
         return static_cast<jint>(mPLATFORM_NONE);
     }
@@ -2100,6 +2119,12 @@ Java_com_retra_emulator_MainActivity_runFrameNoVideo(
     // cores already advance on their own worker threads, so there is no single
     // core frame to step here.
     if (localLinkActive.load(std::memory_order_acquire)) {
+        return JNI_TRUE;
+    }
+    if (retra_ds::active()) {
+        const uint32_t heldKeys = keyMask.load(std::memory_order_relaxed);
+        const uint32_t tappedKeys = keyPressLatch.exchange(0, std::memory_order_relaxed);
+        retra_ds::runFrames(1, heldKeys | tappedKeys);
         return JNI_TRUE;
     }
     if (!core) {
@@ -2130,6 +2155,24 @@ Java_com_retra_emulator_MainActivity_runTurboSlice(
     // Fast-forward is disabled during Local Link. Treat a stray call as a
     // successful no-op rather than fighting the two dedicated link workers.
     if (localLinkActive.load(std::memory_order_acquire)) {
+        return JNI_TRUE;
+    }
+    if (retra_ds::active()) {
+        const int frames = std::max(1, std::min(16, static_cast<int>(frameCount)));
+        for (int i = 0; i < frames; ++i) {
+            const uint32_t heldKeys = keyMask.load(std::memory_order_relaxed);
+            const uint32_t tappedKeys = keyPressLatch.exchange(0, std::memory_order_relaxed);
+            retra_ds::runFrames(1, heldKeys | tappedKeys);
+        }
+        if (discardAudio == JNI_TRUE) retra_ds::discardAudio();
+        if (captureVideo != JNI_TRUE) return JNI_TRUE;
+        if (!outputPixels) return JNI_FALSE;
+        const size_t required = static_cast<size_t>(retra_ds::frameWidth()) * retra_ds::frameHeight();
+        if (static_cast<size_t>(env->GetArrayLength(outputPixels)) < required) return JNI_FALSE;
+        jint* destination = static_cast<jint*>(env->GetPrimitiveArrayCritical(outputPixels, nullptr));
+        if (!destination) return JNI_FALSE;
+        retra_ds::copyFrame(reinterpret_cast<int32_t*>(destination));
+        env->ReleasePrimitiveArrayCritical(outputPixels, destination, 0);
         return JNI_TRUE;
     }
     if (!core) {
@@ -2216,6 +2259,17 @@ Java_com_retra_emulator_MainActivity_runFrame(
         width = player.width;
         height = player.height;
         sourceBuffer = player.snapshot;
+    } else if (retra_ds::active()) {
+        const uint32_t heldKeys = keyMask.load(std::memory_order_relaxed);
+        const uint32_t tappedKeys = keyPressLatch.exchange(0, std::memory_order_relaxed);
+        retra_ds::runFrames(1, heldKeys | tappedKeys);
+        const size_t required = static_cast<size_t>(retra_ds::frameWidth()) * retra_ds::frameHeight();
+        if (static_cast<size_t>(env->GetArrayLength(outputPixels)) < required) return JNI_FALSE;
+        jint* destination = static_cast<jint*>(env->GetPrimitiveArrayCritical(outputPixels, nullptr));
+        if (!destination) return JNI_FALSE;
+        retra_ds::copyFrame(reinterpret_cast<int32_t*>(destination));
+        env->ReleasePrimitiveArrayCritical(outputPixels, destination, 0);
+        return JNI_TRUE;
     } else {
         if (!core) {
             return JNI_FALSE;
@@ -2261,7 +2315,8 @@ Java_com_retra_emulator_MainActivity_setKey(
         jint key,
         jboolean pressed) {
 
-    if (key < 0 || key > 9) {
+    // 0-9: GBA layout (A B Select Start Right Left Up Down R L); 10/11: DS X/Y.
+    if (key < 0 || key > 11) {
         return;
     }
 
@@ -2341,6 +2396,7 @@ static bool readBytesFromFile(const char* path, std::vector<uint8_t>& out) {
 }
 
 static bool saveStateLocked(const char* statePath) {
+    if (retra_ds::active()) return retra_ds::saveState(statePath);
     if (!core || !statePath) {
         return false;
     }
@@ -2382,6 +2438,7 @@ static bool saveStateLocked(const char* statePath) {
 }
 
 static bool loadStateLocked(const char* statePath) {
+    if (retra_ds::active()) return retra_ds::loadState(statePath);
     if (!core || !statePath) {
         return false;
     }
@@ -2481,6 +2538,19 @@ Java_com_retra_emulator_MainActivity_readAudioSamples(
     if (!output) return 0;
     std::lock_guard<std::mutex> lock(coreMutex);
 
+    if (retra_ds::active()) {
+        const jsize capacity = env->GetArrayLength(output);
+        if (capacity < 2) return 0;
+        const size_t maxFrames = static_cast<size_t>(capacity) / 2;
+        int16_t* samples = audioStagingLocked(maxFrames * 2);
+        const size_t produced = retra_ds::readAudio(samples, maxFrames, 1.0, requestedAudioOutputRateLocked());
+        if (produced > 0) {
+            env->SetShortArrayRegion(output, 0, static_cast<jsize>(produced * 2),
+                                     reinterpret_cast<const jshort*>(samples));
+        }
+        return static_cast<jint>(produced * 2);
+    }
+
     mCore* audioCore = core;
     if (localLinkActive.load(std::memory_order_acquire)) {
         const int playerIndex = activeLocalPlayer.load(std::memory_order_relaxed);
@@ -2533,6 +2603,20 @@ Java_com_retra_emulator_MainActivity_readAudioSamplesAtSpeed(
         jdouble speed) {
     if (!output) return 0;
     std::lock_guard<std::mutex> lock(coreMutex);
+
+    if (retra_ds::active()) {
+        const jsize capacity = env->GetArrayLength(output);
+        if (capacity < 2) return 0;
+        const size_t maxFrames = static_cast<size_t>(capacity) / 2;
+        int16_t* samples = audioStagingLocked(maxFrames * 2);
+        const size_t produced = retra_ds::readAudio(
+                samples, maxFrames, static_cast<double>(speed), requestedAudioOutputRateLocked());
+        if (produced > 0) {
+            env->SetShortArrayRegion(output, 0, static_cast<jsize>(produced * 2),
+                                     reinterpret_cast<const jshort*>(samples));
+        }
+        return static_cast<jint>(produced * 2);
+    }
 
     mCore* audioCore = core;
     if (localLinkActive.load(std::memory_order_acquire)) {
@@ -2599,6 +2683,14 @@ Java_com_retra_emulator_MainActivity_setCoreConfigOption(
     const std::string optionValue(value);
     runtimeConfigOptions[keyValue] = optionValue;
 
+    if (keyValue.rfind("retra.ds.", 0) == 0) {
+        if (keyValue == "retra.ds.localDir") retra_ds::setLocalDirectory(optionValue);
+        else retra_ds::setOption(keyValue, optionValue);
+        env->ReleaseStringUTFChars(keyString, key);
+        env->ReleaseStringUTFChars(valueString, value);
+        return;
+    }
+
     if (keyValue == "retra.cartridgeSaveType") {
         // Safe for the normal single-core path because this JNI call owns
         // coreMutex. Linked threaded cores pick the option up when created.
@@ -2653,6 +2745,11 @@ Java_com_retra_emulator_MainActivity_resetCore(
         }
         return JNI_TRUE;
     }
+    if (retra_ds::active()) {
+        keyMask.store(0, std::memory_order_relaxed);
+        keyPressLatch.store(0, std::memory_order_relaxed);
+        return retra_ds::reset() ? JNI_TRUE : JNI_FALSE;
+    }
     if (!core) {
         return JNI_FALSE;
     }
@@ -2675,6 +2772,10 @@ Java_com_retra_emulator_MainActivity_clearNativeCheats(
         jobject) {
 
     std::lock_guard<std::mutex> lock(coreMutex);
+    if (retra_ds::active()) {
+        retra_ds::clearCheats();
+        return JNI_TRUE;
+    }
     if (localLinkActive.load(std::memory_order_acquire) || !core) {
         return JNI_FALSE;
     }
@@ -2721,7 +2822,9 @@ Java_com_retra_emulator_MainActivity_addNativeCheat(
     bool success = false;
     {
         std::lock_guard<std::mutex> lock(coreMutex);
-        if (core && !localLinkActive.load(std::memory_order_acquire)) {
+        if (retra_ds::active()) {
+            success = retra_ds::addCheat(name, code, enabled == JNI_TRUE);
+        } else if (core && !localLinkActive.load(std::memory_order_acquire)) {
             struct mCheatDevice* device = core->cheatDevice(core);
             if (device && device->createSet) {
                 const int requested = static_cast<int>(requestedType);
@@ -2782,4 +2885,25 @@ Java_com_retra_emulator_MainActivity_shutdownCore(
     std::lock_guard<std::mutex> lock(coreMutex);
     destroyLocalLinkLocked();
     destroyCoreLocked();
+    retra_ds::shutdown();
+}
+
+extern "C"
+JNIEXPORT jboolean JNICALL
+Java_com_retra_emulator_DsNative_isDsCoreAvailable(
+        JNIEnv*,
+        jclass) {
+    return retra_ds::available() ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C"
+JNIEXPORT jboolean JNICALL
+Java_com_retra_emulator_DsNative_dsTouch(
+        JNIEnv*,
+        jclass,
+        jfloat frameX,
+        jfloat frameY,
+        jboolean down) {
+    std::lock_guard<std::mutex> lock(coreMutex);
+    return retra_ds::touch(frameX, frameY, down == JNI_TRUE) ? JNI_TRUE : JNI_FALSE;
 }

@@ -24,6 +24,7 @@
 <link href="style-appearance-light.css" rel="stylesheet"/>
 <link href="style-scroll-performance.css" rel="stylesheet"/>
 <link href="style-gameplay-controller-parity.css" rel="stylesheet"/>
+<link href="style-editor-system.css" rel="stylesheet"/>
 <link href="style-material-shell.css" rel="stylesheet"/>
 <link href="style-modern-surfaces.css" rel="stylesheet"/>
 </head>
@@ -103,7 +104,7 @@
 <div class="library-chips" id="libraryChips">
 <button class="chip active" data-category="Default">Default</button>
 </div>
-<div class="library-grid" id="libraryGrid"></div><input accept=".gba,.gbc,.gb,.mgba,.zip,.ips,.ups,.bps" hidden="hidden" id="romFileInput" multiple="multiple" type="file"/>
+<div class="library-grid" id="libraryGrid"></div><input accept=".gba,.gbc,.gb,.mgba,.nds,.zip,.ips,.ups,.bps" hidden="hidden" id="romFileInput" multiple="multiple" type="file"/>
 <div class="empty-state" id="emptyState">
 <h3>No ROMs in your library</h3>
 <p>Tap + to add a ROM or ROM hack file from your device.</p>
@@ -590,7 +591,7 @@
 <svg class="chevron" viewbox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>
 </button>
 </div>
-<div class="version" id="settingsVersionLabel">Retra v1.0.5</div>
+<div class="version" id="settingsVersionLabel">Retra v1.1.0</div>
 </section>
 <!-- APPEARANCE -->
 <section class="page settings-detail-page" id="appearanceSettingsPage">
@@ -877,7 +878,7 @@
 </div>
 <div class="screen-size-copy">
 <strong>Screen editor</strong>
-<span>Portrait and landscape use separate layouts. Rotate the device to edit that orientation. Back and + appear only in this editor and disappear during gameplay. Drag controls to move them and use the scale handle to resize them.</span>
+<span>Portrait and landscape use separate layouts, and the Nintendo DS has its own. Rotate the device to edit that orientation. Drag a control to move it, use the handle to resize it, and hold it to remove it.</span>
 </div>
 <div class="screen-preview-shell landscape" data-orientation="landscape" data-size-mode="best" id="screenPreviewShell">
 <div class="emulator-preview" id="emulatorPreview">
@@ -898,10 +899,19 @@
 <button aria-label="Add control" class="preview-add-fab" id="addControlFab" type="button">
 <svg aria-hidden="true" viewbox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>
 </button>
+<div aria-label="Editor tools" class="screen-editor-tools" role="toolbar">
+<div aria-label="System to edit" class="editor-system-switch" id="editorSystemSwitch" role="radiogroup">
+<button aria-checked="true" data-editor-system="gba" role="radio" type="button">GBA</button>
+<button aria-checked="false" data-editor-system="ds" role="radio" type="button">DS</button>
+</div>
 <button aria-label="Toggle editor grid" aria-pressed="false" class="screen-grid-toggle" id="screenGridToggleBtn" type="button">
 <svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 4h16v16H4z"></path><path d="M4 10h16M4 16h16M10 4v16M16 4v16"></path></svg>
 <span>Grid</span>
 </button>
+<button aria-label="Layout styles and import" class="screen-editor-tool-btn" id="openLayoutStylesBtn" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"></path><circle cx="15" cy="6.5" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="17.5" r="2"></circle></svg>
+</button>
+</div>
 <div aria-label="Move menu button" class="preview-toolbar top landscape-only layout-control" data-control-label="Menu" data-layout-control="menu" role="button" tabindex="0">
 <span class="toolbar-icon menu solo myboy-menu-button">
 <svg aria-hidden="true" class="myboy-menu-icon" viewbox="0 0 24 24">
@@ -925,6 +935,10 @@
 <span class="button-b">B</span>
 <span class="button-a">A</span>
 </div>
+<div aria-label="Move X and Y buttons" class="preview-ab preview-xy layout-control" data-control-label="X / Y buttons" data-layout-control="xy" role="button" tabindex="0">
+<span class="button-b">Y</span>
+<span class="button-a">X</span>
+</div>
 <button aria-label="Expand or minimize selected item" class="preview-scale-handle" id="previewScaleHandle" type="button">
 <svg aria-hidden="true" viewbox="0 0 24 24"><path d="M8 8 4 4M16 8l4-4M8 16l-4 4M16 16l4 4M4 4h5M4 4v5M20 4h-5M20 4v5M4 20h5M4 20v-5M20 20h-5M20 20v-5"></path></svg>
 </button>
@@ -943,6 +957,7 @@
 <h3 id="addControlTitle">Add control</h3>
 </div>
 <div class="add-control-list" id="addControlList">
+<div class="add-control-section"><div class="add-control-section-title">Buttons</div>
 <button class="add-control-item" data-control-type="buttonA" type="button">
 <span class="add-control-icon circle">A</span>
 <span class="add-control-label">Button A</span>
@@ -951,6 +966,16 @@
 <span class="add-control-icon circle">B</span>
 <span class="add-control-label">Button B</span>
 </button>
+<button class="add-control-item" data-control-type="buttonX" data-system="ds" type="button">
+<span class="add-control-icon circle">X</span>
+<span class="add-control-label">Button X</span>
+</button>
+<button class="add-control-item" data-control-type="buttonY" data-system="ds" type="button">
+<span class="add-control-icon circle">Y</span>
+<span class="add-control-label">Button Y</span>
+</button>
+</div>
+<div class="add-control-section"><div class="add-control-section-title">Combos &amp; turbo</div>
 <button class="add-control-item" data-control-type="comboAB" type="button">
 <span class="add-control-icon circle">AB</span>
 <span class="add-control-label">A+B</span>
@@ -979,6 +1004,8 @@
 <span class="add-control-icon circle">RB</span>
 <span class="add-control-label">TR+B</span>
 </button>
+</div>
+<div class="add-control-section"><div class="add-control-section-title">Shortcuts</div>
 <button class="add-control-item" data-control-type="quickLoad" type="button">
 <span class="add-control-icon square">
 <svg aria-hidden="true" class="control-svg myboy-reference-icon quick-load-reference-icon" viewbox="0 0 24 24"><path d="M5.25 12A7.5 7.5 0 1 1 7.93 17.75"></path><path d="M2.75 9.5 5.25 12l2.5-2.5"></path><path d="M12.75 8v4l2.75 1.75"></path></svg>
@@ -1007,9 +1034,32 @@
 <span class="add-control-label">Screenshot</span>
 </button>
 </div>
+</div>
 <div class="add-control-footer">
 <button class="add-control-footer-btn" id="resetPreviewLayoutBtn" type="button">Reset layout</button>
 <button class="add-control-footer-btn primary" id="closeAddControlModalBtn" type="button">Cancel</button>
+</div>
+</div>
+</div>
+<div aria-hidden="true" class="add-control-modal layout-styles-modal" id="layoutStylesModal">
+<div aria-labelledby="layoutStylesTitle" aria-modal="true" class="add-control-dialog" role="dialog">
+<div class="add-control-header">
+<h3 id="layoutStylesTitle">Layout styles</h3>
+<span class="layout-styles-hint">Replaces the controls on this screen and orientation. You can still move them afterwards.</span>
+</div>
+<div class="add-control-list layout-styles-list">
+<div class="add-control-section-title">Start from a style</div>
+<button class="layout-style-item" data-layout-preset="retra" type="button"><strong>Retra</strong><span>The default: D-pad and A/B in the bottom corners</span></button>
+<button class="layout-style-item" data-layout-preset="lemuroid" type="button"><strong>Lemuroid style</strong><span>Large pads low in the corners, L/R above them, Start/Select between</span></button>
+<button class="layout-style-item" data-layout-preset="drastic" type="button"><strong>DraStic style</strong><span>Compact pads, L/R in the top corners, Start/Select bottom right</span></button>
+<button class="layout-style-item" data-layout-preset="retroarch" type="button"><strong>RetroArch style</strong><span>Pads at mid-height on the edges, L/R on top, Menu and Start/Select centered</span></button>
+<div class="add-control-section-title">Import from another emulator</div>
+<button class="layout-style-item" id="importOverlayBtn" type="button"><strong>RetroArch overlay (.cfg)</strong><span>Reads button positions from a RetroArch overlay file, the format most emulator overlay packs use</span></button>
+<input accept=".cfg" hidden="" id="overlayFileInput" type="file"/>
+</div>
+<div class="add-control-footer">
+<button class="add-control-footer-btn" id="layoutStylesResetBtn" type="button">Reset layout</button>
+<button class="add-control-footer-btn primary" id="closeLayoutStylesBtn" type="button">Close</button>
 </div>
 </div>
 </div>
@@ -1033,7 +1083,7 @@
 <div class="detail-list settings-card">
 <div class="detail-row"><div><strong>Button sounds</strong><span>Soft tap sound for on-screen buttons and the D-pad</span></div><label class="switch"><input checked="" id="controllerSoundToggle" type="checkbox"/><span class="slider"></span></label></div>
 <div class="detail-row"><div><strong>D-pad vibration</strong><span>A light tick when you press the D-pad or slide to a new direction</span></div><label class="switch"><input checked="" id="controllerHapticsToggle" type="checkbox"/><span class="slider"></span></label></div>
-<div class="detail-range-row" id="controllerHapticStrengthRow"><div class="range-copy"><strong>Vibration strength</strong><span>How strong each D-pad tick feels</span></div><div class="range-line"><input aria-label="Vibration strength" id="controllerHapticStrengthRange" max="100" min="10" step="any" type="range" value="55"/><output id="controllerHapticStrengthValue">55%</output></div></div>
+<div class="detail-range-row" id="controllerHapticStrengthRow"><div class="range-copy"><strong>Vibration strength</strong><span>How strong each D-pad tick feels</span></div><div class="range-line"><input aria-label="Vibration strength" id="controllerHapticStrengthRange" max="100" min="10" step="any" type="range" value="75"/><output id="controllerHapticStrengthValue">75%</output></div></div>
 </div>
 </section>
 <!-- LAYOUTS -->
@@ -1131,6 +1181,17 @@
 <div class="detail-list settings-card">
 <button class="detail-row tappable" id="cartridgeSaveTypeBtn"><div><strong>Cartridge save type</strong><span id="cartridgeSaveTypeLabel">Automatic</span></div><svg class="chevron" viewbox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg></button>
 </div>
+<div class="settings-section-label">Nintendo DS</div>
+<div class="detail-list settings-card" id="dsSettingsCard">
+<button class="detail-row tappable" data-ds-choice="dsLayoutPortrait"><div><strong>Portrait screens</strong><span data-ds-label="dsLayoutPortrait">Stacked</span></div><svg class="chevron" viewbox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg></button>
+<button class="detail-row tappable" data-ds-choice="dsLayoutLandscape"><div><strong>Landscape screens</strong><span data-ds-label="dsLayoutLandscape">Large + small</span></div><svg class="chevron" viewbox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg></button>
+<div class="detail-row"><div><strong>Swap screens</strong><span>Put the touch screen where the top screen goes</span></div><label class="switch"><input id="dsSwapToggle" type="checkbox"/><span class="slider"></span></label></div>
+<button class="detail-row tappable" data-ds-choice="dsScreenGap"><div><strong>Gap between screens</strong><span data-ds-label="dsScreenGap">None</span></div><svg class="chevron" viewbox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg></button>
+<div class="detail-row"><div><strong>Threaded 3D</strong><span>Draw 3D on a second CPU core. Faster on most phones</span></div><label class="switch"><input id="dsThreaded3dToggle" type="checkbox"/><span class="slider"></span></label></div>
+<div class="detail-row"><div><strong>JIT recompiler</strong><span>Much faster. Turn off only to troubleshoot a game. Applies on next game start</span></div><label class="switch"><input id="dsJitToggle" type="checkbox"/><span class="slider"></span></label></div>
+<div class="detail-row"><div><strong>Fast memory</strong><span>Extra JIT speed; may crash on some devices. Applies on next game start</span></div><label class="switch"><input id="dsFastMemToggle" type="checkbox"/><span class="slider"></span></label></div>
+<button class="detail-row tappable" data-ds-choice="dsAudioInterpolation"><div><strong>Audio interpolation</strong><span data-ds-label="dsAudioInterpolation">None</span></div><svg class="chevron" viewbox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg></button>
+</div>
 <div class="settings-section-label">Reset</div>
 <div class="detail-list settings-card">
 <button class="detail-row tappable danger-row" data-action="Reset advanced settings"><div><strong>Reset advanced settings</strong><span>Turn BIOS off and set the save type back to Automatic</span></div></button>
@@ -1197,10 +1258,10 @@
 <div class="about-panel">
 <img alt="Retra logo" class="about-logo" src="assets/branding/retra-logo.png"/>
 <h3>Retra</h3>
-<p class="about-version" data-retra-version-label>Retra v1.0.5</p>
+<p class="about-version" data-retra-version-label>Retra v1.1.0</p>
 <div class="about-update-list">
   <div class="about-update-row about-version-row">
-    <div><strong>Version</strong><span data-retra-version-detail>Stable 1.0.5</span></div>
+    <div><strong>Version</strong><span data-retra-version-detail>Stable 1.1.0</span></div>
   </div>
   <button class="about-update-row about-update-button" data-check-updates type="button">
     <div><strong>Check for updates</strong><span data-update-status>Automatically checked in the background</span></div>
@@ -1367,10 +1428,10 @@
 <div class="about-panel">
 <img alt="Retra logo" class="about-logo" src="assets/branding/retra-logo.png"/>
 <h3>Retra</h3>
-<p class="about-version" data-retra-version-label>Retra v1.0.5</p>
+<p class="about-version" data-retra-version-label>Retra v1.1.0</p>
 <div class="about-update-list">
   <div class="about-update-row about-version-row">
-    <div><strong>Version</strong><span data-retra-version-detail>Stable 1.0.5</span></div>
+    <div><strong>Version</strong><span data-retra-version-detail>Stable 1.1.0</span></div>
   </div>
   <button class="about-update-row about-update-button" data-check-updates type="button">
     <div><strong>Check for updates</strong><span data-update-status>Automatically checked in the background</span></div>
@@ -1621,6 +1682,16 @@
 </div>
 </div>
 </div>
+<!-- NINTENDO DS CHOICE MODAL (options filled by ds-settings-ui.js) -->
+<div class="modal-backdrop selection-modal" id="dsChoiceModal">
+<div class="selection-modal-card compact myboy-dialog-card">
+<h3 id="dsChoiceTitle">Nintendo DS</h3>
+<div class="selection-options" id="dsChoiceOptions"></div>
+<div class="selection-actions single-end">
+<button class="text-action-btn" id="closeDsChoiceModal" type="button">Cancel</button>
+</div>
+</div>
+</div>
 <!-- IMPORT SAVES MODAL -->
 <div class="modal-backdrop selection-modal" id="importSavesModal">
 <div class="selection-modal-card import-saves-card">
@@ -1801,10 +1872,12 @@
 <script src="library-ui.js"></script>
 <script src="browse-ui.js"></script>
 <script src="settings-ui.js"></script>
+<script src="ds-settings-ui.js"></script>
 <script src="controller-editor-ui.js"></script>
 <script src="screen-editor.js"></script>
 <script src="screen-editor-interactions.js"></script>
 <script src="categories-ui.js"></script>
 <script src="layout-profiles.js"></script>
+<script src="screen-editor-system.js"></script>
 </body>
 </html>

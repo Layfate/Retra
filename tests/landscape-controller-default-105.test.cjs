@@ -11,7 +11,7 @@ test('landscape defaults use 105% for D-pad A/B and L/R while menu and Start/Sel
   const native = read('app/src/main/java/com/retra/emulator/GameplayLayoutController.kt');
 
   assert.match(editor, /DEFAULT_CONTROLLER_SCALE_LANDSCAPE_PRIMARY = 1\.05/);
-  assert.match(editor, /landscapePrimaryBaseControls = new Set\(\['shoulderLeft', 'shoulderRight', 'dpad', 'ab'\]\)/);
+  assert.match(editor, /landscapePrimaryBaseControls = new Set\(\['shoulderLeft', 'shoulderRight', 'dpad', 'ab', 'xy'\]\)/);
   assert.match(editor, /function defaultBaseControllerScale\(controlId,[\s\S]*?orientation === 'landscape'[\s\S]*?landscapePrimaryBaseControls\.has\(controlId\)[\s\S]*?DEFAULT_CONTROLLER_SCALE_LANDSCAPE_PRIMARY/);
   assert.match(editor, /case 'menu':[\s\S]*?left = \(width - scaledWidth\) \/ 2;[\s\S]*?top = menuTop;/);
 

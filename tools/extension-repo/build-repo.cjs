@@ -26,6 +26,12 @@ const API = 'https://hh3.gbdev.io/api/search';
 const FILES = 'https://hh3.gbdev.io/static';
 const MAX_ROM = 128 * 1024 * 1024;
 const PLATFORMS = ['GB', 'GBC', 'GBA'];
+// Nintendo DS catalogs ship as separate "<site>-ds" extensions: Retra releases before DS support treat an
+// extension that lists an unknown platform as incompatible, so adding NDS to the existing site extensions
+// would break them for everyone who has not updated.
+const DS = 'NDS';
+const ALL_PLATFORMS = [...PLATFORMS, DS];
+const DS_SUFFIX = '-ds';
 // Must match BrowseProtocol.LICENSE in BrowseModels.kt and allowedLicense in browse-ui.js.
 const LICENSE = /^(CC0-1\.0|CC-BY(-NC)?(-SA|-ND)?(-[1-4]\.0)?|MIT|0BSD|ISC|BSD-[23]-Clause|Apache-2\.0|(L|A)?GPL-[23]\.0(-only|-or-later)?|MPL-2\.0|Zlib|Unlicense|WTFPL|FSFAP|public-domain|homebrew-freeware)$/;
 
@@ -167,23 +173,23 @@ function icon(){
 }
 
 // ---------- Website catalogs ----------
-const PLATFORM_NAME = {GB:'Game Boy', GBC:'Game Boy Color', GBA:'Game Boy Advance'};
+const PLATFORM_NAME = {GB:'Game Boy', GBC:'Game Boy Color', GBA:'Game Boy Advance', NDS:'Nintendo DS'};
 const SITES = [
   {id:'pokeharbor', name:'PokéHarbor', website:'https://www.pokeharbor.com/',
     api:'https://www.pokeharbor.com/wp-json/wp/v2/', searchUrl:'https://www.pokeharbor.com/?s={query}',
     icon:'https://www.pokeharbor.com/wp-content/uploads/2021/04/cropped-pokeharbor-favicon-192x192.png',
-    categories:{GBA:'gba', GBC:'gbc'}},
+    categories:{GBA:'gba', GBC:'gbc'}, ndsCategory:'nds-roms'},
   {id:'pokemundo', name:'PokeMundo', website:'https://pokemundo.com/en/',
     api:'https://pokemundo.com/en/wp-json/wp/v2/', searchUrl:'https://pokemundo.com/en/?s={query}',
     icon:'https://pokemundo.com/wp-content/uploads/2020/08/cropped-pikachu_icon-icons.com_67535-192x192.png',
-    categories:{GBA:'hack-roms-pokemon-gba', GBC:'gbc'}, perPage:20},
+    categories:{GBA:'hack-roms-pokemon-gba', GBC:'gbc'}, ndsCategory:'nds', perPage:20},
   {id:'pokecoders', name:'PokéCoders', website:'https://www.pokemoncoders.com/',
     api:'https://www.pokemoncoders.com/wp-json/wp/v2/', searchUrl:'https://www.pokemoncoders.com/?s={query}',
     icon:'https://static.pokemoncoders.com/wp-content/uploads/2018/05/cropped-icon-amp-google.png',
-    categories:{GBA:'gba-rom-hacks', GBC:'gbc-rom-hacks'}},
+    categories:{GBA:'gba-rom-hacks', GBC:'gbc-rom-hacks'}, ndsCategory:'ds-rom-hacks'},
   {id:'pokemerald', name:'PokéMerald', website:'https://pokemerald.com/',
     api:'https://pokemerald.com/wp-json/wp/v2/', searchUrl:'https://pokemerald.com/?s={query}',
-    logo:'pokemerald.png', categories:{GBA:'gba', GBC:'gbc'}}
+    logo:'pokemerald.png', categories:{GBA:'gba', GBC:'gbc'}, ndsCategory:'nds'}
 ];
 // Site logos kept in tools/extension-repo/icons/ (each site's own favicon or app icon, so a source looks
 // like its website). Used where the builder cannot or should not fetch the icon on every weekly rebuild.
@@ -194,7 +200,7 @@ async function siteLogo(site){
 const ROMSGAMES = {name:'Roms Games', website:'https://www.romsgames.net/',
   searchUrl:'https://www.romsgames.net/search/?q={query}', icon:'https://www.romsgames.net/image/apple-touch-icon.png'};
 // Operation iDroid (PokeHacks): a Next.js site without a public API. Hack pages are listed in its
-// sitemap and describe themselves with schema.org VideoGame JSON-LD. NDS hacks are skipped.
+// sitemap and describe themselves with schema.org VideoGame JSON-LD. NDS hacks go to its DS extension.
 const IDROID = {id:'operationidroid', name:'Operation iDroid', website:'https://operationidroid.com/',
   sitemap:'https://operationidroid.com/sitemap.xml', icon:'https://operationidroid.com/assets/img/pokehacks-icon.png'};
 // Sites behind a bot challenge (Cloudflare / Vercel) cannot be cataloged by the builder and are not
@@ -227,7 +233,7 @@ const EXTENSION_PREFIX = 'org.retra.';
 // per-site extensions, and its saved source keys ("org.retra.romhackplaza/<source>") resolve to the same
 // source IDs, which the per-site extensions keep.
 const LEGACY_BUNDLE = 'org.retra.romhackplaza';
-const GAME_PLATFORM = {'game boy advance':'GBA', 'game boy color':'GBC', 'game boy':'GB'};
+const GAME_PLATFORM = {'game boy advance':'GBA', 'game boy color':'GBC', 'game boy':'GB', 'nintendo ds':'NDS'};
 function plainText(value){
   return String(value || '').replace(/<[^>]*>/g, ' ').replace(/&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt|nbsp|eacute|hellip);/gi, (all, entity) => {
     if (entity[0] === '#') {
@@ -249,10 +255,11 @@ function websiteGame(post, platform, site){
     description:plainText(post.excerpt?.rendered).slice(0, 1000),
     cover:cover || undefined, website:post.link};
 }
-async function websiteCatalogs(site){
-  const categories = await fetchRetry(site.api + 'categories?per_page=100&slug=' + Object.values(site.categories).join(','));
+/** A site's catalogs for `wanted` ({platform: category slug}); the GB/GBC/GBA categories by default. */
+async function websiteCatalogs(site, wanted = site.categories){
+  const categories = await fetchRetry(site.api + 'categories?per_page=100&slug=' + Object.values(wanted).join(','));
   const catalogs = [];
-  for (const [platform, slug] of Object.entries(site.categories)) {
+  for (const [platform, slug] of Object.entries(wanted)) {
     const category = categories.find(row => row.slug === slug);
     assert(category && category.count > 0, site.name + ' category missing: ' + slug);
     const posts = [];
@@ -291,7 +298,7 @@ function siteDate(value){
   if (us) { const year = Number(us[3]) < 100 ? 2000 + Number(us[3]) : Number(us[3]); return Date.UTC(year, Number(us[1]) - 1, Number(us[2])) || 0; }
   return Date.parse(value || '') || 0;
 }
-/** Convert one Operation iDroid hack page to a catalog game, or null (NDS, malformed or off-site). */
+/** Convert one Operation iDroid hack page to a catalog game, or null (malformed, other system or off-site). */
 function idroidGame(html, url){
   if (!acceptedUrl(url) || new URL(url).hostname !== new URL(IDROID.website).hostname) return null;
   const slug = new URL(url).pathname.match(/^\/hacks\/([^/]+)\/?$/)?.[1];
@@ -334,12 +341,12 @@ async function idroidCatalogs(){
     await sleep(400);
   }
   const catalogs = [];
-  for (const platform of ['GBA', 'GBC', 'GB']) {
+  for (const platform of ['GBA', 'GBC', 'GB', DS]) {
     const rows = [...new Map(games.filter(game => game.platform === platform).map(game => [game.id, game])).values()]
       .sort((a, b) => a.title.localeCompare(b.title, 'en', {sensitivity:'base'}));
     if (rows.length) catalogs.push({platform, games:rows});
   }
-  assert(catalogs.length, IDROID.name + ' returned no GB, GBC or GBA hacks');
+  assert(catalogs.some(catalog => catalog.platform !== DS), IDROID.name + ' returned no GB, GBC or GBA hacks');
   return catalogs;
 }
 /** Wiki markup to plain text: links keep their label; templates, bold/italic quotes and tags are dropped. */
@@ -435,7 +442,7 @@ async function feuCatalogs(){
   return [{platform:'GBA', games:rows}];
 }
 // ---------- Box art (libretro-thumbnails, also used by ArtworkRepository) ----------
-const BOXART_REPOS = {GB:'Nintendo_-_Game_Boy', GBC:'Nintendo_-_Game_Boy_Color', GBA:'Nintendo_-_Game_Boy_Advance'};
+const BOXART_REPOS = {GB:'Nintendo_-_Game_Boy', GBC:'Nintendo_-_Game_Boy_Color', GBA:'Nintendo_-_Game_Boy_Advance', NDS:'Nintendo_-_Nintendo_DS'};
 const REGION_RANK = ['USA', 'World', 'Europe', 'Japan'];
 async function boxartIndex(){
   const index = {};
@@ -477,11 +484,11 @@ function boxartUrl(platform, name){
   return `https://raw.githubusercontent.com/libretro-thumbnails/${BOXART_REPOS[platform]}/master/Named_Boxarts/${encodeURIComponent(name.replace(/[&*/:"<>?\\|]/g, '_'))}.png`;
 }
 // ---------- Official games (catalog only) ----------
-// One entry per licensed GB/GBC/GBA release from No-Intro, with available libretro-thumbnails art,
+// One entry per licensed GB/GBC/GBA/DS release from No-Intro, with available libretro-thumbnails art,
 // with developer, publisher, release year and genre from libretro-database. These are catalog entries
 // only: the website download flow is separate from verified distributable catalog files.
 const METADAT = 'https://raw.githubusercontent.com/libretro/libretro-database/master/metadat';
-const DAT_NAMES = {GB:'Nintendo - Game Boy', GBC:'Nintendo - Game Boy Color', GBA:'Nintendo - Game Boy Advance'};
+const DAT_NAMES = {GB:'Nintendo - Game Boy', GBC:'Nintendo - Game Boy Color', GBA:'Nintendo - Game Boy Advance', NDS:'Nintendo - Nintendo DS'};
 const artKey = name => name.replace(/[&*/:"<>?\\|]/g, '_').toLowerCase();
 async function metadata(platform){
   const fields = {developer:'developer', publisher:'publisher', releaseyear:'releaseyear', genre:'genre'};
@@ -570,7 +577,8 @@ function readme(base, extensions){
   return `# Retra extension repository\n\nCatalog extensions for Retra (extension API 1). Add this URL in Retra under ` +
     `**Browse → Extensions → ⋮ → Extension repos → Add**:\n\n\`\`\`\n${url}\n\`\`\`\n\n## Extensions\n\n` +
     'Each website is its own extension. Install the ones you want under **Browse → Extensions**; their GB, GBC and GBA ' +
-    'sources then appear in **Sources**, where you can open and search them.\n\n' +
+    'sources then appear in **Sources**, where you can open and search them. Sites with Nintendo DS games also have a separate ' +
+    '**DS** extension (for example *PokéHarbor DS*), which needs a Retra version with Nintendo DS support.\n\n' +
     extensions.map(ext => `- **${ext.name}**: ${ext.summary}`).join('\n') +
     '\n\nThese extensions replace the former all-in-one Retra Sources extension. Retra removes Retra Sources after the repository refreshes; ' +
     'games you added to Library keep working, and pinned sources stay pinned once you install their website again.\n\n' +
@@ -581,7 +589,9 @@ function readme(base, extensions){
     '| PokeMundo | GBC, GBA | Hack catalog from its public WordPress API, with artwork |\n' +
     '| PokéCoders | GBC, GBA | Hack catalog from its public WordPress API, with artwork |\n' +
     '| PokéMerald | GBC, GBA | Hack catalog from its public WordPress API, with artwork |\n' +
-    '| Operation iDroid | GBC, GBA | Hack catalog from its sitemap and page data, with artwork; NDS hacks are skipped |\n' +
+    '| Operation iDroid | GBC, GBA | Hack catalog from its sitemap and page data, with artwork |\n' +
+    '| PokéHarbor DS, PokeMundo DS, PokéCoders DS, PokéMerald DS, Operation iDroid DS | NDS | The same sites\' Nintendo DS hack catalogs, as separate extensions |\n' +
+    '| Roms Games DS | NDS | Official Nintendo DS releases (No-Intro) with box art; each game opens a Roms Games title search |\n' +
     '| GameBrew | GBA | GBA hacks and translations from its public wiki API, with author, version and artwork |\n' +
     '| FE Universe | GBA | Completed Fire Emblem hacks (FE6, FE7 and FE8 bases) from its public forum API, with artwork |\n' +
     '| Romhacking.net | GB, GBC, GBA | Website source: search and download in the in-app browser |\n' +
@@ -591,7 +601,7 @@ function readme(base, extensions){
     'Romhacking.net, Hackdex and PokéCommunity protect their pages with a bot check, and RHDI has no public listing, so the builder cannot list their games. Open them from the source page; ' +
     'Retra shows the site in its in-app browser, where you can pass the check, search and download.\n\n' +
     'Search the installed catalogs in Retra. Use Download on website on a game, or Search website in the source menu, to browse the original site inside Retra. ' +
-    'Supported GB, GBC, GBA, ZIP, IPS, UPS and BPS downloads are imported into Library. Patches require your own compatible base ROM.\n\n' +
+    'Supported GB, GBC, GBA, NDS, ZIP, IPS, UPS and BPS downloads are imported into Library. Patches require your own compatible base ROM.\n\n' +
     'Official games come from the No-Intro release lists in libretro-database, with available box art from libretro-thumbnails. ' +
     'Roms Games entries open a title search, so availability depends on the website. ' +
     'Catalogs refresh weekly; the in-app website search can find newer entries. Files are not re-hosted, and commercial downloads are not labeled as openly licensed.\n\n' +
@@ -611,9 +621,9 @@ async function build(base, out, {homebrew = false} = {}){
     for (const name of fs.readdirSync(previousDir)) if (/\.(json|png)$/.test(name)) previous.set(name, fs.readFileSync(path.join(previousDir, name)));
   }
   /** A site's fresh catalogs, or its last published ones (per platform) when the site cannot be reached. */
-  async function catalogsOrPrevious(id, name, load){
+  async function catalogsOrPrevious(id, name, load, platforms = PLATFORMS){
     try { return await load(); } catch (error) {
-      const kept = ['gba', 'gbc', 'gb'].map(platform => {
+      const kept = platforms.map(platform => platform.toLowerCase()).map(platform => {
         const bytes = previous.get(`${id}-${platform}.json`);
         if (!bytes) return null;
         const games = JSON.parse(bytes.toString('utf8')).games || [];
@@ -644,7 +654,7 @@ async function build(base, out, {homebrew = false} = {}){
   const sites = [];
   const sourceRow = (id, name, platforms, latest, icon, website, searchUrl) => ({id, name, platforms, latest,
     catalogUrl:base + folder + '/' + id + '.json', icon:base + folder + '/' + icon, website, ...(searchUrl ? {searchUrl} : {})});
-  const siteEntry = (site, kind) => { const entry = {site, kind, sources:[], games:0}; sites.push(entry); return entry; };
+  const siteEntry = (site, kind, ds = false) => { const entry = {site, kind, ds, sources:[], games:0}; sites.push(entry); return entry; };
 
   for (const site of SITES) {
     const entry = siteEntry(site, 'catalog');
@@ -656,15 +666,30 @@ async function build(base, out, {homebrew = false} = {}){
       entry.games += games.length;
       console.log(site.name + ' ' + platform + ': ' + games.length + ' games, ' + games.filter(game => game.cover).length + ' covers');
     }
+    if (!site.ndsCategory) continue;
+    // The site's DS extension. A DS outage must not fail the site's GB/GBC/GBA extension.
+    const ds = siteEntry(site, 'catalog', true);
+    try {
+      for (const {platform, games} of await catalogsOrPrevious(site.id, site.name + ' DS',
+        () => websiteCatalogs(site, {[DS]:site.ndsCategory}), [DS])) {
+        const id = site.id + '-' + platform.toLowerCase();
+        writeJson(path.join(dir, id + '.json'), {apiVersion:1, games});
+        ds.sources.push(sourceRow(id, site.name + ' DS', [platform], true, site.id + '.png', site.website, site.searchUrl));
+        ds.games += games.length;
+        console.log(site.name + ' DS: ' + games.length + ' games, ' + games.filter(game => game.cover).length + ' covers');
+      }
+    } catch (error) { console.warn(`${site.name} DS skipped: ${error.message}`); }
   }
   {
     const entry = siteEntry(IDROID, 'catalog');
+    const ds = siteEntry(IDROID, 'catalog', true);
     fs.writeFileSync(path.join(dir, IDROID.id + '.png'), await logoOrPrevious(IDROID, IDROID.id + '.png'));
-    for (const {platform, games} of await catalogsOrPrevious(IDROID.id, IDROID.name, idroidCatalogs)) {
+    for (const {platform, games} of await catalogsOrPrevious(IDROID.id, IDROID.name, idroidCatalogs, ALL_PLATFORMS)) {
       const id = IDROID.id + '-' + platform.toLowerCase();
+      const target = platform === DS ? ds : entry;
       writeJson(path.join(dir, id + '.json'), {apiVersion:1, games});
-      entry.sources.push(sourceRow(id, IDROID.name + ' ' + platform, [platform], true, IDROID.id + '.png', IDROID.website + '?platform=' + platform));
-      entry.games += games.length;
+      target.sources.push(sourceRow(id, IDROID.name + (platform === DS ? ' DS' : ' ' + platform), [platform], true, IDROID.id + '.png', IDROID.website + '?platform=' + platform));
+      target.games += games.length;
       console.log(IDROID.name + ' ' + platform + ': ' + games.length + ' games, ' + games.filter(game => game.cover).length + ' covers');
     }
   }
@@ -687,34 +712,48 @@ async function build(base, out, {homebrew = false} = {}){
     console.log(site.name + ': website source');
   }
   {
-    const entry = siteEntry({id:'romsgames', ...ROMSGAMES}, 'official');
+    const romsgames = {id:'romsgames', ...ROMSGAMES};
+    const entry = siteEntry(romsgames, 'official');
+    const ds = siteEntry(romsgames, 'official', true);
     fs.writeFileSync(path.join(dir, 'romsgames.png'), await logoOrPrevious(ROMSGAMES, 'romsgames.png'));
-    for (const platform of PLATFORMS) {
-      const games = officialGames(platform, boxarts[platform] || [], await metadata(platform));
-      assert(games.length > 0 && games.length <= 10000, 'Official catalog size invalid');
+    for (const platform of ALL_PLATFORMS) {
+      let games;
+      try {
+        games = officialGames(platform, boxarts[platform] || [], await metadata(platform));
+        assert(games.length > 0 && games.length <= 10000, 'Official catalog size invalid');
+      } catch (error) {
+        // The DS list is optional: the GB/GBC/GBA catalogs must still publish without it.
+        if (platform !== DS) throw error;
+        console.warn(`Official DS skipped: ${error.message}`);
+        continue;
+      }
       const file = 'official-' + platform.toLowerCase();
       for (const game of games) game.website = ROMSGAMES.searchUrl.replace('{query}', encodeURIComponent(game.title));
       writeJson(path.join(dir, file + '.json'), {apiVersion:1, games});
-      entry.sources.push(sourceRow(file, ROMSGAMES.name + ' ' + platform, [platform], true, 'romsgames.png',
-        ROMSGAMES.website + 'roms/' + ({GB:'gameboy', GBC:'gameboy-color', GBA:'gameboy-advance'})[platform] + '/', ROMSGAMES.searchUrl));
-      entry.games += games.length;
+      (platform === DS ? ds : entry).sources.push(sourceRow(file, ROMSGAMES.name + (platform === DS ? ' DS' : ' ' + platform), [platform], true, 'romsgames.png',
+        ROMSGAMES.website + 'roms/' + ({GB:'gameboy', GBC:'gameboy-color', GBA:'gameboy-advance', NDS:'nintendo-ds'})[platform] + '/', ROMSGAMES.searchUrl));
+      (platform === DS ? ds : entry).games += games.length;
       console.log('Official ' + platform + ': ' + games.length + ' games, ' + games.filter(game => game.cover).length + ' covers');
     }
   }
 
-  for (const entry of sites.sort((a, b) => a.site.name.localeCompare(b.site.name, 'en', {sensitivity:'base'}))) {
+  const extensionName = entry => entry.site.name + (entry.ds ? ' DS' : '');
+  for (const entry of sites.sort((a, b) => extensionName(a).localeCompare(extensionName(b), 'en', {sensitivity:'base'}))) {
     const {site, kind, sources} = entry;
     if (!sources.length) continue;
-    const id = EXTENSION_PREFIX + site.id;
-    const platforms = PLATFORMS.filter(platform => sources.some(source => source.platforms.includes(platform)));
-    const sha256 = writeJson(path.join(out, 'packages', site.id + '.json'),
+    const packageId = site.id + (entry.ds ? DS_SUFFIX : '');
+    const id = EXTENSION_PREFIX + packageId;
+    const platforms = ALL_PLATFORMS.filter(platform => sources.some(source => source.platforms.includes(platform)));
+    // Never mix: a GB/GBC/GBA extension listing NDS would be incompatible with older Retra versions.
+    assert(entry.ds ? platforms.every(platform => platform === DS) : !platforms.includes(DS), `${id} mixes DS and GB/GBC/GBA sources`);
+    const sha256 = writeJson(path.join(out, 'packages', packageId + '.json'),
       {apiVersion:1, id, versionCode:EXTENSION_VERSION.versionCode, sources});
     const host = new URL(site.website).host.replace(/^www\./, '');
-    extensions.push({id, name:site.name, publisher:`Retra contributors (catalog of ${host})`,
+    extensions.push({id, name:extensionName(entry), publisher:`Retra contributors (catalog of ${host})`,
       versionCode:EXTENSION_VERSION.versionCode, versionName:EXTENSION_VERSION.versionName,
       format:'retra.catalog', apiMin:1, apiMax:1, platforms,
-      packageUrl:base + 'packages/' + site.id + '.json', sha256, icon:base + folder + '/' + site.id + '.png'});
-    summaries.push({name:site.name, summary:siteSummary(kind, platforms, entry.games)});
+      packageUrl:base + 'packages/' + packageId + '.json', sha256, icon:base + folder + '/' + site.id + '.png'});
+    summaries.push({name:extensionName(entry), summary:siteSummary(kind, platforms, entry.games)});
   }
 
   if (homebrew) await buildHomebrew(base, out, cache, extensions, summaries);
@@ -765,5 +804,5 @@ if (require.main === module) {
   if (!base || !out) { console.error('Usage: node tools/extension-repo/build-repo.cjs <https-base-url/> <output-dir> [--homebrew]'); process.exit(2); }
   build(base, path.resolve(out), {homebrew}).catch(error => { console.error(error); process.exit(1); });
 }
-module.exports = {build, normalizeLicense, toGame, acceptedUrl, SITES, ROMSGAMES, IDROID, GAMEBREW, FEU, WEB_ONLY, EXTENSION_VERSION, EXTENSION_PREFIX, LEGACY_BUNDLE, siteSummary, readme, plainText, websiteGame,
+module.exports = {build, normalizeLicense, toGame, acceptedUrl, DS, ALL_PLATFORMS, DS_SUFFIX, SITES, ROMSGAMES, IDROID, GAMEBREW, FEU, WEB_ONLY, EXTENSION_VERSION, EXTENSION_PREFIX, LEGACY_BUNDLE, siteSummary, readme, plainText, websiteGame,
   websiteCatalogs, idroidGame, gamebrewGame, gamebrewCatalogs, feuGame, feuCatalogs, infobox, wikiText, siteDate, displayTitle, officialGames, LICENSE};

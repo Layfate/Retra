@@ -1,0 +1,4 @@
+# Retra melonDS source lock (Nintendo DS core, GPL-3.0)
+# Tag 1.1. Fetch with: python3 tools/prepare_melonds.py
+repository=https://github.com/melonDS-emu/melonDS.git
+revision=b86390e4428bf38ce4c1ce0e9ca446d6d25955e8

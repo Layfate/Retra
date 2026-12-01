@@ -148,7 +148,15 @@ const romMenuBtn = document.getElementById('romMenuBtn');
 let currentRomCard = null;
 
 function activeLayoutRomId(){
-  return String(currentRomCard?.dataset?.romId || '');
+  const romId = String(currentRomCard?.dataset?.romId || '');
+  // DS layouts live apart from the GBA one. Outside a game the editor's DS
+  // mode always edits the shared DS layout; in-game it edits the running ROM.
+  if (typeof screenEditorIsDs === 'function' && screenEditorIsDs()) {
+    return (screenEditorSystemLocked && romId) ? romId : '_ds';
+  }
+  // Never save a GBA layout into a DS game's own layout file.
+  if (currentRomCard?.dataset?.system === 'NDS') return '';
+  return romId;
 }
 
 function nativeGetGameplayLayout(orientation){

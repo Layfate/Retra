@@ -566,7 +566,7 @@ internal fun MainActivity.establishRemoteLink(
 }
 
 internal fun MainActivity.setGameplayKeyHeld(key: Int, pressed: Boolean) {
-    if (key !in 0..9) return
+    if (key !in 0..11) return
 
     val previousCount = gameplayInputState.keyHoldCounts[key]
     val nextCount = if (pressed) {
@@ -584,7 +584,7 @@ internal fun MainActivity.setGameplayKeyHeld(key: Int, pressed: Boolean) {
 }
 
 internal fun MainActivity.setGameplayKey(key: Int, pressed: Boolean) {
-    if (key !in 0..9) return
+    if (key !in 0..11) return
 
     val bit = 1 shl key
     val wasPressed = gameplayInputState.activeGameplayKeyMask and bit != 0

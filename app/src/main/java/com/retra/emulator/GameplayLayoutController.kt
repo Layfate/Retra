@@ -123,6 +123,9 @@ internal fun MainActivity.applyNativeEmulatorLayout() {
     }
 
     val portrait = currentNativePortrait()
+    // DS: each orientation has its own screen layout (and thus frame size).
+    syncDsLayout(portrait)
+    updateDsControlsVisibility()
 
     // Screen Editor-only controls never appear while a game is running.
     binding.emulatorBackButton.visibility = View.GONE
@@ -147,13 +150,17 @@ internal fun MainActivity.applyNativeEmulatorLayout() {
     // User changes from the Screen Editor override the matching orientation
     // default. Portrait and landscape are stored separately on Android.
     applySavedControlState("menu", binding.utilityBar, portrait)
-    applySavedControlState("shoulderLeft", binding.buttonL, portrait, currentPlatform == PLATFORM_GBA)
-    applySavedControlState("shoulderRight", binding.buttonR, portrait, currentPlatform == PLATFORM_GBA)
+    val hasShoulders = currentPlatform == PLATFORM_GBA || currentPlatform == PLATFORM_DS
+    applySavedControlState("shoulderLeft", binding.buttonL, portrait, hasShoulders)
+    applySavedControlState("shoulderRight", binding.buttonR, portrait, hasShoulders)
     applySavedControlState("dpad", binding.dpadContainer, portrait)
     applySavedControlState("startSelect", binding.startSelectContainer, portrait)
     applySavedAbControls(portrait)
     applySavedExtraUtilityControls(portrait)
     applySavedExtraActionControls(portrait)
+    applySavedXyControls(portrait)
+    // X/Y may have just been moved in or out of their group.
+    if (isDsSession()) applyNativeButtonsOpacity()
 }
 
 internal fun MainActivity.applyNativeScreenFrame(parentWidth: Int, parentHeight: Int, portrait: Boolean) {
@@ -179,7 +186,7 @@ internal fun MainActivity.applyNativeScreenFrame(parentWidth: Int, parentHeight:
 
     // Portrait and landscape keep completely independent screen states.
     // This prevents changing one orientation from moving/resizing the other.
-    val raw = gameplayLayouts.screenJson(currentRomId, portrait)
+    val raw = gameplayLayouts.screenJson(currentRomId, portrait, layoutFallbackId())
     val state =
         try { if (raw.isNullOrBlank()) null else JSONObject(raw) }
         catch (_: Exception) { null }
@@ -212,7 +219,13 @@ internal fun MainActivity.applyNativeScreenFrame(parentWidth: Int, parentHeight:
             "betterfit" -> 0.965f
             else -> 0.985f
         }
-        val heightRatio = if (mode == "betterfit") 0.46f else 0.42f
+        // DS stacks two screens, so it gets most of the height; the
+        // controller sits below and over the lower edge like DraStic.
+        val heightRatio = when {
+            currentPlatform == PLATFORM_DS -> if (mode == "betterfit") 0.66f else 0.62f
+            mode == "betterfit" -> 0.46f
+            else -> 0.42f
+        }
         val fit = fitted(parentWidth * widthRatio, parentHeight * heightRatio)
         width = fit.first
         height = fit.second
@@ -222,15 +235,17 @@ internal fun MainActivity.applyNativeScreenFrame(parentWidth: Int, parentHeight:
         // Best Fit matches the Screen Editor reference: the 3:2 image uses
         // almost the full usable height and about 68% of landscape width,
         // leaving balanced controller zones on both sides.
+        val ds = currentPlatform == PLATFORM_DS
         val widthRatio = when (mode) {
             "centered" -> 0.60f
             "betterfit" -> 0.68f
-            else -> 0.90f
+            // DS layouts are wide; keep side zones free for the controller.
+            else -> if (ds) 0.64f else 0.90f
         }
         val heightRatio = when (mode) {
             "centered" -> 0.64f
             "betterfit" -> 1.00f
-            else -> 0.90f
+            else -> if (ds) 1.00f else 0.90f
         }
         val fit = fitted(parentWidth * widthRatio, parentHeight * heightRatio)
         width = fit.first
@@ -430,10 +445,9 @@ internal fun MainActivity.applyDefaultControllerLayout(parentWidth: Int, parentH
         )
     }
 
-    binding.buttonL.visibility =
-        if (currentPlatform == PLATFORM_GBA) View.VISIBLE else View.INVISIBLE
-    binding.buttonR.visibility =
-        if (currentPlatform == PLATFORM_GBA) View.VISIBLE else View.INVISIBLE
+    val shoulders = currentPlatform == PLATFORM_GBA || currentPlatform == PLATFORM_DS
+    binding.buttonL.visibility = if (shoulders) View.VISIBLE else View.INVISIBLE
+    binding.buttonR.visibility = if (shoulders) View.VISIBLE else View.INVISIBLE
     binding.dpadContainer.visibility = View.VISIBLE
     binding.startSelectContainer.visibility = View.VISIBLE
     binding.abContainer.visibility = View.VISIBLE
@@ -446,7 +460,7 @@ internal fun MainActivity.applySavedControlState(
     portrait: Boolean,
     platformAllowed: Boolean = true
 ) {
-    val raw = gameplayLayouts.controllerJson(currentRomId, portrait)
+    val raw = gameplayLayouts.controllerJson(currentRomId, portrait, layoutFallbackId())
     val state =
         try { if (raw.isNullOrBlank()) null else JSONObject(raw) }
         catch (_: Exception) { null }
@@ -536,7 +550,7 @@ internal fun MainActivity.ensureSeparatedAbButtons() {
 }
 
 internal fun MainActivity.applySavedAbControls(portrait: Boolean) {
-    val raw = gameplayLayouts.controllerJson(currentRomId, portrait)
+    val raw = gameplayLayouts.controllerJson(currentRomId, portrait, layoutFallbackId())
     val root = try { if (raw.isNullOrBlank()) null else JSONObject(raw) } catch (_: Exception) { null }
     val controls = root?.optJSONObject("controls")
     val groupedState = controls?.optJSONObject("ab")
@@ -617,7 +631,7 @@ internal fun MainActivity.applySavedExtraUtilityControls(portrait: Boolean) {
     )
     utilityViews.values.forEach { it.visibility = View.GONE }
 
-    val raw = gameplayLayouts.controllerJson(currentRomId, portrait) ?: return
+    val raw = gameplayLayouts.controllerJson(currentRomId, portrait, layoutFallbackId()) ?: return
     val root = try { JSONObject(raw) } catch (_: Exception) { return }
     val controls = root.optJSONObject("controls") ?: return
     val parentWidth = binding.emulatorViewport.width.toFloat()
@@ -893,7 +907,7 @@ internal fun MainActivity.makeScreenshotControl(): ImageButton {
 internal fun MainActivity.applySavedExtraActionControls(portrait: Boolean) {
     clearSavedExtraActionControls()
 
-    val raw = gameplayLayouts.controllerJson(currentRomId, portrait) ?: return
+    val raw = gameplayLayouts.controllerJson(currentRomId, portrait, layoutFallbackId()) ?: return
     val root = try { JSONObject(raw) } catch (_: Exception) { return }
     val controls = root.optJSONObject("controls") ?: return
     val parentWidth = binding.emulatorViewport.width.toFloat()
@@ -978,6 +992,7 @@ internal fun MainActivity.applyNativeButtonsOpacity() {
         binding.dpadContainer,
         binding.startSelectContainer,
         binding.abContainer,
+        binding.xyContainer,
         binding.menuButton,
         binding.quickLoadButton,
         binding.quickSaveButton,
@@ -988,6 +1003,8 @@ internal fun MainActivity.applyNativeButtonsOpacity() {
     // direct viewport children and therefore need the opacity themselves.
     binding.buttonA.alpha = if (binding.buttonA.parent === binding.abContainer) 1f else alpha
     binding.buttonB.alpha = if (binding.buttonB.parent === binding.abContainer) 1f else alpha
+    binding.buttonX.alpha = if (binding.buttonX.parent === binding.xyContainer) 1f else alpha
+    binding.buttonY.alpha = if (binding.buttonY.parent === binding.xyContainer) 1f else alpha
 }
 
 internal fun MainActivity.bindEmulatorChrome() {

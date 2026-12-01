@@ -56,8 +56,26 @@ function currentEditorOrientation(){
   const height = Math.max(1, Number(window.visualViewport?.height) || window.innerHeight || 1);
   return height >= width ? 'portrait' : 'landscape';
 }
+// The editor edits one system's layout at a time: 'gba' (GB/GBC/GBA, the
+// shared "_default" layout) or 'ds' (Nintendo DS, its own "_ds" layout with
+// X/Y and two screens). In-game the running system is used and locked.
+let screenEditorSystem = 'gba';
+let screenEditorSystemLocked = false;
+function screenEditorIsDs(){
+  return screenEditorSystem === 'ds';
+}
 function currentPreviewLayoutStorageKey(orientation = currentEditorOrientation()){
-  return `${previewLayoutStorageKeyBase}_${orientation}`;
+  return screenEditorIsDs()
+    ? `${previewLayoutStorageKeyBase}_ds_${orientation}`
+    : `${previewLayoutStorageKeyBase}_${orientation}`;
+}
+function currentScreenSizeStorageKey(){
+  return screenEditorIsDs() ? `${screenSizeStorageKey}_ds` : screenSizeStorageKey;
+}
+// Controls that exist only on one system's layout.
+const previewDsOnlyControls = new Set(['xy', 'buttonX', 'buttonY']);
+function isPreviewControlForSystem(type){
+  return screenEditorIsDs() || !previewDsOnlyControls.has(type);
 }
 const screenSizeState = {
   orientation: currentEditorOrientation(),
@@ -65,8 +83,13 @@ const screenSizeState = {
   portrait: 'best',
   customFrames: { landscape: null, portrait: null }
 };
-try {
-  const savedState = JSON.parse(localStorage.getItem(screenSizeStorageKey) || '{}');
+function loadScreenSizeStateFromStorage(){
+  ['landscape', 'portrait'].forEach(orientation => {
+    screenSizeState[orientation] = 'best';
+    screenSizeState.customFrames[orientation] = null;
+  });
+  try {
+  const savedState = JSON.parse(localStorage.getItem(currentScreenSizeStorageKey()) || '{}');
   if (savedState && typeof savedState === 'object') {
     ['landscape', 'portrait'].forEach(orientation => {
       const savedMode = savedState[orientation] || 'best';
@@ -86,7 +109,9 @@ try {
       }
     });
   }
-} catch (error) {}
+  } catch (error) {}
+}
+loadScreenSizeStateFromStorage();
 function currentScreenMode(orientation = currentEditorOrientation()){
   return screenSizeState[orientation] || 'best';
 }
@@ -137,7 +162,7 @@ function hydrateEditorOrientationFromNative(orientation = currentEditorOrientati
       if (screenSizeState[orientation] === 'custom' && !screenSizeState.customFrames[orientation]) {
         screenSizeState[orientation] = 'best';
       }
-      localStorage.setItem(screenSizeStorageKey, JSON.stringify(screenSizeState));
+      localStorage.setItem(currentScreenSizeStorageKey(), JSON.stringify(screenSizeState));
     }
     return true;
   } catch (_) {
@@ -147,7 +172,7 @@ function hydrateEditorOrientationFromNative(orientation = currentEditorOrientati
 function persistScreenSizeState(orientation = currentEditorOrientation()){
   if (orientation !== 'portrait' && orientation !== 'landscape') return;
   screenSizeState.orientation = orientation;
-  localStorage.setItem(screenSizeStorageKey, JSON.stringify(screenSizeState));
+  localStorage.setItem(currentScreenSizeStorageKey(), JSON.stringify(screenSizeState));
   if (window.AndroidBridge && typeof window.AndroidBridge.setEmulatorScreenLayout === 'function') {
     nativeSetScreenLayout(JSON.stringify(buildScreenLayoutPayload(orientation)));
   }
@@ -166,6 +191,39 @@ function fitGbaScreen(maxWidth, maxHeight, aspect = 3 / 2){
     width = height * aspect;
   }
   return { width, height };
+}
+/** Width / height of the game image: 3:2 for the GBA, the chosen layout for DS. */
+function currentScreenAspect(orientation = currentEditorOrientation()){
+  if (!screenEditorIsDs()) return 3 / 2;
+  const composition = window.retraDsComposition?.(orientation);
+  return composition ? composition.width / composition.height : 2 / 3;
+}
+/** Draws the two DS screens inside the preview frame for the chosen DS layout. */
+function renderDsPreviewScreens(orientation = currentEditorOrientation()){
+  if (!screenPreviewSurface) return;
+  let layer = screenPreviewSurface.querySelector('.ds-preview-screens');
+  const composition = screenEditorIsDs() ? window.retraDsComposition?.(orientation) : null;
+  if (!composition) {
+    layer?.remove();
+    return;
+  }
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.className = 'ds-preview-screens';
+    layer.setAttribute('aria-hidden', 'true');
+    screenPreviewSurface.appendChild(layer);
+  }
+  layer.textContent = '';
+  composition.screens.forEach(screen => {
+    const box = document.createElement('div');
+    box.className = `ds-preview-screen ${screen.touch ? 'touch' : 'top'}`;
+    box.style.left = `${(screen.x / composition.width) * 100}%`;
+    box.style.top = `${(screen.y / composition.height) * 100}%`;
+    box.style.width = `${(screen.w / composition.width) * 100}%`;
+    box.style.height = `${(screen.h / composition.height) * 100}%`;
+    box.textContent = screen.touch ? 'Touch screen' : 'Top screen';
+    layer.appendChild(box);
+  });
 }
 function updateResponsiveScreenFrame(){
   if (!emulatorPreview || !previewScreenFrame) return;
@@ -205,11 +263,14 @@ function updateResponsiveScreenFrame(){
       mode === 'centered' ? 0.78 :
       mode === 'betterfit' ? 0.965 :
       0.985;
-    const heightRatio = mode === 'betterfit' ? 0.46 : 0.42;
+    // DS stacks two screens, so it gets most of the height (same as gameplay).
+    const heightRatio = screenEditorIsDs()
+      ? (mode === 'betterfit' ? 0.66 : 0.62)
+      : (mode === 'betterfit' ? 0.46 : 0.42);
     ({ width, height } = fitGbaScreen(
       previewWidth * widthRatio,
       previewHeight * heightRatio,
-      3 / 2
+      currentScreenAspect(orientation)
     ));
     left = (previewWidth - width) / 2;
     top = mode === 'centered' ? previewHeight * 0.035 : 0;
@@ -218,18 +279,19 @@ function updateResponsiveScreenFrame(){
     // Best Fit mirrors the supplied landscape reference: the 3:2 game
     // image occupies almost the full usable height and about 68% of the
     // landscape width, leaving balanced controller zones on both sides.
+    const ds = screenEditorIsDs();
     const widthRatio =
       mode === 'centered' ? 0.60 :
       mode === 'betterfit' ? 0.68 :
-      0.90;
+      ds ? 0.64 : 0.90;
     const heightRatio =
       mode === 'centered' ? 0.64 :
       mode === 'betterfit' ? 1.00 :
-      0.90;
+      ds ? 1.00 : 0.90;
     ({ width, height } = fitGbaScreen(
       previewWidth * widthRatio,
       previewHeight * heightRatio,
-      3 / 2
+      currentScreenAspect(orientation)
     ));
   }
   width = Math.max(1, Math.round(width));
@@ -249,8 +311,11 @@ const previewControlCatalog = {
   dpad: { label: 'D-pad', isBase: true },
   startSelect: { label: 'Start / Select', isBase: true },
   ab: { label: 'A / B buttons', isBase: true },
+  xy: { label: 'X / Y buttons', isBase: true },
   buttonA: { label: 'Button A' },
   buttonB: { label: 'Button B' },
+  buttonX: { label: 'Button X' },
+  buttonY: { label: 'Button Y' },
   comboAB: { label: 'A+B' },
   comboLR: { label: 'TL+TR' },
   turboAB: { label: 'A/B turbo' },
@@ -581,6 +646,17 @@ function defaultBaseControlState(controlId, orientation, element, previewRect){
         break;
     }
   }
+  if (controlId === 'xy') {
+    // Same default as gameplay: the X/Y row sits directly above A/B.
+    const abElement = document.querySelector('#screenSizePage [data-layout-control="ab"]');
+    if (abElement) {
+      const ab = defaultBaseControlState('ab', orientation, abElement, previewRect);
+      const abScale = Number(ab.scale) || 1;
+      const abWidth = Math.max(1, Number(abElement.dataset.baseWidth) || abElement.offsetWidth || 44) * abScale;
+      left = ab.x * width + (abWidth - scaledWidth);
+      top = ab.y * height - scaledHeight * 0.92;
+    }
+  }
   left = clampPreviewValue(left, 0, Math.max(0, width - scaledWidth));
   top = clampPreviewValue(top, 0, Math.max(0, height - scaledHeight));
   return {
@@ -618,7 +694,9 @@ function ensurePreviewLayoutInitialized(){
     savedLayout = {};
   }
   const previewRect = emulatorPreview.getBoundingClientRect();
-  const baseControls = [...document.querySelectorAll('#screenSizePage [data-layout-control]')].filter(control => !control.classList.contains('extra-control'));
+  const baseControls = [...document.querySelectorAll('#screenSizePage [data-layout-control]')]
+    .filter(control => !control.classList.contains('extra-control'))
+    .filter(control => isPreviewControlForSystem(control.dataset.layoutControl));
   baseControls.forEach(control => {
     const id = control.dataset.layoutControl;
     if (!id) return;
@@ -645,6 +723,7 @@ function ensurePreviewLayoutInitialized(){
     if (matched) previewExtraControlCounter = Math.max(previewExtraControlCounter, Number(matched[1]));
     const type = saved.type;
     if (!type || !previewControlCatalog[type] || saved.hidden === true) return;
+    if (!isPreviewControlForSystem(type)) return;
     // v4.47 migration: old editor data could contain stacked copies of the
     // same control. Keep the first valid visible instance and drop the rest.
     if (isPreviewControlTypePlaced(type)) return;
@@ -699,7 +778,7 @@ function persistPreviewLayoutState(orientation = previewLayoutInitializedOrienta
     nativeSetControllerLayout(json);
   }
   // Sync immediately so hidden base controls cannot be restored by a stale profile snapshot.
-  if (typeof syncActiveLayoutProfileControllerFromEditor === 'function') {
+  if (!screenEditorIsDs() && typeof syncActiveLayoutProfileControllerFromEditor === 'function') {
     syncActiveLayoutProfileControllerFromEditor(orientation, payload);
   }
 }
@@ -714,7 +793,7 @@ function commitScreenEditorState(){
     const screenJson = JSON.stringify(screenPayload);
     localStorage.setItem(currentPreviewLayoutStorageKey(orientation), controllerJson);
     screenSizeState.orientation = orientation;
-    localStorage.setItem(screenSizeStorageKey, JSON.stringify(screenSizeState));
+    localStorage.setItem(currentScreenSizeStorageKey(), JSON.stringify(screenSizeState));
     if (window.AndroidBridge && typeof window.AndroidBridge.commitGameplayLayout === 'function') {
       // Synchronous native transaction: Back -> Settings -> Start game always
       // reads the exact screen + controller layout that was just visible.
@@ -790,7 +869,7 @@ function updateScaleHandle(){
     previewScaleHandle.classList.add('visible', 'screen-scale-mode');
     previewScaleHandle.setAttribute('aria-label', 'Resize emulator screen');
     if (previewScaleValue) {
-      const best = fitGbaScreen(previewRect.width * 0.82, previewRect.height * 0.88, 3 / 2);
+      const best = fitGbaScreen(previewRect.width * 0.82, previewRect.height * 0.88, currentScreenAspect());
       const percent = Math.round(clampPreviewValue(frameRect.width / Math.max(1, best.width), 0.2, 3) * 100);
       previewScaleValue.textContent = `${percent}%`;
       previewScaleValue.setAttribute('aria-label', `Emulator screen size ${percent}%`);
@@ -1254,6 +1333,8 @@ function applyScreenSizePreview(){
   screenSizeState.orientation = orientation;
   screenPreviewShell.dataset.orientation = orientation;
   screenPreviewShell.dataset.sizeMode = mode;
+  screenPreviewShell.dataset.system = screenEditorSystem;
+  renderDsPreviewScreens(orientation);
   previewScreenFrame?.classList.toggle('is-selected', screenFrameSelected);
   screenPreviewShell.classList.toggle('portrait', orientation === 'portrait');
   screenPreviewShell.classList.toggle('landscape', orientation === 'landscape');
@@ -1561,6 +1642,7 @@ emulatorPreview?.addEventListener('click', event => {
     event.target.closest('[data-layout-control]') ||
     event.target.closest('#previewScaleHandle') ||
     event.target.closest('#addControlFab') ||
+    event.target.closest('.screen-editor-tools') ||
     event.target.closest('#screenContextMenu') ||
     event.target.closest('#controlRemoveMenu')
   ) {

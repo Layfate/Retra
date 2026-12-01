@@ -13,7 +13,7 @@ test('controller haptics are a felt pulse from the vibrator, not a mutable UI ti
   assert.match(manifest, /android\.permission\.VIBRATE/);
   // Its strength is the player's: amplitude (and, on motors without amplitude control, length).
   assert.match(feedback, /VibrationEffect\.createOneShot\(tickDurationMs\(strength, amplitudeControl\), amplitude\)/);
-  assert.match(feedback, /HAPTIC_STRENGTH_DEFAULT = 55/);
+  assert.match(feedback, /HAPTIC_STRENGTH_DEFAULT = 75/);
   // Game/media usage, so the system touch-feedback setting and a silent ringer do not mute it.
   assert.match(feedback, /VibrationAttributes\.USAGE_MEDIA/);
   assert.match(feedback, /AudioAttributes\.USAGE_GAME/);

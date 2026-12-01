@@ -1,6 +1,6 @@
 # Retra website sources
 
-The default index lists **one extension per website** (`org.retra.<site>`, for example `org.retra.operationidroid`). Each extension holds that website's GB, GBC and GBA sources, so people install only the sites they want under **Browse → Extensions**, and the installed sites then appear in **Sources**. Packages are published as `packages/<site>.json`; catalogs and logos stay in `sources/`.
+The default index lists **one extension per website** (`org.retra.<site>`, for example `org.retra.operationidroid`). Each extension holds that website's GB, GBC and GBA sources, so people install only the sites they want under **Browse → Extensions**, and the installed sites then appear in **Sources**. Nintendo DS catalogs are separate `-ds` extensions (for example `org.retra.pokeharbor-ds`): Retra versions without DS support reject an extension that lists a platform they do not know, so NDS never goes into the GB/GBC/GBA extensions. Packages are published as `packages/<site>.json`; catalogs and logos stay in `sources/`.
 
 These extensions replace the former all-in-one **Retra Sources** bundle (`org.retra.romhackplaza`). The source IDs did not change, so the app maps saved Library links and pins from the bundle (`org.retra.romhackplaza/<source>`) to the same source in the per-site extension. Once a refreshed repository no longer lists the bundle, Retra uninstalls it and points the user to Extensions. The Homebrew Hub and sample extensions are omitted from the default index.
 
@@ -11,7 +11,9 @@ These extensions replace the former all-in-one **Retra Sources** bundle (`org.re
 | PokeMundo | GBC, GBA | Hack catalogs from its public WordPress API, including featured artwork. |
 | PokéCoders | GBC, GBA | Hack catalogs (its GBA and GBC ROM Hacks categories) from its public WordPress API, including featured artwork. |
 | PokéMerald | GBC, GBA | Hack catalogs (its GBA and GBC categories) from its public WordPress API, including featured artwork. |
-| Operation iDroid | GBC, GBA | Hack pages from its sitemap, read from each page's schema.org JSON-LD (title, platform, author, version, cover). NDS hacks are skipped. |
+| Operation iDroid | GBC, GBA | Hack pages from its sitemap, read from each page's schema.org JSON-LD (title, platform, author, version, cover). Its NDS hacks go to Operation iDroid DS. |
+| PokéHarbor DS, PokeMundo DS, PokéCoders DS, PokéMerald DS, Operation iDroid DS | NDS | The same sites' Nintendo DS hacks (WordPress NDS categories; Operation iDroid's DS pages), published as separate `org.retra.<site>-ds` extensions. |
+| Roms Games DS | NDS | Official Nintendo DS releases from the No-Intro list, with libretro box art. |
 | GameBrew | GBA | GBA hack and translation pages from its public MediaWiki API, read from each page's infobox (title, author, version, date, description) with the page image. |
 | FE Universe | GBA | Completed Fire Emblem projects on an FE6, FE7 or FE8 base, from its public Discourse JSON, with the topic image. |
 | Romhacking.net | GB, GBC, GBA | Website source with an empty catalog. The site is behind a Cloudflare bot check, so the builder does not fetch it. |

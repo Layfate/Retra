@@ -91,7 +91,7 @@ function applyUiFont(fontName, { persist = false, notify = false } = {}){
   if (fontSummary) fontSummary.textContent = selected;
 
   if (settingsVersionLabel) {
-    settingsVersionLabel.textContent = 'Retra v1.0.5';
+    settingsVersionLabel.textContent = 'Retra v1.1.0';
   }
 
   if (persist) { localStorage.setItem(fontStorageKey, selected); setNativeUiPreference('font', selected); }
@@ -229,7 +229,7 @@ function setUpdateStatus(text){
 }
 
 function hydrateRetraVersion(){
-  let versionName = '1.0.5';
+  let versionName = '1.1.0';
   try {
     if (window.AndroidBridge && typeof window.AndroidBridge.getAppVersionInfo === 'function') {
       const info = JSON.parse(String(window.AndroidBridge.getAppVersionInfo() || '{}'));

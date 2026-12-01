@@ -97,7 +97,7 @@ class MainActivity : AppCompatActivity() {
         internal const val ARTWORK_WIFI_ONLY_PREF = "artwork_wifi_only_v1"
         internal const val COLOR_STYLE_PREF = ColorStyleController.PREF_KEY
 
-        internal val PLAYABLE_EXTENSIONS = setOf("gba", "gbc", "gb", "mgba")
+        internal val PLAYABLE_EXTENSIONS = setOf("gba", "gbc", "gb", "mgba") + DS_EXTENSIONS
         internal val PATCH_EXTENSIONS = setOf("ips", "ups", "bps")
         internal val IMPORT_EXTENSIONS = PLAYABLE_EXTENSIONS + PATCH_EXTENSIONS + "zip"
 
@@ -150,6 +150,7 @@ class MainActivity : AppCompatActivity() {
     // if a save attempt fails, onStop/onDestroy may retry before the process exits.
     internal var lifecycleQuickSaveCompletedForForeground = false
     internal var currentPlatform = PLATFORM_GBA
+    internal val dsState = DsSessionState()
     internal var preferredOrientationValue = "Auto rotate"
     internal var preferredButtonsOpacity = 1f
     // Shared touch/key bookkeeping lives outside Activity lifecycle state.
@@ -1333,11 +1334,12 @@ class MainActivity : AppCompatActivity() {
             val normalized = orientation.lowercase(Locale.US)
             if (normalized != "portrait" && normalized != "landscape") return "{}"
             val portrait = normalized == "portrait"
-            val bundle = gameplayLayouts.readBundle(romId.ifBlank { "_default" }, portrait)
+            val fallback = layoutFallbackFor(romId)
+            val bundle = gameplayLayouts.readBundle(romId.ifBlank { fallback }, portrait, fallback)
                 ?: return JSONObject().put("orientation", normalized).toString()
             return JSONObject(bundle.toString()).apply {
                 put("orientation", normalized)
-                put("romId", romId.ifBlank { "_default" })
+                put("romId", romId.ifBlank { fallback })
             }.toString()
         }
 
@@ -1356,12 +1358,11 @@ class MainActivity : AppCompatActivity() {
             ) return false
 
             val portrait = controllerOrientation == "portrait"
-            val saved = gameplayLayouts.writeBundle(romId.ifBlank { "_default" }, portrait, controller, screen)
+            val fallback = layoutFallbackFor(romId)
+            val saved = gameplayLayouts.writeBundle(romId.ifBlank { fallback }, portrait, controller, screen, fallback)
             if (saved) {
                 runOnUiThread {
-                    if (binding.emulatorOverlay.visibility == View.VISIBLE &&
-                        currentRomId == romId && currentNativePortrait() == portrait
-                    ) scheduleNativeEmulatorLayout(0L)
+                    if (layoutAffectsRunningGame(romId, portrait)) scheduleNativeEmulatorLayout(0L)
                 }
             }
             return saved
@@ -1376,11 +1377,10 @@ class MainActivity : AppCompatActivity() {
             val orientation = controller.optString("orientation", "").lowercase(Locale.US)
             if (orientation != "portrait" && orientation != "landscape") return
             val portrait = orientation == "portrait"
-            if (!gameplayLayouts.writeBundle(romId.ifBlank { "_default" }, portrait, controller, null)) return
+            val fallback = layoutFallbackFor(romId)
+            if (!gameplayLayouts.writeBundle(romId.ifBlank { fallback }, portrait, controller, null, fallback)) return
             runOnUiThread {
-                if (binding.emulatorOverlay.visibility == View.VISIBLE &&
-                    currentRomId == romId && currentNativePortrait() == portrait
-                ) scheduleNativeEmulatorLayout(40L)
+                if (layoutAffectsRunningGame(romId, portrait)) scheduleNativeEmulatorLayout(40L)
             }
         }
 
@@ -1393,11 +1393,10 @@ class MainActivity : AppCompatActivity() {
             val orientation = screen.optString("orientation", "").lowercase(Locale.US)
             if (orientation != "portrait" && orientation != "landscape") return
             val portrait = orientation == "portrait"
-            if (!gameplayLayouts.writeBundle(romId.ifBlank { "_default" }, portrait, null, screen)) return
+            val fallback = layoutFallbackFor(romId)
+            if (!gameplayLayouts.writeBundle(romId.ifBlank { fallback }, portrait, null, screen, fallback)) return
             runOnUiThread {
-                if (binding.emulatorOverlay.visibility == View.VISIBLE &&
-                    currentRomId == romId && currentNativePortrait() == portrait
-                ) scheduleNativeEmulatorLayout(40L)
+                if (layoutAffectsRunningGame(romId, portrait)) scheduleNativeEmulatorLayout(40L)
             }
         }
 
@@ -1409,16 +1408,18 @@ class MainActivity : AppCompatActivity() {
             val normalized = orientation.lowercase(Locale.US)
             if (normalized != "portrait" && normalized != "landscape") return false
             val portrait = normalized == "portrait"
-            val cleared = gameplayLayouts.clear(romId.ifBlank { "_default" }, portrait)
+            val cleared = gameplayLayouts.clear(romId.ifBlank { layoutFallbackFor(romId) }, portrait)
             if (cleared) {
                 runOnUiThread {
-                    if (binding.emulatorOverlay.visibility == View.VISIBLE &&
-                        currentRomId == romId && currentNativePortrait() == portrait
-                    ) scheduleNativeEmulatorLayout(0L)
+                    if (layoutAffectsRunningGame(romId, portrait)) scheduleNativeEmulatorLayout(0L)
                 }
             }
             return cleared
         }
+
+        /** "ds" while a Nintendo DS game runs, else "gba": the in-game Screen Editor edits that system. */
+        @JavascriptInterface
+        fun getLayoutSystem(): String = if (isDsSession()) "ds" else "gba"
 
         @JavascriptInterface
         fun getNativeStatistics(): String = statistics.json(romLoaded, currentRomId)
