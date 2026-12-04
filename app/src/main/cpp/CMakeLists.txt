@@ -180,7 +180,9 @@ if(RETRA_DS_ENABLED)
     endif()
     set(ENABLE_JIT ON CACHE BOOL "" FORCE)
     set(ENABLE_JIT_PROFILING OFF CACHE BOOL "" FORCE)
-    # Software 3D renderer for now; the desktop GL renderer needs GL 3.2+ contexts.
+    # melonDS's own OpenGL switch builds the desktop GL path (glad, GL 3.2,
+    # compute renderer). Retra adds just the OpenGL 3D renderer and compositor
+    # below and builds them against OpenGL ES 3 instead.
     set(ENABLE_OGLRENDERER OFF CACHE BOOL "" FORCE)
     set(ENABLE_GDBSTUB OFF CACHE BOOL "" FORCE)
     set(TEAKRA_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
@@ -191,6 +193,23 @@ if(RETRA_DS_ENABLED)
             "${CMAKE_CURRENT_BINARY_DIR}/melonDS"
             EXCLUDE_FROM_ALL
     )
+    # HD (upscaled) DS 3D: melonDS's OpenGL renderer on OpenGL ES 3.
+    # retra_gles_shim.h maps the desktop-only calls, ds_gl_support.cpp
+    # replaces OpenGLSupport.cpp and translates the shaders to GLSL ES 3.00
+    # (checked on the host by tools/ds-gles-shaders). melonDS stays unmodified.
+    set(RETRA_DS_GL_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ds_gl")
+    target_sources(core PRIVATE
+            "${RETRA_MELONDS_SOURCE_DIR}/src/GPU_OpenGL.cpp"
+            "${RETRA_MELONDS_SOURCE_DIR}/src/GPU3D_OpenGL.cpp"
+            "${RETRA_DS_GL_DIR}/ds_gl_support.cpp"
+            "${RETRA_DS_GL_DIR}/ds_gl_translate.cpp"
+            "${RETRA_DS_GL_DIR}/ds_gles_shim.cpp"
+            "${RETRA_DS_GL_DIR}/ds_hd.cpp")
+    target_include_directories(core PUBLIC "${RETRA_DS_GL_DIR}" PRIVATE "${RETRA_MELONDS_SOURCE_DIR}/src")
+    target_compile_definitions(core PUBLIC
+            OGLRENDERER_ENABLED
+            [[MELONDS_GL_HEADER="retra_gles_shim.h"]])
+    target_link_libraries(core PUBLIC GLESv3 EGL)
     message(STATUS "Retra DS core (melonDS): enabled for ${ANDROID_ABI}")
 else()
     message(STATUS "Retra DS core (melonDS): disabled for ${ANDROID_ABI}")

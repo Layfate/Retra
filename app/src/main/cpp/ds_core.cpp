@@ -10,6 +10,7 @@
 #include <ctime>
 #include <memory>
 #include <new>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -17,12 +18,14 @@
 #include <android/log.h>
 
 #include "Args.h"
+#include "GPU3D_OpenGL.h"
 #include "GPU3D_Soft.h"
 #include "NDS.h"
 #include "NDSCart.h"
 #include "SPI_Firmware.h"
 #include "Savestate.h"
 #include "frontend/mic_blow.h"
+#include "ds_gl/ds_hd.h"
 #endif
 
 namespace retra_ds {
@@ -65,6 +68,7 @@ bool loadState(const char*) { return false; }
 void clearCheats() {}
 bool addCheat(const std::string&, const std::string&, bool) { return false; }
 bool setOption(const std::string&, const std::string&) { return false; }
+int renderScale() { return 1; }
 void onNdsSaveWritten(const uint8_t*, uint32_t, uint32_t, uint32_t) {}
 void onCoreStopped() {}
 int readMicInput(int16_t*, int) { return 0; }
@@ -80,6 +84,10 @@ constexpr int SCREEN_H = 192;
 constexpr int SCREEN_PIXELS = SCREEN_W * SCREEN_H;
 // Flush battery saves once the game has stopped writing for this many frames.
 constexpr int SAVE_FLUSH_IDLE_FRAMES = 30;
+// HD frames go through JNI, a Bitmap and a texture upload every frame; keep
+// them at most the size of a 4x stacked frame (1024 x 1536).
+constexpr long MAX_HD_FRAME_PIXELS = 1024L * 1536L;
+constexpr int MAX_RENDER_SCALE = 4;
 
 struct Rect {
     int x = 0, y = 0, w = 0, h = 0;
@@ -93,6 +101,7 @@ struct Composition {
     unsigned height = SCREEN_H * 2;
     Rect top;     // where the DS top screen is drawn (w == 0: hidden)
     Rect bottom;  // where the DS bottom (touch) screen is drawn
+    int scale = 1; // HD render scale the frame was laid out for
 };
 
 struct Session {
@@ -106,6 +115,13 @@ struct Session {
     bool swapScreens = false;
     int gap = 0;  // DS pixels between screens (stacked / side by side)
     Composition composition;
+
+    // HD: melonDS's OpenGL renderer at `scale` x the DS resolution. When
+    // false the software renderer runs and scale is 1.
+    bool gl = false;
+    int scale = 1;
+    std::vector<uint32_t> hdFrame;  // last composed HD frame (ARGB)
+    bool hdFrameValid = false;
 
     bool touching = false;
     bool micBlowing = false;
@@ -127,8 +143,35 @@ bool gThreaded3D = true;
 bool gJit = true;
 bool gFastMemory = false;
 int gInterpolation = 0;
+int gRenderScale = 2;  // requested: 1 = software renderer, 2-4 = HD (OpenGL ES)
 
-Composition composeFor(int layout, bool swap, int gap) {
+Composition composeAtNative(int layout, bool swap, int gap);
+
+Rect scaled(const Rect& r, int scale) { return Rect{r.x * scale, r.y * scale, r.w * scale, r.h * scale}; }
+
+// The layout at `scale` x the DS resolution (every rectangle and the gap scale).
+Composition composeFor(int layout, bool swap, int gap, int scale = 1) {
+    Composition c = composeAtNative(layout, swap, gap);
+    if (scale <= 1) return c;
+    c.width *= scale;
+    c.height *= scale;
+    c.top = scaled(c.top, scale);
+    c.bottom = scaled(c.bottom, scale);
+    c.scale = scale;
+    return c;
+}
+
+// Largest scale <= requested whose frame stays within MAX_HD_FRAME_PIXELS.
+int fittingScale(int requested, int layout, bool swap, int gap) {
+    const Composition native = composeAtNative(layout, swap, gap);
+    int scale = std::max(1, std::min(requested, MAX_RENDER_SCALE));
+    while (scale > 2 && static_cast<long>(native.width) * scale * native.height * scale > MAX_HD_FRAME_PIXELS) {
+        --scale;
+    }
+    return scale;
+}
+
+Composition composeAtNative(int layout, bool swap, int gap) {
     Composition c;
     gap = std::max(0, std::min(gap, 96));
     switch (layout) {
@@ -178,7 +221,11 @@ void applyComposition(Session& s) {
     s.layout = gLayout;
     s.swapScreens = gSwap;
     s.gap = gGap;
-    s.composition = composeFor(gLayout, gSwap, gGap);
+    s.composition = composeFor(gLayout, gSwap, gGap, s.gl ? s.scale : 1);
+    if (s.gl) {
+        s.hdFrame.assign(static_cast<size_t>(s.composition.width) * s.composition.height, 0xFF000000u);
+        s.hdFrameValid = false;
+    }
 }
 
 bool readFile(const std::string& path, std::vector<uint8_t>& out) {
@@ -232,8 +279,44 @@ void setClockToNow(NDS& nds) {
 }
 
 void configureRenderer(NDS& nds) {
-    auto& renderer = static_cast<SoftRenderer&>(nds.GPU.GetRenderer3D());
-    renderer.SetThreaded(gThreaded3D, nds.GPU);
+    Renderer3D& current = nds.GPU.GetRenderer3D();
+    if (current.Accelerated) return; // threaded 3D is a software-renderer option
+    static_cast<SoftRenderer&>(current).SetThreaded(gThreaded3D, nds.GPU);
+}
+
+// Puts the renderer for gRenderScale on the session: melonDS's OpenGL
+// renderer at 2-4x (when this device can run it), otherwise the software one.
+// Needs no current GL context; takes one when it uses OpenGL.
+void selectRenderer(Session& s) {
+    NDS& nds = *s.nds;
+    const int scale = fittingScale(gRenderScale, gLayout, gSwap, gGap);
+    if (scale > 1 && retra_ds_hd::ensureContext()) {
+        retra_ds_hd::Scope gl;
+        if (gl.ok()) {
+            if (s.gl) {
+                static_cast<GLRenderer&>(nds.GPU.GetRenderer3D()).SetRenderSettings(false, scale);
+                s.scale = scale;
+                return;
+            }
+            if (std::unique_ptr<GLRenderer> renderer = GLRenderer::New()) {
+                renderer->SetRenderSettings(false, scale);
+                nds.GPU.SetRenderer3D(std::move(renderer));
+                s.gl = true;
+                s.scale = scale;
+                __android_log_print(ANDROID_LOG_INFO, "RetraDS", "HD renderer on at %dx", scale);
+                return;
+            }
+            __android_log_print(ANDROID_LOG_WARN, "RetraDS", "HD renderer failed to start; using software 3D");
+        }
+    }
+    if (s.gl) {
+        // Leaving HD: the OpenGL renderer frees its GL objects in its destructor.
+        retra_ds_hd::Scope gl;
+        nds.GPU.SetRenderer3D(std::make_unique<SoftRenderer>());
+    }
+    s.gl = false;
+    s.scale = 1;
+    configureRenderer(nds);
 }
 
 uint32_t toMelonKeyMask(uint32_t retraKeys) {
@@ -337,7 +420,7 @@ bool load(const char* romPath, const char* savePath, unsigned audioRate) {
     nds.SetNDSCart(std::move(cart));
     nds.Reset();
     setClockToNow(nds);
-    configureRenderer(nds);
+    selectRenderer(*session);
     nds.SetupDirectBoot("game.nds");
     nds.Start();
 
@@ -359,8 +442,12 @@ bool load(const char* romPath, const char* savePath, unsigned audioRate) {
 void shutdown() {
     if (!gSession) return;
     flushSave(*gSession);
-    if (gSession->nds) gSession->nds->Stop();
-    gSession->nds.reset();
+    {
+        // The OpenGL renderer releases its GL objects when the NDS goes away.
+        retra_ds_hd::Scope gl;
+        if (gSession->nds) gSession->nds->Stop();
+        gSession->nds.reset();
+    }
     gSession.reset();
 }
 
@@ -368,6 +455,7 @@ bool reset() {
     if (!active()) return false;
     Session& s = *gSession;
     flushSave(s);
+    retra_ds_hd::Scope gl;
     s.nds->Reset();
     setClockToNow(*s.nds);
     s.nds->SetupDirectBoot("game.nds");
@@ -382,6 +470,8 @@ void runFrames(int frames, uint32_t keys) {
     Session& s = *gSession;
     NDS& nds = *s.nds;
     if (s.stopped) return;
+    std::optional<retra_ds_hd::Scope> gl;
+    if (s.gl) gl.emplace();
     const int count = std::max(1, std::min(frames, 16));
     for (int i = 0; i < count; ++i) {
         nds.SetKeyMask(toMelonKeyMask(keys));
@@ -391,10 +481,24 @@ void runFrames(int frames, uint32_t keys) {
             flushSave(s);
         }
     }
+    if (gl && gl->ok()) {
+        // Only the last frame of a fast-forward slice is read back.
+        const Composition& c = s.composition;
+        glActiveTexture(GL_TEXTURE0);
+        nds.GPU.GetRenderer3D().BindOutputTexture(nds.GPU.FrontBuffer);
+        const retra_ds_hd::Rect top{c.top.x, c.top.y, c.top.w, c.top.h};
+        const retra_ds_hd::Rect bottom{c.bottom.x, c.bottom.y, c.bottom.w, c.bottom.h};
+        s.hdFrame.resize(static_cast<size_t>(c.width) * c.height);
+        if (retra_ds_hd::composeAndRead(static_cast<int>(c.width), static_cast<int>(c.height), s.scale,
+                                        top, bottom, s.hdFrame.data())) {
+            s.hdFrameValid = true;
+        }
+    }
 }
 
 unsigned frameWidth() { return active() ? gSession->composition.width : composeFor(gLayout, gSwap, gGap).width; }
 unsigned frameHeight() { return active() ? gSession->composition.height : composeFor(gLayout, gSwap, gGap).height; }
+int renderScale() { return active() && gSession->gl ? gSession->scale : 1; }
 
 void copyFrame(int32_t* destination) {
     if (!active() || !destination) return;
@@ -402,7 +506,13 @@ void copyFrame(int32_t* destination) {
     NDS& nds = *s.nds;
     const Composition& c = s.composition;
     auto* out = reinterpret_cast<uint32_t*>(destination);
-    std::fill(out, out + static_cast<size_t>(c.width) * c.height, 0xFF000000u);
+    const size_t pixels = static_cast<size_t>(c.width) * c.height;
+    if (s.gl) {
+        if (s.hdFrameValid && s.hdFrame.size() >= pixels) std::memcpy(out, s.hdFrame.data(), pixels * 4);
+        else std::fill(out, out + pixels, 0xFF000000u);
+        return;
+    }
+    std::fill(out, out + pixels, 0xFF000000u);
     const int front = nds.GPU.FrontBuffer;
     const uint32_t* top = nds.GPU.Framebuffer[front][0].get();
     const uint32_t* bottom = nds.GPU.Framebuffer[front][1].get();
@@ -486,6 +596,7 @@ bool saveState(const char* path) {
     if (!active() || !path) return false;
     Savestate state;
     if (state.Error) return false;
+    retra_ds_hd::Scope gl;
     gSession->nds->DoSavestate(&state);
     if (state.Error) return false;
     return writeFileAtomic(path, static_cast<const uint8_t*>(state.Buffer()), state.Length());
@@ -496,6 +607,7 @@ bool loadState(const char* path) {
     std::vector<uint8_t> bytes;
     if (!readFile(path, bytes) || bytes.empty()) return false;
     NDS& nds = *gSession->nds;
+    retra_ds_hd::Scope gl;
 
     auto backup = std::make_unique<Savestate>(Savestate::DEFAULT_SIZE);
     if (backup->Error || !nds.DoSavestate(backup.get()) || backup->Error) return false;
@@ -567,6 +679,14 @@ bool setOption(const std::string& key, const std::string& value) {
         gSwap = parseFlag(value);
     } else if (key == "retra.ds.gap") {
         gGap = std::max(0, std::min(parseInt(value, 0), 96));
+    } else if (key == "retra.ds.resolution") {
+        gRenderScale = std::max(1, std::min(parseInt(value, 2), MAX_RENDER_SCALE));
+        if (active()) {
+            selectRenderer(*gSession);
+            applyComposition(*gSession);
+            if (gSession->touching) releaseTouch();
+        }
+        return frameWidth() != oldWidth || frameHeight() != oldHeight;
     } else if (key == "retra.ds.threaded3d") {
         gThreaded3D = parseFlag(value);
         if (active()) configureRenderer(*gSession->nds);
@@ -591,7 +711,11 @@ bool setOption(const std::string& key, const std::string& value) {
     }
 
     if (active()) {
-        gSession->composition = composeFor(gLayout, gSwap, gGap);
+        // A layout change can change which HD scale fits (MAX_HD_FRAME_PIXELS).
+        if (gSession->gl && fittingScale(gRenderScale, gLayout, gSwap, gGap) != gSession->scale) {
+            selectRenderer(*gSession);
+        }
+        applyComposition(*gSession);
         if (gSession->touching) releaseTouch();
     }
     return frameWidth() != oldWidth || frameHeight() != oldHeight;

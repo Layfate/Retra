@@ -3,6 +3,11 @@
 // them back with AndroidBridge.setSetting, like the rest of Settings.
 (function () {
   const choices = {
+    dsResolution: {
+      title: 'Resolution',
+      options: [['1', 'Native'], ['2', '2× HD'], ['3', '3× HD'], ['4', '4× HD']],
+      fallback: '2'
+    },
     dsLayoutPortrait: {
       title: 'Portrait screens',
       options: [['0', 'Stacked'], ['1', 'Side by side'], ['2', 'One screen'], ['3', 'Large + small']],
@@ -39,7 +44,15 @@
     const choice = choices[key];
     const value = values[key] ?? choice.fallback;
     const match = choice.options.find(([v]) => v === String(value));
-    return match ? match[1] : choice.options[0][1];
+    const label = match ? match[1] : choice.options[0][1];
+    // The running game may render below the chosen HD scale (no OpenGL ES 3,
+    // or a layout too large to stream at 3x/4x): say so.
+    if (key === 'dsResolution' && Number(values.dsRenderScale) > 0 && Number(value) > 1 &&
+        Number(values.dsRenderScale) !== Number(value)) {
+      const running = Number(values.dsRenderScale);
+      return `${label} · running at ${running > 1 ? running + '×' : 'native'}`;
+    }
+    return label;
   }
 
   function render() {
@@ -91,7 +104,7 @@
 
   function apply(state) {
     if (!state || typeof state !== 'object') return;
-    [...Object.keys(choices), ...Object.keys(toggles), 'dsAvailable'].forEach(key => {
+    [...Object.keys(choices), ...Object.keys(toggles), 'dsAvailable', 'dsRenderScale'].forEach(key => {
       if (key in state) values[key] = state[key];
     });
     render();

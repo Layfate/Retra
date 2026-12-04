@@ -1,3 +1,12 @@
+## Retra v1.1.2 — HD Nintendo DS
+
+- Nintendo DS in HD: 3D is drawn on the GPU at 2×, 3× or 4× the DS resolution (512×384 up to 1024×768 per screen) instead of the original 256×192, so 3D games look sharp on modern screens. The default is 2× HD. Choose it in Settings → Advanced → Nintendo DS → Resolution, or from the in-game menu (Resolution), which switches while you play. "Native" keeps the original software renderer.
+- Smoother DS gameplay: in HD the 3D work moves from the CPU to the GPU, so DS games hold full speed more easily on the same 60/120 Hz presentation as GB/GBA.
+- HD runs melonDS's own OpenGL renderer on OpenGL ES 3 through a small compatibility layer; melonDS's sources stay unmodified. It needs OpenGL ES 3.2 (or `GL_EXT_draw_buffers_indexed`); other phones keep playing at native resolution and the in-game Resolution menu says so. In the Large + small layout 3× and 4× run at 2×, because that frame is three screens wide.
+- Threaded 3D now applies to the Native resolution only.
+- CI compiles every translated DS shader as GLSL ES 3.00 with glslang (`tools/ds-gles-shaders/check.sh`).
+- `versionName 1.1.2`, `versionCode 459`.
+
 ## Retra v1.1.1 — Gentler haptics default and clearer DS cheats
 
 - Controller haptics: the default D-pad vibration strength is now 30% (was 75% in v1.1.0). A strength you already set in Settings → Sound & haptics is kept.

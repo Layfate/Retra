@@ -25,6 +25,13 @@ internal object DsNative {
     @JvmStatic external fun isDsCoreAvailable(): Boolean
     /** Touch at composed-frame pixel coordinates; true when it hit the touch screen. */
     @JvmStatic external fun dsTouch(frameX: Float, frameY: Float, down: Boolean): Boolean
+    /**
+     * Scale the running game renders at: 1 = native (software renderer), 2-4 =
+     * HD on melonDS's OpenGL renderer over OpenGL ES 3. Can be below the chosen
+     * resolution when the device has no usable OpenGL ES 3 or the layout's
+     * frame would be too large to stream (3x/4x in Large + small).
+     */
+    @JvmStatic external fun dsRenderScale(): Int
 }
 
 /** Per-session DS state kept on MainActivity. */
@@ -38,6 +45,7 @@ internal const val DS_FRAME_TIME_NS = 16_715_141L
 internal const val MAX_DS_ROM_BYTES = 512L * 1024L * 1024L
 
 internal object DsPrefs {
+    const val RESOLUTION = "ds_resolution_v1"
     const val LAYOUT_PORTRAIT = "ds_layout_portrait_v1"
     const val LAYOUT_LANDSCAPE = "ds_layout_landscape_v1"
     const val SWAP_SCREENS = "ds_swap_screens_v1"
@@ -46,6 +54,11 @@ internal object DsPrefs {
     const val JIT = "ds_jit_v1"
     const val FAST_MEMORY = "ds_fast_memory_v1"
     const val AUDIO_INTERPOLATION = "ds_audio_interpolation_v1"
+
+    /** 1 = native 256x192 (software 3D); 2-4 = HD 3D at that multiple. */
+    const val DEFAULT_RESOLUTION = 2
+    val RESOLUTION_NAMES = listOf("Native", "2× HD", "3× HD", "4× HD")
+    fun resolutionName(scale: Int): String = RESOLUTION_NAMES.getOrElse(scale - 1) { "Native" }
 
     const val LAYOUT_STACKED = 0
     const val LAYOUT_SIDE_BY_SIDE = 1
@@ -63,6 +76,7 @@ internal object DsPrefs {
     fun store(prefs: RetraPreferences, key: String, value: String): Boolean {
         val editor = prefs.edit()
         when (key) {
+            "dsResolution" -> editor.putInt(RESOLUTION, value.toIntOrNull()?.coerceIn(1, 4) ?: DEFAULT_RESOLUTION)
             "dsLayoutPortrait" -> editor.putInt(LAYOUT_PORTRAIT, value.toIntOrNull()?.coerceIn(0, 3) ?: DEFAULT_PORTRAIT_LAYOUT)
             "dsLayoutLandscape" -> editor.putInt(LAYOUT_LANDSCAPE, value.toIntOrNull()?.coerceIn(0, 3) ?: DEFAULT_LANDSCAPE_LAYOUT)
             "dsSwapScreens" -> editor.putBoolean(SWAP_SCREENS, value.toBoolean())
@@ -84,8 +98,17 @@ internal fun MainActivity.dsLayoutFor(portrait: Boolean): Int =
     if (portrait) prefs.getInt(DsPrefs.LAYOUT_PORTRAIT, DsPrefs.DEFAULT_PORTRAIT_LAYOUT).coerceIn(0, 3)
     else prefs.getInt(DsPrefs.LAYOUT_LANDSCAPE, DsPrefs.DEFAULT_LANDSCAPE_LAYOUT).coerceIn(0, 3)
 
+internal fun MainActivity.dsResolution(): Int =
+    prefs.getInt(DsPrefs.RESOLUTION, DsPrefs.DEFAULT_RESOLUTION).coerceIn(1, 4)
+
+/** Scale the running DS game renders at, or 0 when no DS game runs. */
+internal fun MainActivity.dsRunningScale(): Int =
+    if (isDsSession()) runCatching { DsNative.dsRenderScale() }.getOrDefault(1) else 0
+
 internal fun MainActivity.putDsSettingsState(state: org.json.JSONObject) {
     state.put("dsAvailable", runCatching { DsNative.isDsCoreAvailable() }.getOrDefault(false))
+    state.put("dsResolution", dsResolution().toString())
+    state.put("dsRenderScale", dsRunningScale())
     state.put("dsLayoutPortrait", dsLayoutFor(true).toString())
     state.put("dsLayoutLandscape", dsLayoutFor(false).toString())
     state.put("dsSwapScreens", prefs.getBoolean(DsPrefs.SWAP_SCREENS, false))
@@ -115,9 +138,11 @@ internal fun MainActivity.applyDsCoreOptions() {
 }
 
 private fun MainActivity.dsLayoutKey(portrait: Boolean): String =
-    "${dsLayoutFor(portrait)}/${prefs.getBoolean(DsPrefs.SWAP_SCREENS, false)}/${prefs.getInt(DsPrefs.SCREEN_GAP, 0)}"
+    "${dsLayoutFor(portrait)}/${prefs.getBoolean(DsPrefs.SWAP_SCREENS, false)}/${prefs.getInt(DsPrefs.SCREEN_GAP, 0)}/${dsResolution()}"
 
 private fun MainActivity.applyDsLayoutOptions(portrait: Boolean) {
+    // Resolution first: the layout options then lay the frame out at that scale.
+    runCatching { setCoreConfigOption("retra.ds.resolution", dsResolution().toString()) }
     runCatching { setCoreConfigOption("retra.ds.layout", dsLayoutFor(portrait).toString()) }
     runCatching { setCoreConfigOption("retra.ds.swap", if (prefs.getBoolean(DsPrefs.SWAP_SCREENS, false)) "1" else "0") }
     runCatching { setCoreConfigOption("retra.ds.gap", prefs.getInt(DsPrefs.SCREEN_GAP, 0).toString()) }
@@ -125,8 +150,8 @@ private fun MainActivity.applyDsLayoutOptions(portrait: Boolean) {
 }
 
 /**
- * Applies the DS screen layout for [portrait] to a running session. The frame
- * size can change, so the emulation thread is paused while the video buffers
+ * Applies the DS screen layout and resolution for [portrait] to a running
+ * session. The frame size can change, so the emulation thread is paused while the video buffers
  * are resized. Returns true when the frame size changed.
  */
 internal fun MainActivity.syncDsLayout(portrait: Boolean = dsOrientationPortrait()): Boolean {
@@ -321,6 +346,9 @@ internal fun MainActivity.addDsGameplayActions(parent: LinearLayout, dialog: Dia
     if (!isDsSession()) return
     val portrait = dsOrientationPortrait()
     val orientationName = if (portrait) "Portrait" else "Landscape"
+    addMenuAction(parent, "Resolution", dsResolutionSummary()) {
+        renderDsResolutionScreen(dialog)
+    }
     addMenuAction(parent, "Screen layout", "$orientationName: ${DsPrefs.LAYOUT_NAMES[dsLayoutFor(portrait)]}") {
         renderDsLayoutScreen(dialog)
     }
@@ -363,6 +391,51 @@ internal fun MainActivity.renderDsLayoutScreen(dialog: Dialog) {
             syncDsLayout(portrait)
             scheduleNativeEmulatorLayout(0L)
             dialog.dismiss()
+        }
+    }
+    dialog.setContentView(panel)
+    sizeGameplayDialog(dialog)
+}
+
+/** "2× HD", or "4× HD (running at 2×)" when the game renders below the choice. */
+private fun MainActivity.dsResolutionSummary(): String {
+    val chosen = dsResolution()
+    val running = dsRunningScale()
+    val name = DsPrefs.resolutionName(chosen)
+    return when {
+        running <= 0 || running == chosen -> name
+        running == 1 -> "$name (not supported on this phone, running native)"
+        else -> "$name (running at $running× for this layout)"
+    }
+}
+
+internal fun MainActivity.renderDsResolutionScreen(dialog: Dialog) {
+    gameplayMenuSubscreen = true
+    gameplayMenuBackHandler = { renderGameplayMainMenu(dialog) }
+    val (panel, content) = buildMenuShell("Resolution", showBack = true)
+    val current = dsResolution()
+    DsPrefs.RESOLUTION_NAMES.forEachIndexed { index, name ->
+        val scale = index + 1
+        val hint = when (scale) {
+            1 -> "Original 256×192 3D. Most accurate, lightest on the CPU"
+            2 -> "3D drawn at 512×384 on the GPU. Sharp and smooth"
+            3 -> "3D drawn at 768×576 on the GPU. Needs a fast phone"
+            else -> "3D drawn at 1024×768 on the GPU. Needs a flagship phone"
+        }
+        addMenuAction(content, if (scale == current) "✓  $name" else name, hint) {
+            prefs.edit().putInt(DsPrefs.RESOLUTION, scale).apply()
+            syncDsLayout()
+            scheduleNativeEmulatorLayout(0L)
+            dialog.dismiss()
+            val running = dsRunningScale()
+            if (scale > 1 && running == 1) {
+                RetraNotice.show(
+                    this,
+                    "HD needs OpenGL ES 3 support this phone doesn't have; playing at native resolution.",
+                    RetraNotice.Kind.WARNING,
+                    RetraNotice.LENGTH_LONG
+                )
+            }
         }
     }
     dialog.setContentView(panel)

@@ -62,6 +62,11 @@ bool loadState(const char* path);
 void clearCheats();
 bool addCheat(const std::string& name, const std::string& code, bool enabled);
 
+// Scale the running game renders at: 1 = native (software renderer),
+// 2-4 = HD on melonDS's OpenGL renderer. retra.ds.resolution requests one; a
+// device without OpenGL ES 3 (or a frame too large to stream) gets less.
+int renderScale();
+
 // Runtime options ("retra.ds.*"). Returns true when the frame size changed.
 bool setOption(const std::string& key, const std::string& value);
 

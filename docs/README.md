@@ -32,6 +32,7 @@ Native mGBA core (JNI)
 - **The Web UI only presents.** Storage and gameplay behavior stay native and cross the bridge through `WebUiController` and the bridge methods.
 - **Features live in controllers and repositories, not in `MainActivity`.** Shared models (`NativeLibraryItem`, `PendingPatchLaunch`, …) are top-level in `RetraModels.kt`.
 - **Emulation speed and presentation are independent.** `EmulationSessionManager` runs the core at the exact speed (0.2×–16×). `GameplayFrameMailbox` keeps four preallocated frame buffers and always replaces an older pending frame, so fast-forward can't build a backlog. `GameplayFramePresenter` draws the newest frame on each VSync through `ShaderGameView` (OpenGL). `DisplayPerformanceManager` picks a display mode that keeps pacing even, so the interface stays responsive.
+- **Nintendo DS renders in HD on the GPU.** `ds_core.cpp` runs melonDS's OpenGL 3D renderer at 2–4× (Settings → Advanced → Nintendo DS → Resolution, default 2×) in an offscreen OpenGL ES 3 context (`cpp/ds_gl/ds_hd.cpp`), composes both screens into the chosen layout and reads the frame back into the normal presentation path. melonDS's sources stay unmodified: `retra_gles_shim.h` maps its few desktop-only GL calls to OpenGL ES, and `ds_gl_translate.cpp` rewrites its GLSL 1.40 shaders as GLSL ES 3.00. Phones without OpenGL ES 3.2 (or `GL_EXT_draw_buffers_indexed`) and the Native setting use the software renderer.
 - **Audio never blocks emulation.** `AudioController` writes to `AudioTrack` on its own thread and resets its resampler when the speed changes.
 - **Input comes before feedback.** `GameplayTouchController` owns pointers, D-pad hysteresis and key state. Haptics and sound run after the key reaches the core.
 
@@ -76,6 +77,7 @@ Requirements: Android Studio, JDK 17, the project's SDK/NDK/CMake versions, and 
 ```bash
 python3 tools/prepare_mgba.py          # fetch the mGBA revision pinned in third_party/mgba.lock
 node --test tests/*.test.cjs           # web, contract and architecture tests
+bash tools/ds-gles-shaders/check.sh    # DS HD shaders compile as GLSL ES 3.00 (needs tools/prepare_melonds.py + prepare_shader_tools.py)
 python3 tools/release_gate.py          # syntax checks, tests and release-file checks
 ./gradlew :app:testDebugUnitTest       # Kotlin unit tests
 ./gradlew :app:connectedDebugAndroidTest   # instrumentation tests on a device
@@ -95,6 +97,7 @@ CI (`.github/workflows/regression.yml`) runs the tests, Kotlin compile and lint 
 
 | Version | Highlights |
 |---|---|
+| v1.1.2 | HD Nintendo DS: GPU 3D at 2×/3×/4× (default 2×) with a Resolution setting and in-game switch |
 | v1.1.1 | Gentler default D-pad vibration (30%), Action Replay DS label in the DS cheat editor |
 | v1.1.0 | Nintendo DS support (melonDS), GBA/DS Screen Editor with movable X/Y, layout styles and RetroArch overlay import, stronger D-pad haptics, Nintendo DS extensions |
 | v1.0.5 | One extension per website, redesigned Settings and Statistics, reliable Google Drive backups, update screen, consistent dialogs |

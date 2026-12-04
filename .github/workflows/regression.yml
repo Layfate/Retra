@@ -108,6 +108,13 @@ jobs:
           python3 tools/prepare_melonds.py
           test -f third_party/melonDS/src/NDS.cpp
 
+      - name: Check DS HD renderer shaders (GLSL ES 3.00)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/prepare_shader_tools.py
+          bash tools/ds-gles-shaders/check.sh
+
       - name: Print build tool versions
         shell: bash
         run: |

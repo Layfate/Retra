@@ -2907,3 +2907,12 @@ Java_com_retra_emulator_DsNative_dsTouch(
     std::lock_guard<std::mutex> lock(coreMutex);
     return retra_ds::touch(frameX, frameY, down == JNI_TRUE) ? JNI_TRUE : JNI_FALSE;
 }
+
+extern "C"
+JNIEXPORT jint JNICALL
+Java_com_retra_emulator_DsNative_dsRenderScale(
+        JNIEnv*,
+        jclass) {
+    std::lock_guard<std::mutex> lock(coreMutex);
+    return static_cast<jint>(retra_ds::renderScale());
+}
