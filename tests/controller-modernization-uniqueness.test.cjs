@@ -39,8 +39,8 @@ test('native gameplay icons match the current Screen Editor visual set', () => {
   const dpad = read('app/src/main/res/drawable/ic_controller_dpad_up.xml');
   const quickSave = read('app/src/main/res/drawable/ic_controller_quick_save.xml');
   const layout = read('app/src/main/res/layout/activity_main.xml');
-  assert.match(fast, /M6\.5,6\.5 L12,12 L6\.5,17\.5/);
+  assert.match(fast, /M2\.5 16\.125v-8\.25/);
   assert.match(dpad, /M5\.5,15 L12,8\.5 L18\.5,15/);
-  assert.match(quickSave, /M6\.5,4\.5 L15\.6,4\.5 L19\.5,8\.4/);
+  assert.match(quickSave, /M5 21q-\.825 0-1\.412-\.587T3 19V5/);
   assert.doesNotMatch(layout, /@drawable\/bg_controller_dpad_center/);
 });

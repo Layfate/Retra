@@ -42,7 +42,11 @@ bool load(const char* romPath, const char* savePath, unsigned audioRate);
 void shutdown();
 bool reset();
 
-// Runs `frames` emulated frames with the given held keys (Retra bit layout).
+// Runs one emulated frame with the given held keys (Retra bit layout).
+// `present` false skips building the video frame (hidden fast-forward frames):
+// only the last frame of a slice is composed and read back.
+void runFrame(uint32_t keys, bool present);
+// Runs `frames` emulated frames and presents the last one.
 void runFrames(int frames, uint32_t keys);
 unsigned frameWidth();
 unsigned frameHeight();
@@ -50,7 +54,11 @@ unsigned frameHeight();
 void copyFrame(int32_t* destination);
 
 // Touch at composed-frame coordinates. Returns true when it hit the touch screen.
+// Lock-free: may be called from the UI thread WITHOUT coreMutex. The touch is
+// handed to the emulation thread and applied at the start of the next frame,
+// so a finger on the screen never waits for a frame (or a GPU readback).
 bool touch(float frameX, float frameY, bool down);
+// Lock-free like touch().
 void releaseTouch();
 
 size_t readAudio(int16_t* output, size_t maxFrames, double speed, unsigned outputRate);
@@ -58,6 +66,11 @@ void discardAudio();
 
 bool saveState(const char* path);
 bool loadState(const char* path);
+
+// Rewind: a RAM ring of states captured once a second while the game runs.
+int rewindAvailableSeconds();
+bool rewindBySeconds(int seconds);
+void clearRewind();
 
 void clearCheats();
 bool addCheat(const std::string& name, const std::string& code, bool enabled);

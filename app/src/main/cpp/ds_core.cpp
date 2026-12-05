@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <chrono>
+#include <deque>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -55,6 +57,7 @@ bool active() { return false; }
 bool load(const char*, const char*, unsigned) { return false; }
 void shutdown() {}
 bool reset() { return false; }
+void runFrame(uint32_t, bool) {}
 void runFrames(int, uint32_t) {}
 unsigned frameWidth() { return 256; }
 unsigned frameHeight() { return 384; }
@@ -65,6 +68,9 @@ size_t readAudio(int16_t*, size_t, double, unsigned) { return 0; }
 void discardAudio() {}
 bool saveState(const char*) { return false; }
 bool loadState(const char*) { return false; }
+int rewindAvailableSeconds() { return 0; }
+bool rewindBySeconds(int) { return false; }
+void clearRewind() {}
 void clearCheats() {}
 bool addCheat(const std::string&, const std::string&, bool) { return false; }
 bool setOption(const std::string&, const std::string&) { return false; }
@@ -122,8 +128,18 @@ struct Session {
     int scale = 1;
     std::vector<uint32_t> hdFrame;  // last composed HD frame (ARGB)
     bool hdFrameValid = false;
+    // HD readback starts direct (the frame shown is the one just emulated).
+    // When frames keep running over budget it switches to pipelined for the
+    // session: the GPU copies frame N while the CPU emulates N+1, and the
+    // emulation thread never waits for the GPU. Fast-forward slices always
+    // pipeline. framesSincePresent > 0 means the frame ends a turbo slice.
+    bool pipelined = false;
+    int framesSincePresent = 0;
+    int presentedFrames = 0;
+    int budgetWindow = 0;
+    int slowFrames = 0;
 
-    bool touching = false;
+    bool touching = false;  // emulation thread: the DS screen is held
     bool micBlowing = false;
     size_t micPosition = 0;
     bool lidClosed = false;
@@ -144,6 +160,40 @@ bool gJit = true;
 bool gFastMemory = false;
 int gInterpolation = 0;
 int gRenderScale = 2;  // requested: 1 = software renderer, 2-4 = HD (OpenGL ES)
+
+// ---- Touch: handed from the UI thread to the emulation thread lock-free ----
+// The touch-screen rectangle in frame pixels (copied by applyComposition) and
+// the latest touch: TOUCH_DOWN | x << 12 | y in DS pixels. gTouchPress latches
+// the first contact so a tap shorter than one frame still reaches the game.
+constexpr uint32_t TOUCH_DOWN = 0x80000000u;
+std::atomic<bool> gTouchEnabled{false};
+std::atomic<int> gTouchRectX{0}, gTouchRectY{0}, gTouchRectW{0}, gTouchRectH{0};
+std::atomic<uint32_t> gTouchState{0};
+std::atomic<uint32_t> gTouchPress{0};
+std::atomic<bool> gTouchDragging{false};
+
+// ---- Rewind: RAM ring of whole-machine states ----
+// A DS state is several MiB (4 MiB main RAM, VRAM, 3D state), so states are
+// captured once a second rather than twice like GB/GBA, into one reused
+// scratch buffer and then exact-size recycled buffers (no 32 MiB allocation
+// per capture).
+constexpr int64_t REWIND_INTERVAL_MS = 1000;
+constexpr int64_t REWIND_MAX_AGE_MS = 16'500;
+constexpr int64_t REWIND_MAX_FRAME_GAP_MS = 100;
+constexpr size_t REWIND_MAX_BYTES = 112u * 1024u * 1024u;
+constexpr size_t REWIND_SCRATCH_START = 12u * 1024u * 1024u;
+constexpr size_t REWIND_SCRATCH_MAX = 64u * 1024u * 1024u;
+struct RewindSnapshot {
+    int64_t timelineMs = 0;
+    std::vector<uint8_t> state;
+};
+std::deque<RewindSnapshot> gRewind;
+std::vector<std::vector<uint8_t>> gRewindSpare;
+std::vector<uint8_t> gRewindScratch;
+size_t gRewindBytes = 0;
+int64_t gRewindTimelineMs = 0;
+int64_t gRewindLastCaptureMs = -1;
+std::chrono::steady_clock::time_point gRewindLastWall{};
 
 Composition composeAtNative(int layout, bool swap, int gap);
 
@@ -225,7 +275,120 @@ void applyComposition(Session& s) {
     if (s.gl) {
         s.hdFrame.assign(static_cast<size_t>(s.composition.width) * s.composition.height, 0xFF000000u);
         s.hdFrameValid = false;
+        retra_ds_hd::Scope gl;
+        if (gl.ok()) retra_ds_hd::dropQueued();
     }
+    const Rect& touchRect = s.composition.bottom;
+    gTouchRectX.store(touchRect.x, std::memory_order_relaxed);
+    gTouchRectY.store(touchRect.y, std::memory_order_relaxed);
+    gTouchRectW.store(touchRect.w, std::memory_order_relaxed);
+    gTouchRectH.store(touchRect.h, std::memory_order_relaxed);
+    gTouchEnabled.store(true, std::memory_order_release);
+}
+
+// Emulation thread, before each frame: press, move or release the DS touch
+// screen to match the latest touch from the UI thread.
+void applyPendingTouch(Session& s) {
+    const uint32_t state = gTouchState.load(std::memory_order_acquire);
+    const uint32_t press = gTouchPress.exchange(0, std::memory_order_acq_rel);
+    const uint32_t use = (state & TOUCH_DOWN) ? state : press;
+    if (use & TOUCH_DOWN) {
+        s.nds->TouchScreen(static_cast<u16>((use >> 12) & 0xFFFu), static_cast<u16>(use & 0xFFFu));
+        s.touching = true;
+    } else if (s.touching) {
+        s.nds->ReleaseScreen();
+        s.touching = false;
+    }
+}
+
+void recycleRewindBuffer(std::vector<uint8_t>&& buffer) {
+    if (buffer.empty() || gRewindSpare.size() >= 2) return;
+    gRewindSpare.emplace_back(std::move(buffer));
+}
+
+void dropOldestRewind() {
+    gRewindBytes -= gRewind.front().state.size();
+    recycleRewindBuffer(std::move(gRewind.front().state));
+    gRewind.pop_front();
+}
+
+// Emulation thread, after each frame.
+void captureRewind(Session& s) {
+    // Gameplay-only timeline: a pause, menu or background gap counts as at
+    // most REWIND_MAX_FRAME_GAP_MS, like the GB/GBA ring in native-lib.
+    const auto now = std::chrono::steady_clock::now();
+    if (gRewindLastWall.time_since_epoch().count() != 0) {
+        const int64_t deltaMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - gRewindLastWall).count();
+        if (deltaMs > 0) gRewindTimelineMs += std::min<int64_t>(deltaMs, REWIND_MAX_FRAME_GAP_MS);
+    }
+    gRewindLastWall = now;
+    if (gRewindLastCaptureMs >= 0 && gRewindTimelineMs - gRewindLastCaptureMs < REWIND_INTERVAL_MS) return;
+    gRewindLastCaptureMs = gRewindTimelineMs;
+
+    while (!gRewind.empty() && gRewindTimelineMs - gRewind.front().timelineMs > REWIND_MAX_AGE_MS) {
+        dropOldestRewind();
+    }
+
+    if (gRewindScratch.empty()) gRewindScratch.resize(REWIND_SCRATCH_START);
+    u32 length = 0;
+    {
+        Savestate state(gRewindScratch.data(), static_cast<u32>(gRewindScratch.size()), true);
+        if (state.Error) return;
+        s.nds->DoSavestate(&state);
+        if (state.Error) {
+            // Too small for this game's state: grow, and capture next time.
+            if (gRewindScratch.size() < REWIND_SCRATCH_MAX) gRewindScratch.resize(gRewindScratch.size() * 2);
+            return;
+        }
+        length = state.Length();
+    }
+    if (length == 0 || length > REWIND_MAX_BYTES / 4) return;
+
+    std::vector<uint8_t> bytes;
+    for (auto it = gRewindSpare.begin(); it != gRewindSpare.end(); ++it) {
+        if (it->capacity() >= length) {
+            bytes = std::move(*it);
+            gRewindSpare.erase(it);
+            break;
+        }
+    }
+    bytes.resize(length);
+    std::memcpy(bytes.data(), gRewindScratch.data(), length);
+    gRewindBytes += bytes.size();
+    gRewind.push_back({gRewindTimelineMs, std::move(bytes)});
+    while (gRewind.size() > 1 && gRewindBytes > REWIND_MAX_BYTES) dropOldestRewind();
+}
+
+// Builds the HD frame for the frame just emulated (GL scope held).
+void presentHd(Session& s, bool turbo, std::chrono::steady_clock::time_point started) {
+    NDS& nds = *s.nds;
+    const Composition& c = s.composition;
+    glActiveTexture(GL_TEXTURE0);
+    nds.GPU.GetRenderer3D().BindOutputTexture(nds.GPU.FrontBuffer);
+    const retra_ds_hd::Rect top{c.top.x, c.top.y, c.top.w, c.top.h};
+    const retra_ds_hd::Rect bottom{c.bottom.x, c.bottom.y, c.bottom.w, c.bottom.h};
+    const int width = static_cast<int>(c.width);
+    const int height = static_cast<int>(c.height);
+    if (!retra_ds_hd::compose(width, height, s.scale, top, bottom)) return;
+    s.hdFrame.resize(static_cast<size_t>(width) * height);
+    const bool pipelined = s.pipelined || turbo;
+    bool got = pipelined && retra_ds_hd::readPrevious(s.hdFrame.data(), width, height);
+    if (!got) got = retra_ds_hd::readLatest(s.hdFrame.data(), width, height);
+    if (got) s.hdFrameValid = true;
+
+    // Budget check at normal speed while still direct. The first seconds
+    // (shader compilation, loading) do not count.
+    if (turbo || s.pipelined || ++s.presentedFrames < 180) return;
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+    if (ms > 13.5) ++s.slowFrames;
+    if (++s.budgetWindow < 120) return;
+    if (s.slowFrames >= 12) {
+        s.pipelined = true;
+        __android_log_print(ANDROID_LOG_INFO, "RetraDS",
+                            "HD frames over budget (%d of 120 slow): pipelined readback on", s.slowFrames);
+    }
+    s.budgetWindow = 0;
+    s.slowFrames = 0;
 }
 
 bool readFile(const std::string& path, std::vector<uint8_t>& out) {
@@ -434,6 +597,9 @@ bool load(const char* romPath, const char* savePath, unsigned audioRate) {
         }
     }
 
+    clearRewind();
+    releaseTouch();
+    gTouchPress.store(0, std::memory_order_relaxed);
     applyComposition(*session);
     gSession = std::move(session);
     return true;
@@ -441,10 +607,14 @@ bool load(const char* romPath, const char* savePath, unsigned audioRate) {
 
 void shutdown() {
     if (!gSession) return;
+    gTouchEnabled.store(false, std::memory_order_release);
+    releaseTouch();
+    clearRewind();
     flushSave(*gSession);
     {
         // The OpenGL renderer releases its GL objects when the NDS goes away.
         retra_ds_hd::Scope gl;
+        if (gl.ok()) retra_ds_hd::dropQueued();
         if (gSession->nds) gSession->nds->Stop();
         gSession->nds.reset();
     }
@@ -462,38 +632,42 @@ bool reset() {
     s.nds->Start();
     s.stopped = false;
     s.touching = false;
+    s.hdFrameValid = false;
+    if (gl.ok()) retra_ds_hd::dropQueued();
+    clearRewind();
     return true;
 }
 
-void runFrames(int frames, uint32_t keys) {
+void runFrame(uint32_t keys, bool present) {
     if (!active()) return;
     Session& s = *gSession;
     NDS& nds = *s.nds;
     if (s.stopped) return;
+    const auto started = std::chrono::steady_clock::now();
     std::optional<retra_ds_hd::Scope> gl;
     if (s.gl) gl.emplace();
+    applyPendingTouch(s);
+    nds.SetKeyMask(toMelonKeyMask(keys));
+    if (nds.IsLidClosed() != s.lidClosed) nds.SetLidClosed(s.lidClosed);
+    nds.RunFrame();
+    if (s.saveDirty && ++s.framesSinceSaveWrite >= SAVE_FLUSH_IDLE_FRAMES) {
+        flushSave(s);
+    }
+    captureRewind(s);
+    if (!present) {
+        // Hidden fast-forward frame: the software frame stays in melonDS's
+        // buffers and HD skips the compose + readback entirely.
+        ++s.framesSincePresent;
+        return;
+    }
+    const bool turbo = s.framesSincePresent > 0;
+    s.framesSincePresent = 0;
+    if (gl && gl->ok()) presentHd(s, turbo, started);
+}
+
+void runFrames(int frames, uint32_t keys) {
     const int count = std::max(1, std::min(frames, 16));
-    for (int i = 0; i < count; ++i) {
-        nds.SetKeyMask(toMelonKeyMask(keys));
-        if (nds.IsLidClosed() != s.lidClosed) nds.SetLidClosed(s.lidClosed);
-        nds.RunFrame();
-        if (s.saveDirty && ++s.framesSinceSaveWrite >= SAVE_FLUSH_IDLE_FRAMES) {
-            flushSave(s);
-        }
-    }
-    if (gl && gl->ok()) {
-        // Only the last frame of a fast-forward slice is read back.
-        const Composition& c = s.composition;
-        glActiveTexture(GL_TEXTURE0);
-        nds.GPU.GetRenderer3D().BindOutputTexture(nds.GPU.FrontBuffer);
-        const retra_ds_hd::Rect top{c.top.x, c.top.y, c.top.w, c.top.h};
-        const retra_ds_hd::Rect bottom{c.bottom.x, c.bottom.y, c.bottom.w, c.bottom.h};
-        s.hdFrame.resize(static_cast<size_t>(c.width) * c.height);
-        if (retra_ds_hd::composeAndRead(static_cast<int>(c.width), static_cast<int>(c.height), s.scale,
-                                        top, bottom, s.hdFrame.data())) {
-            s.hdFrameValid = true;
-        }
-    }
+    for (int i = 0; i < count; ++i) runFrame(keys, i == count - 1);
 }
 
 unsigned frameWidth() { return active() ? gSession->composition.width : composeFor(gLayout, gSwap, gGap).width; }
@@ -521,30 +695,32 @@ void copyFrame(int32_t* destination) {
 }
 
 bool touch(float frameX, float frameY, bool down) {
-    if (!active()) return false;
-    Session& s = *gSession;
-    const Rect& r = s.composition.bottom;
-    if (r.w <= 0) return false;
+    if (!gTouchEnabled.load(std::memory_order_acquire)) return false;
     if (!down) {
         releaseTouch();
         return false;
     }
-    const bool inside = r.contains(frameX, frameY);
+    const Rect r{gTouchRectX.load(std::memory_order_relaxed), gTouchRectY.load(std::memory_order_relaxed),
+                 gTouchRectW.load(std::memory_order_relaxed), gTouchRectH.load(std::memory_order_relaxed)};
+    if (r.w <= 0 || r.h <= 0) return false;
     // A drag that started on the touch screen keeps tracking at the edge.
-    if (!inside && !s.touching) return false;
+    if (!r.contains(frameX, frameY) && !gTouchDragging.load(std::memory_order_relaxed)) return false;
     float x = (frameX - r.x) * SCREEN_W / static_cast<float>(r.w);
     float y = (frameY - r.y) * SCREEN_H / static_cast<float>(r.h);
     x = std::max(0.0f, std::min(x, static_cast<float>(SCREEN_W - 1)));
     y = std::max(0.0f, std::min(y, static_cast<float>(SCREEN_H - 1)));
-    s.nds->TouchScreen(static_cast<u16>(x), static_cast<u16>(y));
-    s.touching = true;
+    const uint32_t packed = TOUCH_DOWN | (static_cast<uint32_t>(x) << 12) | static_cast<uint32_t>(y);
+    const uint32_t previous = gTouchState.exchange(packed, std::memory_order_acq_rel);
+    if (!(previous & TOUCH_DOWN)) gTouchPress.store(packed, std::memory_order_release);
+    gTouchDragging.store(true, std::memory_order_relaxed);
     return true;
 }
 
 void releaseTouch() {
-    if (!active()) return;
-    gSession->nds->ReleaseScreen();
-    gSession->touching = false;
+    // The emulation thread releases the DS screen at the start of its next
+    // frame (applyPendingTouch); a press latched this frame still lands first.
+    gTouchState.store(0, std::memory_order_release);
+    gTouchDragging.store(false, std::memory_order_relaxed);
 }
 
 size_t readAudio(int16_t* output, size_t maxFrames, double speed, unsigned) {
@@ -620,7 +796,54 @@ bool loadState(const char* path) {
     }
     gSession->touching = false;
     nds.ReleaseScreen();
+    gSession->hdFrameValid = false;
+    if (gl.ok()) retra_ds_hd::dropQueued();
+    clearRewind();
     return true;
+}
+
+int rewindAvailableSeconds() {
+    if (!active() || gRewind.empty()) return 0;
+    const int64_t ageMs = gRewindTimelineMs - gRewind.front().timelineMs;
+    return static_cast<int>(std::max<int64_t>(0, std::min<int64_t>(15, ageMs / 1000)));
+}
+
+bool rewindBySeconds(int seconds) {
+    if (!active()) return false;
+    if (seconds != 5 && seconds != 10 && seconds != 15) return false;
+    const int64_t target = gRewindTimelineMs - static_cast<int64_t>(seconds) * 1000;
+    const RewindSnapshot* selected = nullptr;
+    for (auto it = gRewind.rbegin(); it != gRewind.rend(); ++it) {
+        if (it->timelineMs <= target) {
+            selected = &*it;
+            break;
+        }
+    }
+    if (!selected || selected->state.empty()) return false;
+
+    Session& s = *gSession;
+    NDS& nds = *s.nds;
+    retra_ds_hd::Scope gl;
+    // The snapshot came from this session, so it always matches the machine.
+    Savestate state(const_cast<uint8_t*>(selected->state.data()), static_cast<u32>(selected->state.size()), false);
+    if (state.Error || !nds.DoSavestate(&state) || state.Error) return false;
+    s.touching = false;
+    nds.ReleaseScreen();
+    nds.SPU.DrainOutput();
+    s.audioPhase = 0.0;
+    s.hdFrameValid = false;
+    if (gl.ok()) retra_ds_hd::dropQueued();
+    // Later snapshots belong to the abandoned timeline.
+    clearRewind();
+    return true;
+}
+
+void clearRewind() {
+    while (!gRewind.empty()) dropOldestRewind();
+    gRewindBytes = 0;
+    gRewindTimelineMs = 0;
+    gRewindLastCaptureMs = -1;
+    gRewindLastWall = {};
 }
 
 void clearCheats() {
@@ -630,27 +853,45 @@ void clearCheats() {
 
 bool addCheat(const std::string& name, const std::string& code, bool enabled) {
     if (!active()) return false;
-    // Action Replay DS: pairs of 32-bit hex words ("XXXXXXXX YYYYYYYY").
+    // Action Replay DS: pairs of 32-bit hex words ("XXXXXXXX YYYYYYYY"),
+    // usually one pair per line. Accepted as pasted from cheat sites: the
+    // pair may be written without a space ("94000130FCFF0000"), and lines
+    // with no hex code at all ("Press L+R", "[Max money]", "# note") are
+    // labels and skipped. A line that mixes a code with other text is still
+    // rejected, so a typo never silently drops half of a code.
     std::vector<u32> words;
-    std::string token;
-    auto flush = [&]() -> bool {
-        if (token.empty()) return true;
-        if (token.size() != 8) return false;
-        words.push_back(static_cast<u32>(std::stoul(token, nullptr, 16)));
-        token.clear();
-        return true;
-    };
-    for (char c : code) {
-        if (std::isxdigit(static_cast<unsigned char>(c))) {
-            token += c;
-            if (token.size() > 8) return false;
-        } else if (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == ':' || c == '-') {
-            if (!flush()) return false;
-        } else {
-            return false;
+    size_t lineStart = 0;
+    while (lineStart <= code.size()) {
+        size_t lineEnd = code.find('\n', lineStart);
+        if (lineEnd == std::string::npos) lineEnd = code.size();
+        const std::string line = code.substr(lineStart, lineEnd - lineStart);
+        lineStart = lineEnd + 1;
+
+        std::string digits;
+        bool other = false;
+        int hexRun = 0, longestHexRun = 0;
+        for (char c : line) {
+            const unsigned char u = static_cast<unsigned char>(c);
+            if (std::isxdigit(u)) {
+                digits += c;
+                longestHexRun = std::max(longestHexRun, ++hexRun);
+            } else {
+                hexRun = 0;
+                if (c != ' ' && c != '\t' && c != '\r' && c != ':' && c != '-') other = true;
+            }
         }
+        if (digits.empty()) continue;
+        if (other) {
+            if (longestHexRun >= 8) return false;  // a code with stray text
+            continue;                              // a label
+        }
+        if (digits.size() % 8 != 0) return false;
+        for (size_t i = 0; i < digits.size(); i += 8) {
+            words.push_back(static_cast<u32>(std::stoul(digits.substr(i, 8), nullptr, 16)));
+        }
+        if (lineEnd == code.size()) break;
     }
-    if (!flush() || words.empty() || (words.size() % 2) != 0) return false;
+    if (words.empty() || (words.size() % 2) != 0) return false;
 
     ARCode cheat{};
     cheat.Parent = nullptr;

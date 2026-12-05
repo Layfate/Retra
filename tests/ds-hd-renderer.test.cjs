@@ -76,8 +76,17 @@ test('DS core picks the OpenGL renderer for 2-4x and falls back to software 3D',
   // HD frames are laid out at the render scale and capped so they stay cheap to stream.
   assert.match(core, /constexpr long MAX_HD_FRAME_PIXELS = 1024L \* 1536L;/);
   assert.match(core, /composeFor\(gLayout, gSwap, gGap, s\.gl \? s\.scale : 1\)/);
-  // Only the final frame of a fast-forward slice is composed and read back.
-  assert.match(core, /retra_ds_hd::composeAndRead\(/);
+  // Only the final frame of a fast-forward slice is composed and read back,
+  // through pixel-buffer objects: direct at first, pipelined when frames run
+  // over budget and in fast-forward.
+  assert.match(core, /void runFrame\(uint32_t keys, bool present\)/);
+  assert.match(core, /retra_ds_hd::compose\(width, height, s\.scale, top, bottom\)/);
+  assert.match(core, /const bool pipelined = s\.pipelined \|\| turbo;/);
+  assert.match(core, /retra_ds_hd::readPrevious\(/);
+  assert.match(core, /retra_ds_hd::readLatest\(/);
+  const nativeLib = read('app/src/main/cpp/native-lib.cpp');
+  assert.match(nativeLib, /retra_ds::runFrame\(heldKeys \| tappedKeys, captureVideo == JNI_TRUE && i == frames - 1\)/);
+  assert.doesNotMatch(nativeLib, /retra_ds::runFrames\(1,/);
   // Every entry that can touch melonDS's GL objects holds the context.
   for (const fn of ['shutdown', 'reset', 'saveState', 'loadState']) {
     // The multi-line definition (the 32-bit stubs are one-liners).
@@ -89,16 +98,42 @@ test('DS core picks the OpenGL renderer for 2-4x and falls back to software 3D',
   assert.match(hd, /EGL_CONTEXT_CLIENT_VERSION, 3/);
   assert.match(hd, /eglCreatePbufferSurface/);
   assert.match(hd, /194\.0f \/ rows/); // bottom screen starts 2 rows (x scale) below the top one
+  assert.match(hd, /GL_PIXEL_PACK_BUFFER/);
+  assert.match(hd, /glFenceSync\(GL_SYNC_GPU_COMMANDS_COMPLETE, 0\)/);
+  assert.match(hd, /glMapBufferRange\(GL_PIXEL_PACK_BUFFER/);
 });
 
-test('Resolution setting: default 2x HD, settings page and in-game menu', () => {
+test('DS touch never takes the core lock; rewind and cheats work on DS', () => {
+  const core = read('app/src/main/cpp/ds_core.cpp');
+  const nativeLib = read('app/src/main/cpp/native-lib.cpp');
+  const touchJni = /Java_com_retra_emulator_DsNative_dsTouch\([\s\S]*?\n\}/.exec(nativeLib)[0];
+  assert.doesNotMatch(touchJni, /lock_guard/);
+  assert.match(core, /void applyPendingTouch\(Session& s\)/);
+  assert.match(core, /gTouchPress\.exchange\(0/); // a tap shorter than a frame still lands
+  // Rewind: DS snapshots once a second, routed by the shared JNI entry points.
+  assert.match(core, /constexpr int64_t REWIND_INTERVAL_MS = 1000;/);
+  assert.match(core, /captureRewind\(s\);/);
+  assert.match(nativeLib, /if \(retra_ds::active\(\)\) return static_cast<jint>\(retra_ds::rewindAvailableSeconds\(\)\);/);
+  assert.match(nativeLib, /retra_ds::rewindBySeconds\(static_cast<int>\(seconds\)\)/);
+  // Action Replay DS accepts 16-digit pairs and label lines.
+  assert.match(core, /if \(longestHexRun >= 8\) return false;/);
+  // GB/GBA-only Link rows are hidden for DS games.
+  const gameplay = read('app/src/main/java/com/retra/emulator/GameplayController.kt');
+  assert.match(gameplay, /\} else if \(!isDsSession\(\)\) \{\n[\s\S]*?"Link remote"/);
+  const cheats = read('app/src/main/java/com/retra/emulator/CheatController.kt');
+  assert.match(cheats, /row\.setOnLongClickListener \{[\s\S]*?showCheatActions\(dialog, cheat\)/);
+  assert.match(cheats, /listOf\("Rename", "Edit code", "Delete"\)/);
+});
+
+test('Resolution setting: default Auto, settings pages and in-game menu', () => {
   const ds = read('app/src/main/java/com/retra/emulator/DsController.kt');
   assert.match(ds, /const val RESOLUTION = "ds_resolution_v1"/);
-  assert.match(ds, /const val DEFAULT_RESOLUTION = 2/);
-  assert.match(ds, /"dsResolution" -> editor\.putInt\(RESOLUTION, value\.toIntOrNull\(\)\?\.coerceIn\(1, 4\)/);
-  assert.match(ds, /setCoreConfigOption\("retra\.ds\.resolution", dsResolution\(\)\.toString\(\)\)/);
+  assert.match(ds, /const val DEFAULT_RESOLUTION = RESOLUTION_AUTO/);
+  assert.match(ds, /"dsResolution" -> editor\.putInt\(RESOLUTION, value\.toIntOrNull\(\)\?\.coerceIn\(0, 4\)/);
+  assert.match(ds, /setCoreConfigOption\("retra\.ds\.resolution", dsRequestedScale\(\)\.toString\(\)\)/);
+  assert.match(ds, /internal fun MainActivity\.autoDsScale\(\): Int/);
   // A resolution change goes through syncDsLayout, which pauses emulation while the frame size changes.
-  assert.match(ds, /\$\{prefs\.getInt\(DsPrefs\.SCREEN_GAP, 0\)\}\/\$\{dsResolution\(\)\}"/);
+  assert.match(ds, /\$\{prefs\.getInt\(DsPrefs\.SCREEN_GAP, 0\)\}\/\$\{dsRequestedScale\(\)\}"/);
   assert.match(ds, /addMenuAction\(parent, "Resolution", dsResolutionSummary\(\)\)/);
   assert.match(ds, /@JvmStatic external fun dsRenderScale\(\): Int/);
   assert.match(read('app/src/main/cpp/native-lib.cpp'), /Java_com_retra_emulator_DsNative_dsRenderScale/);
@@ -122,4 +157,24 @@ test('Resolution setting: default 2x HD, settings page and in-game menu', () => 
   vm.runInContext(read('app/src/main/assets/retra/ds-settings-ui.js'),
     vm.createContext({window, document, localStorage: {setItem() {}}, console}));
   assert.equal(elements['label-dsResolution'].textContent, '4× HD · running at 2×');
+  // Display page also offers it.
+  assert.match(html, /id="displayDsResolutionBtn"/);
+});
+
+test('Auto resolution names the scale it picks for this phone', () => {
+  const elements = {};
+  const document = {
+    getElementById: id => elements[id] || null,
+    querySelectorAll: selector => {
+      const key = /data-ds-label="(\w+)"/.exec(selector)?.[1];
+      if (!key) return [];
+      elements[`label-${key}`] ||= {textContent: ''};
+      return [elements[`label-${key}`]];
+    }
+  };
+  const state = {dsResolution: '0', dsAutoScale: 3, dsRenderScale: 0};
+  const window = {AndroidBridge: {getSettingsState: () => JSON.stringify(state), setSetting: () => {}}};
+  vm.runInContext(read('app/src/main/assets/retra/ds-settings-ui.js'),
+    vm.createContext({window, document, localStorage: {setItem() {}}, console}));
+  assert.equal(elements['label-dsResolution'].textContent, 'Auto · 3× HD');
 });

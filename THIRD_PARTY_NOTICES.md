@@ -42,6 +42,13 @@ Retain both projects' license files when redistributing builds that include `lib
 
 Retra can import shaders written for RetroArch (for example from https://github.com/libretro/slang-shaders and https://github.com/libretro/glsl-shaders). Retra does not bundle them; imported shaders keep their authors' licenses, which are stated in each shader file.
 
+## Material Symbols (controller icons)
+
+The Quick save, Quick load and Fast forward controller glyphs are Material Symbols Rounded icons (`save-rounded`, `folder-open-rounded`, `fast-forward-rounded`), taken from the Iconify collection browsed at https://icones.js.org.
+
+- Project: Material Symbols (Google) — https://github.com/google/material-design-icons
+- License: Apache License 2.0
+
 ## Android / Jetpack / Material dependencies
 
 Retra also depends on AndroidX, Material Components, Kotlin/coroutines, Room, DataStore, WebKit, and related Android build/runtime libraries. These packages retain their own copyright notices and licenses. Gradle resolves the exact dependency versions declared in `gradle/libs.versions.toml` and `app/build.gradle.kts`.

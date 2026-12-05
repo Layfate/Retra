@@ -1961,3 +1961,18 @@ body[data-translucent="true"] .selection-modal .myboy-dialog-card:not(.import-sa
   justify-content:flex-end;
   gap:4px 8px;
 }
+
+/* Option rows with a second line (Nintendo DS resolution picker). */
+.selection-modal .selection-option-copy{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  min-width:0;
+  text-align:left;
+}
+.selection-modal .selection-option-hint{
+  color:var(--muted, rgba(255,255,255,.62));
+  font-size:12px;
+  font-weight:400;
+  line-height:1.3;
+}

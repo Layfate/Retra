@@ -4,9 +4,16 @@
 (function () {
   const choices = {
     dsResolution: {
-      title: 'Resolution',
-      options: [['1', 'Native'], ['2', '2× HD'], ['3', '3× HD'], ['4', '4× HD']],
-      fallback: '2'
+      title: 'Nintendo DS resolution',
+      // [value, label, hint]. Auto picks the scale for this phone (DsController.autoDsScale).
+      options: [
+        ['0', 'Auto (recommended)', 'Picks the best for this phone'],
+        ['1', 'Native', 'Original 256×192 3D. Lightest on the phone'],
+        ['2', '2× HD', '512×384 3D. Sharp and smooth on most phones'],
+        ['3', '3× HD', '768×576 3D. Needs a fast phone'],
+        ['4', '4× HD', '1024×768 3D. Needs a flagship phone']
+      ],
+      fallback: '0'
     },
     dsLayoutPortrait: {
       title: 'Portrait screens',
@@ -40,22 +47,40 @@
   const modalTitle = document.getElementById('dsChoiceTitle');
   const modalOptions = document.getElementById('dsChoiceOptions');
 
+  const scaleName = scale => (Number(scale) > 1 ? `${Number(scale)}× HD` : 'Native');
+
+  // The scale Auto resolves to on this phone.
+  function autoScale() {
+    const auto = Number(values.dsAutoScale);
+    return auto >= 1 && auto <= 4 ? auto : 2;
+  }
+
+  function hintFor(key, value, hint) {
+    if (key === 'dsResolution' && value === '0') return `${hint}: ${scaleName(autoScale())} on this phone`;
+    return hint || '';
+  }
+
   function labelFor(key) {
     const choice = choices[key];
     const value = values[key] ?? choice.fallback;
     const match = choice.options.find(([v]) => v === String(value));
-    const label = match ? match[1] : choice.options[0][1];
+    let label = match ? match[1] : choice.options[0][1];
+    if (key !== 'dsResolution') return label;
+    const requested = String(value) === '0' ? autoScale() : Number(value);
+    if (String(value) === '0') label = `Auto · ${scaleName(requested)}`;
     // The running game may render below the chosen HD scale (no OpenGL ES 3,
     // or a layout too large to stream at 3x/4x): say so.
-    if (key === 'dsResolution' && Number(values.dsRenderScale) > 0 && Number(value) > 1 &&
-        Number(values.dsRenderScale) !== Number(value)) {
-      const running = Number(values.dsRenderScale);
+    const running = Number(values.dsRenderScale);
+    if (running > 0 && requested > 1 && running !== requested) {
       return `${label} · running at ${running > 1 ? running + '×' : 'native'}`;
     }
     return label;
   }
 
   function render() {
+    // 32-bit builds have no DS core: keep the Display page free of a DS row.
+    const displayRow = document.getElementById('displayDsResolutionBtn');
+    if (displayRow) displayRow.hidden = values.dsAvailable === false;
     Object.keys(choices).forEach(key => {
       document.querySelectorAll(`[data-ds-label="${key}"]`).forEach(el => { el.textContent = labelFor(key); });
     });
@@ -82,14 +107,24 @@
     modalTitle.textContent = choice.title;
     modalOptions.textContent = '';
     const current = String(values[key] ?? choice.fallback);
-    choice.options.forEach(([value, label]) => {
+    choice.options.forEach(([value, label, hint]) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'selection-option' + (value === current ? ' active' : '');
       const radio = document.createElement('span');
       radio.className = 'selection-radio';
       const text = document.createElement('span');
-      text.textContent = label;
+      text.className = 'selection-option-copy';
+      const title = document.createElement('span');
+      title.textContent = label;
+      text.appendChild(title);
+      const detail = hintFor(key, value, hint);
+      if (detail) {
+        const small = document.createElement('small');
+        small.className = 'selection-option-hint';
+        small.textContent = detail;
+        text.appendChild(small);
+      }
       button.append(radio, text);
       button.addEventListener('click', () => {
         save(key, value);
@@ -104,7 +139,7 @@
 
   function apply(state) {
     if (!state || typeof state !== 'object') return;
-    [...Object.keys(choices), ...Object.keys(toggles), 'dsAvailable', 'dsRenderScale'].forEach(key => {
+    [...Object.keys(choices), ...Object.keys(toggles), 'dsAvailable', 'dsRenderScale', 'dsAutoScale'].forEach(key => {
       if (key in state) values[key] = state[key];
     });
     render();

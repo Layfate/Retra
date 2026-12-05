@@ -3,12 +3,8 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Retra controller glyph set: 24-unit grid, 2.4 stroke, round caps and joins, #F7F9FC. -->
+    <!-- Fast forward: double play (material-symbols:fast-forward-rounded). Filled glyph from Material Symbols Rounded (Apache-2.0, via Iconify / icones). -->
     <path
-        android:pathData="M6.5,6.5 L12,12 L6.5,17.5 M12,6.5 L17.5,12 L12,17.5"
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FFF7F9FC"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:pathData="M2.5 16.125v-8.25q0-.45.3-.725t.7-.275q.125 0 .275.025t.275.125l6.2 4.15q.225.15.338.363T10.7 12t-.112.463t-.338.362l-6.2 4.15q-.125.1-.275.125t-.275.025q-.4 0-.7-.275t-.3-.725m10 0v-8.25q0-.45.3-.725t.7-.275q.125 0 .275.025t.275.125l6.2 4.15q.225.15.338.363T20.7 12t-.112.463t-.338.362l-6.2 4.15q-.125.1-.275.125t-.275.025q-.4 0-.7-.275t-.3-.725"
+        android:fillColor="#FFF7F9FC" />
 </vector>

@@ -73,12 +73,20 @@ test('every controller glyph shares one spec and every face one palette', () => 
 
 test('Screen Editor glyph markup draws the same paths as the native vectors', () => {
   const js = read('app/src/main/assets/retra/controller-editor-ui.js');
-  assert.match(js, /M5\.25 12A7\.5 7\.5 0 1 1 7\.93 17\.75/);
-  assert.match(read('app/src/main/res/drawable/ic_controller_quick_load.xml'), /M5\.25,12 A7\.5,7\.5 0,1 1,7\.93,17\.75/);
-  assert.match(js, /m6\.5 6\.5 5\.5 5\.5-5\.5 5\.5/);
-  assert.match(read('app/src/main/res/drawable/ic_controller_fast_forward.xml'), /M6\.5,6\.5 L12,12 L6\.5,17\.5 M12,6\.5 L17\.5,12 L12,17\.5/);
-  assert.match(js, /M8\.5 4\.5v4h6v-4/);
-  assert.match(read('app/src/main/res/drawable/ic_controller_quick_save.xml'), /M8\.5,4\.5 L8\.5,8\.5 L14\.5,8\.5 L14\.5,4\.5/);
+  const html = read('app/src/main/assets/retra/index.html');
+  // Quick load / Quick save / Fast forward: filled Material Symbols Rounded glyphs,
+  // the same path data in the native vector, the editor controls and Add control.
+  for (const name of ['quick_load', 'quick_save', 'fast_forward']) {
+    const xml = read(`app/src/main/res/drawable/ic_controller_${name}.xml`);
+    const d = /android:pathData="([^"]+)"/.exec(xml)[1];
+    assert.match(xml, /android:fillColor="#FFF7F9FC"/, name);
+    assert.ok(js.split(`<path d="${d}"></path>`).length - 1 >= 2, `${name} in controller-editor-ui.js`);
+    assert.ok(html.includes(`<path d="${d}"></path>`), `${name} in index.html`);
+  }
+  assert.match(read('app/src/main/res/drawable/ic_controller_quick_save.xml'), /M5 21q-\.825 0-1\.412-\.587T3 19V5/);
+  assert.match(read('app/src/main/res/drawable/ic_controller_quick_load.xml'), /M4 20q-\.825 0-1\.412-\.587T2 18V6/);
+  assert.match(read('app/src/main/res/drawable/ic_controller_fast_forward.xml'), /M2\.5 16\.125v-8\.25/);
+  assert.match(read('app/src/main/assets/retra/style-modern-surfaces.css'), /\.control-svg\.filled-glyph path/);
   assert.match(js, /circle cx="12" cy="13" r="3\.25"/);
   assert.doesNotMatch(js, /M7\.35 16\.35|M5\.5 4\.5h10\.8|r="3\.2"/, 'old glyphs are gone');
 });

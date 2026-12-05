@@ -39,8 +39,22 @@ private:
 // Draws the texture bound to GL_TEXTURE_2D on unit 0 (melonDS's composited
 // output: top screen in rows [0, 192*scale), bottom in [194*scale, 386*scale))
 // into a width x height frame at the given rectangles (w == 0: hidden), and
-// reads it back as Android ARGB_8888 into `destination`. Needs a Scope.
-bool composeAndRead(int width, int height, int scale, const Rect& top, const Rect& bottom,
-                    uint32_t* destination);
+// starts reading it back into a pixel buffer without waiting for the GPU.
+// Needs a Scope.
+bool compose(int width, int height, int scale, const Rect& top, const Rect& bottom);
+
+// Copies the frame compose() queued most recently into `destination` as
+// Android ARGB_8888, waiting for the GPU if it is still drawing it. Returns
+// false when no frame is queued. Needs a Scope.
+bool readLatest(uint32_t* destination, int width, int height);
+
+// Copies the frame queued before the most recent one (pipelined readback: the
+// GPU finished it while the CPU emulated the next frame, so this never waits).
+// Returns false when there is none (or it has another size). Needs a Scope.
+bool readPrevious(uint32_t* destination, int width, int height);
+
+// Forgets queued frames (after a resize, renderer switch or state load).
+void dropQueued();
 
 } // namespace retra_ds_hd
+

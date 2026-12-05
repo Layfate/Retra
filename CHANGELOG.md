@@ -1,3 +1,16 @@
+## Retra v1.1.3 — Smoother DS, easier resolution, DS rewind and cheat actions
+
+- Smoother Nintendo DS: touching the DS touch screen no longer blocks the interface for up to a frame. Touches are handed to the next emulated frame without waiting on the core, and a tap shorter than one frame still registers.
+- Smoother HD DS: the HD frame is read back from the GPU through pixel buffer objects instead of a synchronous `glReadPixels`, so the emulation thread no longer waits for the GPU. Readback stays direct (no added latency); when frames keep running over budget, Retra switches that session to pipelined readback (the previous frame is shown, about 16 ms later, and the GPU never stalls the CPU). Fast-forward always pipelines.
+- Faster DS fast-forward: hidden fast-forward frames skip the HD compose and readback; only the frame that is shown is copied out.
+- Resolution: a new **Auto (recommended)** choice, now the default, picks 2× HD on most phones, 3× HD on recent flagships (media performance class 13+ with 8 GB RAM) and Native on low-RAM phones. A resolution you already chose is kept. The picker explains every option, and **Nintendo DS resolution** is also in Settings → Display (as well as Advanced and the in-game menu).
+- Rewind now works in DS games: a state is captured once a second (up to about 112 MB of RAM), so 5, 10 and 15 second rewinds are available like GB/GBA.
+- DS in-game menu: Link remote and Link local are hidden, since link cable emulation is GB/GBC/GBA only.
+- DS cheats: Action Replay DS codes paste more easily. A pair written without a space (`94000130FCFF0000`) is accepted and label lines such as `Max money` are skipped; a line mixing a code with other text is still rejected, so half a code is never applied.
+- Cheats (GB/GBC/GBA and DS): touch and hold a cheat to **Rename**, **Edit code** or **Delete** it.
+- Controller: new filled Quick save (floppy disk), Quick load (open folder) and Fast forward icons from Material Symbols Rounded (Apache-2.0, via Iconify / icones), in the game controls and the Screen Editor.
+- `versionName 1.1.3`, `versionCode 460`.
+
 ## Retra v1.1.2 — HD Nintendo DS
 
 - Nintendo DS in HD: 3D is drawn on the GPU at 2×, 3× or 4× the DS resolution (512×384 up to 1024×768 per screen) instead of the original 256×192, so 3D games look sharp on modern screens. The default is 2× HD. Choose it in Settings → Advanced → Nintendo DS → Resolution, or from the in-game menu (Resolution), which switches while you play. "Native" keeps the original software renderer.

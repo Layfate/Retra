@@ -513,3 +513,16 @@ body[data-resolved-mode="light"] .app-update-download{color:#fff}
 @media (prefers-reduced-motion: reduce){
   .app-update-screen{transform:none !important}
 }
+
+/* Quick load / Quick save / Fast forward use filled Material Symbols Rounded
+   glyphs (same paths as res/drawable/ic_controller_*.xml): fill, no stroke. */
+.control-svg.filled-glyph,
+.control-svg.filled-glyph path,
+#screenSizePage .extra-control-face.square-icon.myboy-menu-button.utility-menu-button .control-svg.filled-glyph,
+#screenSizePage .extra-control-face.square-icon.myboy-menu-button.utility-menu-button .control-svg.filled-glyph path,
+#screenSizePage .add-control-icon .control-svg.filled-glyph,
+#screenSizePage .add-control-icon .control-svg.filled-glyph path {
+  fill: var(--native-controller-icon, currentColor) !important;
+  stroke: none !important;
+  stroke-width: 0 !important;
+}

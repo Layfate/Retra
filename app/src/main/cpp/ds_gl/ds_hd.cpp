@@ -156,6 +156,54 @@ float* putQuad(float* out, const Rect& rect, int width, int height, float v0, fl
     return out + 24;
 }
 
+// Pipelined readback: two pixel-pack buffers, each filled by glReadPixels and
+// guarded by a fence. The emulation thread reads a buffer only after the GPU
+// has finished writing it.
+struct ReadSlot {
+    GLuint buffer = 0;
+    GLsizeiptr capacity = 0;
+    GLsync fence = nullptr;
+    int width = 0;
+    int height = 0;
+    bool queued = false;
+};
+constexpr int kSlotCount = 2;
+ReadSlot gSlots[kSlotCount];
+int gNewest = -1;
+
+void releaseSlot(ReadSlot& slot) {
+    if (slot.fence) glDeleteSync(slot.fence);
+    slot.fence = nullptr;
+    slot.queued = false;
+}
+
+void destroySlots() {
+    for (ReadSlot& slot : gSlots) {
+        releaseSlot(slot);
+        if (slot.buffer) glDeleteBuffers(1, &slot.buffer);
+        slot = ReadSlot{};
+    }
+    gNewest = -1;
+}
+
+bool readSlot(ReadSlot& slot, uint32_t* destination, int width, int height) {
+    if (!slot.queued || !destination || slot.width != width || slot.height != height) return false;
+    // Normally already signalled; the timeout only bounds a hung driver.
+    glClientWaitSync(slot.fence, GL_SYNC_FLUSH_COMMANDS_BIT, 100000000ull);
+    releaseSlot(slot);
+    const GLsizeiptr bytes = static_cast<GLsizeiptr>(width) * height * 4;
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, slot.buffer);
+    const void* pixels = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, bytes, GL_MAP_READ_BIT);
+    bool ok = false;
+    if (pixels) {
+        std::memcpy(destination, pixels, static_cast<size_t>(bytes));
+        ok = true;
+    }
+    glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    return ok;
+}
+
 } // namespace
 
 bool contextReady() { return gReady; }
@@ -213,6 +261,7 @@ bool ensureContext() {
 void destroyContext() {
     if (gDisplay != EGL_NO_DISPLAY && gContext != EGL_NO_CONTEXT && gSurface != EGL_NO_SURFACE &&
         eglMakeCurrent(gDisplay, gSurface, gSurface, gContext)) {
+        destroySlots();
         destroyComposePass();
         eglMakeCurrent(gDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     }
@@ -243,9 +292,8 @@ Scope::~Scope() {
     if (owner_) eglMakeCurrent(gDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 }
 
-bool composeAndRead(int width, int height, int scale, const Rect& top, const Rect& bottom,
-                    uint32_t* destination) {
-    if (!gReady || !destination || width <= 0 || height <= 0 || scale <= 0) return false;
+bool compose(int width, int height, int scale, const Rect& top, const Rect& bottom) {
+    if (!gReady || width <= 0 || height <= 0 || scale <= 0) return false;
     // resizeTarget binds our frame texture on the active unit: keep the
     // caller's screens texture (unit 0) and put it back afterwards.
     glActiveTexture(GL_TEXTURE0);
@@ -291,12 +339,54 @@ bool composeAndRead(int width, int height, int scale, const Rect& top, const Rec
         glBindVertexArray(0);
     }
 
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    // Read back into a pixel buffer object: glReadPixels returns at once and
+    // the copy happens on the GPU, so the emulation thread never stalls on a
+    // synchronous readback (the old path waited for the whole 3D frame).
+    const int slotIndex = gNewest < 0 ? 0 : (gNewest + 1) % kSlotCount;
+    ReadSlot& slot = gSlots[slotIndex];
+    releaseSlot(slot);
+    const GLsizeiptr bytes = static_cast<GLsizeiptr>(width) * height * 4;
+    if (!slot.buffer) glGenBuffers(1, &slot.buffer);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, slot.buffer);
+    if (slot.capacity < bytes) {
+        glBufferData(GL_PIXEL_PACK_BUFFER, bytes, nullptr, GL_STREAM_READ);
+        slot.capacity = bytes;
+    }
     glPixelStorei(GL_PACK_ALIGNMENT, 4);
     glReadBuffer(GL_COLOR_ATTACHMENT0);
-    glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, destination);
+    glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    return glGetError() == GL_NO_ERROR;
+    if (glGetError() != GL_NO_ERROR) return false;
+    slot.fence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+    // Start the GPU now instead of when the context is released.
+    glFlush();
+    slot.width = width;
+    slot.height = height;
+    slot.queued = slot.fence != nullptr;
+    if (slot.queued) gNewest = slotIndex;
+    return slot.queued;
+}
+
+bool readLatest(uint32_t* destination, int width, int height) {
+    if (!gReady || gNewest < 0) return false;
+    // Anything older than the newest frame is stale now.
+    for (int i = 0; i < kSlotCount; ++i) {
+        if (i != gNewest) releaseSlot(gSlots[i]);
+    }
+    return readSlot(gSlots[gNewest], destination, width, height);
+}
+
+bool readPrevious(uint32_t* destination, int width, int height) {
+    if (!gReady || gNewest < 0) return false;
+    const int previous = (gNewest + kSlotCount - 1) % kSlotCount;
+    return readSlot(gSlots[previous], destination, width, height);
+}
+
+void dropQueued() {
+    if (!gReady) return;
+    for (ReadSlot& slot : gSlots) releaseSlot(slot);
+    gNewest = -1;
 }
 
 } // namespace retra_ds_hd

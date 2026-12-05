@@ -3,26 +3,8 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Retra controller glyph set: 24-unit grid, 2.4 stroke, round caps and joins, #F7F9FC. -->
+    <!-- Quick save: floppy disk (material-symbols:save-rounded). Filled glyph from Material Symbols Rounded (Apache-2.0, via Iconify / icones). -->
     <path
-        android:pathData="M6.5,4.5 L15.6,4.5 L19.5,8.4 L19.5,17.5 Q19.5,19.5 17.5,19.5 L6.5,19.5 Q4.5,19.5 4.5,17.5 L4.5,6.5 Q4.5,4.5 6.5,4.5 Z"
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FFF7F9FC"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <path
-        android:pathData="M8.5,4.5 L8.5,8.5 L14.5,8.5 L14.5,4.5"
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FFF7F9FC"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <path
-        android:pathData="M8,19.5 L8,14.5 L16,14.5 L16,19.5"
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FFF7F9FC"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:pathData="M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h11.175q.4 0 .763.15t.637.425l2.85 2.85q.275.275.425.638t.15.762V19q0 .825-.587 1.413T19 21zm9.125-3.875Q15 16.25 15 15t-.875-2.125T12 12t-2.125.875T9 15t.875 2.125T12 18t2.125-.875M7 10h7q.425 0 .713-.288T15 9V7q0-.425-.288-.712T14 6H7q-.425 0-.712.288T6 7v2q0 .425.288.713T7 10"
+        android:fillColor="#FFF7F9FC" />
 </vector>

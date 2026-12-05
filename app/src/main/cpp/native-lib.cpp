@@ -2124,7 +2124,7 @@ Java_com_retra_emulator_MainActivity_runFrameNoVideo(
     if (retra_ds::active()) {
         const uint32_t heldKeys = keyMask.load(std::memory_order_relaxed);
         const uint32_t tappedKeys = keyPressLatch.exchange(0, std::memory_order_relaxed);
-        retra_ds::runFrames(1, heldKeys | tappedKeys);
+        retra_ds::runFrame(heldKeys | tappedKeys, false);
         return JNI_TRUE;
     }
     if (!core) {
@@ -2162,7 +2162,9 @@ Java_com_retra_emulator_MainActivity_runTurboSlice(
         for (int i = 0; i < frames; ++i) {
             const uint32_t heldKeys = keyMask.load(std::memory_order_relaxed);
             const uint32_t tappedKeys = keyPressLatch.exchange(0, std::memory_order_relaxed);
-            retra_ds::runFrames(1, heldKeys | tappedKeys);
+            // Only the slice's last frame builds video: HD composes and reads
+            // back once per displayed frame instead of once per emulated frame.
+            retra_ds::runFrame(heldKeys | tappedKeys, captureVideo == JNI_TRUE && i == frames - 1);
         }
         if (discardAudio == JNI_TRUE) retra_ds::discardAudio();
         if (captureVideo != JNI_TRUE) return JNI_TRUE;
@@ -2262,7 +2264,7 @@ Java_com_retra_emulator_MainActivity_runFrame(
     } else if (retra_ds::active()) {
         const uint32_t heldKeys = keyMask.load(std::memory_order_relaxed);
         const uint32_t tappedKeys = keyPressLatch.exchange(0, std::memory_order_relaxed);
-        retra_ds::runFrames(1, heldKeys | tappedKeys);
+        retra_ds::runFrame(heldKeys | tappedKeys, true);
         const size_t required = static_cast<size_t>(retra_ds::frameWidth()) * retra_ds::frameHeight();
         if (static_cast<size_t>(env->GetArrayLength(outputPixels)) < required) return JNI_FALSE;
         jint* destination = static_cast<jint*>(env->GetPrimitiveArrayCritical(outputPixels, nullptr));
@@ -2478,6 +2480,12 @@ Java_com_retra_emulator_MainActivity_rewindSeconds(
         jobject,
         jint seconds) {
     std::lock_guard<std::mutex> lock(coreMutex);
+    if (retra_ds::active()) {
+        if (!retra_ds::rewindBySeconds(static_cast<int>(seconds))) return JNI_FALSE;
+        keyMask.store(0, std::memory_order_relaxed);
+        keyPressLatch.store(0, std::memory_order_relaxed);
+        return JNI_TRUE;
+    }
     return rewindBySecondsLocked(static_cast<int>(seconds)) ? JNI_TRUE : JNI_FALSE;
 }
 
@@ -2487,6 +2495,7 @@ Java_com_retra_emulator_MainActivity_getRewindAvailableSeconds(
         JNIEnv*,
         jobject) {
     std::lock_guard<std::mutex> lock(coreMutex);
+    if (retra_ds::active()) return static_cast<jint>(retra_ds::rewindAvailableSeconds());
     return static_cast<jint>(rewindAvailableSecondsLocked());
 }
 
@@ -2904,7 +2913,9 @@ Java_com_retra_emulator_DsNative_dsTouch(
         jfloat frameX,
         jfloat frameY,
         jboolean down) {
-    std::lock_guard<std::mutex> lock(coreMutex);
+    // No coreMutex: the emulation thread holds it for a whole frame, and a
+    // touch must never block the UI thread. retra_ds::touch is lock-free and
+    // hands the touch to the next emulated frame.
     return retra_ds::touch(frameX, frameY, down == JNI_TRUE) ? JNI_TRUE : JNI_FALSE;
 }
 

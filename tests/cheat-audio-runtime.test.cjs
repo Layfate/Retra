@@ -9,7 +9,9 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const session = read('app/src/main/java/com/retra/emulator/EmulationSessionManager.kt');
 const audio = read('app/src/main/java/com/retra/emulator/AudioController.kt');
 const settings = read('app/src/main/java/com/retra/emulator/SettingsController.kt');
-const gameplay = read('app/src/main/java/com/retra/emulator/GameplayController.kt');
+// The cheat screens live in CheatController.kt; the rest of the gameplay menu in GameplayController.kt.
+const gameplay = read('app/src/main/java/com/retra/emulator/GameplayController.kt') +
+  read('app/src/main/java/com/retra/emulator/CheatController.kt');
 const native = read('app/src/main/cpp/native-lib.cpp');
 
 test('gameplay actively drains mGBA PCM and speed-syncs it into AudioTrack', () => {
