@@ -2124,6 +2124,7 @@ Java_com_retra_emulator_MainActivity_runFrameNoVideo(
     if (retra_ds::active()) {
         const uint32_t heldKeys = keyMask.load(std::memory_order_relaxed);
         const uint32_t tappedKeys = keyPressLatch.exchange(0, std::memory_order_relaxed);
+        retra_ds::leaveFastForward();
         retra_ds::runFrame(heldKeys | tappedKeys, false);
         return JNI_TRUE;
     }
@@ -2159,6 +2160,7 @@ Java_com_retra_emulator_MainActivity_runTurboSlice(
     }
     if (retra_ds::active()) {
         const int frames = std::max(1, std::min(16, static_cast<int>(frameCount)));
+        retra_ds::beginFastForwardSlice();
         for (int i = 0; i < frames; ++i) {
             const uint32_t heldKeys = keyMask.load(std::memory_order_relaxed);
             const uint32_t tappedKeys = keyPressLatch.exchange(0, std::memory_order_relaxed);
@@ -2166,6 +2168,7 @@ Java_com_retra_emulator_MainActivity_runTurboSlice(
             // back once per displayed frame instead of once per emulated frame.
             retra_ds::runFrame(heldKeys | tappedKeys, captureVideo == JNI_TRUE && i == frames - 1);
         }
+        retra_ds::endFastForwardSlice();
         if (discardAudio == JNI_TRUE) retra_ds::discardAudio();
         if (captureVideo != JNI_TRUE) return JNI_TRUE;
         if (!outputPixels) return JNI_FALSE;
@@ -2264,6 +2267,7 @@ Java_com_retra_emulator_MainActivity_runFrame(
     } else if (retra_ds::active()) {
         const uint32_t heldKeys = keyMask.load(std::memory_order_relaxed);
         const uint32_t tappedKeys = keyPressLatch.exchange(0, std::memory_order_relaxed);
+        retra_ds::leaveFastForward();
         retra_ds::runFrame(heldKeys | tappedKeys, true);
         const size_t required = static_cast<size_t>(retra_ds::frameWidth()) * retra_ds::frameHeight();
         if (static_cast<size_t>(env->GetArrayLength(outputPixels)) < required) return JNI_FALSE;

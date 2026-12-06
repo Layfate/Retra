@@ -68,7 +68,6 @@ class MainActivity : AppCompatActivity() {
         internal const val ROM_PATCHING_PREF = "rom_patching_v1"
         internal const val ENABLE_CHEATS_PREF = "enable_cheats_v1"
         internal const val CONFIRM_CLOSE_RESET_PREF = "confirm_close_reset_v1"
-        internal const val CONTROLLER_SOUND_PREF = "controller_sound_v1"
         internal const val CONTROLLER_HAPTICS_PREF = "controller_haptics_v1"
         internal const val CONTROLLER_HAPTIC_STRENGTH_PREF = "controller_haptic_strength_v1"
         internal const val FULLSCREEN_PREF = "fullscreen_mode_v1"
@@ -225,7 +224,6 @@ class MainActivity : AppCompatActivity() {
     private val controllerFeedbackDelegate = lazy {
         ControllerFeedbackManager(
             context = this,
-            soundEnabled = { prefs.getBoolean(CONTROLLER_SOUND_PREF, true) },
             hapticsEnabled = { prefs.getBoolean(CONTROLLER_HAPTICS_PREF, true) },
             hapticStrength = { prefs.getInt(CONTROLLER_HAPTIC_STRENGTH_PREF, ControllerFeedbackManager.HAPTIC_STRENGTH_DEFAULT) }
         )

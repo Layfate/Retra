@@ -113,6 +113,7 @@ internal fun MainActivity.loadRomFile(file: File, requestedTitle: String, patchF
     currentRomId = resolvedRomId
     currentRomTitle = requestedTitle.ifBlank { file.nameWithoutExtension }
     romLoaded = true
+    audioController.jitterTolerant = isDsRom
     audioController.configure(romLoaded)
     if (prefs.getBoolean(ENABLE_CHEATS_PREF, true)) {
         applyStoredCheatsToCore()
@@ -213,10 +214,19 @@ internal fun MainActivity.startEmulation() {
         val cpuProfile = RetiredSettings.CPU_PROFILE
         val userFrameSkip = RetiredSettings.FRAME_SKIP
         val framePacer = EmulationFramePacer()
+        // DS frames vary a lot in cost; catch up on late frames instead of
+        // dropping that time, so the game keeps pace with the audio clock.
+        if (currentPlatform == PLATFORM_DS) framePacer.catchUpFrames = DS_CATCH_UP_FRAMES
+        var behindSchedule = false
+        var hiddenInARow = 0
         // DS runs at 59.83 Hz, GB/GBA at 59.73 Hz.
         val frameTimeNs = if (currentPlatform == PLATFORM_DS) DS_FRAME_TIME_NS else FRAME_TIME_NS
         val turboGovernor = TurboThroughputGovernor(frameTimeNs)
         val turboSlicePlanner = TurboSlicePlanner()
+        // DS Speed Mode runs at the speed this phone can hold (see DsSpeedController);
+        // GB/GBA always run at the selected multiplier.
+        val dsSpeed = if (currentPlatform == PLATFORM_DS) DsSpeedController(frameTimeNs) else null
+        var pacedSpeed = 1.0
         val performanceHints = EmulationPerformanceHints(this)
         val framePublishResult = GameplayFrameMailbox.PublishResult()
         val normalPrecisionWindow = EmulationFramePacer.precisionWindowForProfile(cpuProfile)
@@ -235,9 +245,11 @@ internal fun MainActivity.startEmulation() {
             val turbo = speed > 1.0
 
             if (kotlin.math.abs(speed - lastSpeed) > 0.0001) {
+                pacedSpeed = if (turbo && dsSpeed != null) dsSpeed.begin(speed) else speed
+                dsState.reachedSpeed = 0.0
                 framePacer.reset()
                 turboGovernor.reset()
-                turboSlicePlanner.reset(speed, frameTimeNs, turboPresentationHz)
+                turboSlicePlanner.reset(pacedSpeed, frameTimeNs, turboPresentationHz)
                 audioController.onSpeedChanged(speed)
                 if (hasGameplayFramePresenter()) {
                     // During Speed Mode, keep one Choreographer callback armed per
@@ -274,10 +286,17 @@ internal fun MainActivity.startEmulation() {
                 1
             }
             val sliceCadenceNs = TurboFramePolicy.sliceCadenceNs(
-                speed = speed,
+                speed = pacedSpeed,
                 frameTimeNs = frameTimeNs,
                 framesPerSlice = framesThisSlice
             )
+
+            // A DS frame that is behind schedule runs without being drawn (no HD
+            // compose/readback, no copy to the screen), at most two in a row so
+            // the picture keeps moving while the game catches up.
+            val hiddenCatchUpFrame = !turbo && behindSchedule && hiddenInARow < DS_MAX_HIDDEN_IN_A_ROW
+            hiddenInARow = if (hiddenCatchUpFrame) hiddenInARow + 1 else 0
+            behindSchedule = false
 
             val workStartedNs = System.nanoTime()
             val successful = if (turbo) {
@@ -289,6 +308,8 @@ internal fun MainActivity.startEmulation() {
                     captureVideo = true,
                     discardAudio = false
                 )
+            } else if (hiddenCatchUpFrame) {
+                runFrameNoVideo()
             } else {
                 runFrame(framePixels)
             }
@@ -297,17 +318,24 @@ internal fun MainActivity.startEmulation() {
             if (successful) {
                 // Producer -> latest-frame mailbox. Stale pending video is recycled;
                 // the renderer never receives a queue of old fast-forward frames.
-                gameplayFrameMailbox.publishLatest(framePixels, framePublishResult)
-                framePixels = framePublishResult.producerBuffer
-                if (hasGameplayFramePresenter()) {
-                    gameplayFramePresenter.requestPresent(framePublishResult.generation)
+                if (!hiddenCatchUpFrame) {
+                    gameplayFrameMailbox.publishLatest(framePixels, framePublishResult)
+                    framePixels = framePublishResult.producerBuffer
+                    if (hasGameplayFramePresenter()) {
+                        gameplayFramePresenter.requestPresent(framePublishResult.generation)
+                    }
                 }
 
                 // Audio is independent from presentation. Turbo time-compression is
                 // performed natively so only playable wall-clock PCM crosses JNI;
                 // AudioTrack writes remain isolated on the dedicated audio thread,
                 // so audio cannot hold a completed video frame on the UI thread.
-                audioController.pump(speed = speed, flushOutput = true)
+                // DS: compress the audio by the speed the game really ran at.
+                audioController.pump(
+                    speed = speed,
+                    flushOutput = true,
+                    turboAudioSpeed = if (turbo) dsSpeed?.audioSpeed else null
+                )
             } else {
                 audioController.flushPendingOutput()
             }
@@ -322,9 +350,19 @@ internal fun MainActivity.startEmulation() {
                 // Exact cumulative wall-clock timing remains separate from rendering.
                 // If a device cannot sustain the selected multiplier, waiting reaches
                 // zero and the core runs flat-out; presentation still stays ordered.
-                turboGovernor.onBatchComplete(speed, framesThisSlice)
+                turboGovernor.onBatchComplete(pacedSpeed, framesThisSlice)
+                val dsSpeedChanged = dsSpeed != null && dsSpeed.onSlice(speed, framesThisSlice, totalWorkNs)
+                if (dsSpeed != null) dsState.reachedSpeed = dsSpeed.reachedSpeed
+                if (dsSpeedChanged && dsSpeed != null) {
+                    // Replan short slices for the new DS speed so each one still
+                    // fits a display refresh and input stays responsive.
+                    pacedSpeed = dsSpeed.effectiveSpeed
+                    turboSlicePlanner.reset(pacedSpeed, frameTimeNs, turboPresentationHz)
+                    turboGovernor.reset()
+                }
             } else {
-                framePacer.waitForNext(
+                if (successful && !hiddenCatchUpFrame) dsSpeed?.onNormalFrame(totalWorkNs)
+                behindSchedule = framePacer.waitForNext(
                     sliceCadenceNs,
                     TurboFramePolicy.precisionWindowNs(speed, normalPrecisionWindow)
                 )

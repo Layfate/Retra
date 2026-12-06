@@ -15,7 +15,7 @@ const gameplay = read('app/src/main/java/com/retra/emulator/GameplayController.k
 const native = read('app/src/main/cpp/native-lib.cpp');
 
 test('gameplay actively drains mGBA PCM and speed-syncs it into AudioTrack', () => {
-  assert.match(session, /audioController\.pump\(speed = speed, flushOutput = true\)/);
+  assert.match(session, /audioController\.pump\(\s*speed = speed,\s*flushOutput = true[,)]/);
   assert.match(audio, /readSamples\(nativeScratch\)/);
   assert.match(audio, /Thread\(::audioWriterLoop, "Retra-Audio"\)/);
   assert.match(audio, /Process\.THREAD_PRIORITY_AUDIO/);
@@ -25,7 +25,7 @@ test('gameplay actively drains mGBA PCM and speed-syncs it into AudioTrack', () 
   assert.match(audio, /appendSpeedAdjusted\(nativeScratch, count\)/);
   assert.match(audio, /appendTurboAveraged/);
   assert.match(audio, /appendSlowInterpolated/);
-  assert.match(audio, /readSamplesAtSpeed\(nativeScratch, normalizedSpeed\)/);
+  assert.match(audio, /readSamplesAtSpeed\(\s*nativeScratch,[^)]*normalizedSpeed/);
 });
 
 test('audio pipeline prevents crackle from dropped partial writes and smooths speed transitions', () => {

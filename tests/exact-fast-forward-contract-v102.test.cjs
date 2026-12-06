@@ -18,7 +18,7 @@ test('presentation cadence cannot change the requested multiplier', () => {
   const governor = read('app/src/main/java/com/retra/emulator/TurboThroughputGovernor.kt');
   assert.match(session, /turboSlicePlanner\.nextFrames\(\)/);
   assert.match(session, /sliceCadenceNs = TurboFramePolicy\.sliceCadenceNs/);
-  assert.match(session, /turboGovernor\.onBatchComplete\(speed, framesThisSlice\)/);
+  assert.match(session, /turboGovernor\.onBatchComplete\(pacedSpeed, framesThisSlice\)/);
   assert.match(governor, /FastForwardSpeedContract\.targetElapsedNs/);
 });
 

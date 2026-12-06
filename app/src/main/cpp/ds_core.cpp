@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <cmath>
 #include <chrono>
 #include <deque>
 #include <cstdio>
@@ -59,6 +60,9 @@ void shutdown() {}
 bool reset() { return false; }
 void runFrame(uint32_t, bool) {}
 void runFrames(int, uint32_t) {}
+void beginFastForwardSlice() {}
+void endFastForwardSlice() {}
+void leaveFastForward() {}
 unsigned frameWidth() { return 256; }
 unsigned frameHeight() { return 384; }
 void copyFrame(int32_t*) {}
@@ -94,6 +98,11 @@ constexpr int SAVE_FLUSH_IDLE_FRAMES = 30;
 // them at most the size of a 4x stacked frame (1024 x 1536).
 constexpr long MAX_HD_FRAME_PIXELS = 1024L * 1536L;
 constexpr int MAX_RENDER_SCALE = 4;
+// HD scale for 3D while fast-forwarding. Every emulated frame draws its 3D
+// (games read it back), so at 3x/4x Speed Mode pays for 9-16x the pixels of a
+// DS frame on each of up to 16 frames per displayed one. 2x keeps it sharp and
+// leaves the GPU and memory bandwidth for speed.
+constexpr int FAST_FORWARD_GL_SCALE = 2;
 
 struct Rect {
     int x = 0, y = 0, w = 0, h = 0;
@@ -126,6 +135,10 @@ struct Session {
     // false the software renderer runs and scale is 1.
     bool gl = false;
     int scale = 1;
+    // Scale melonDS draws 3D at: `scale`, or FAST_FORWARD_GL_SCALE while
+    // fast-forwarding. The composed frame always stays at `scale`.
+    int glScale = 1;
+    bool fastForward = false;
     std::vector<uint32_t> hdFrame;  // last composed HD frame (ARGB)
     bool hdFrameValid = false;
     // HD readback starts direct (the frame shown is the one just emulated).
@@ -145,8 +158,17 @@ struct Session {
     bool lidClosed = false;
     bool stopped = false;
 
-    std::vector<int16_t> audioScratch;
-    double audioPhase = 0.0;
+    // Audio: each frame's SPU output is moved here as soon as the frame ends.
+    // melonDS's own output FIFO holds only ~2048 stereo samples (43 ms at
+    // 48 kHz); a fast-forward slice of 3+ DS frames would overwrite the oldest
+    // audio before Retra reads it, which was the crackle/choppy sound in Speed
+    // Mode. Interleaved stereo; audioRead is the first unread short.
+    std::vector<int16_t> audio;
+    size_t audioRead = 0;
+    // Fast-forward decimator position, in frames from audio[audioRead].
+    double audioPosition = 0.0;
+    // Rate the SPU mixes at; must equal the Android output clock.
+    unsigned outputRate = 0;
 };
 
 std::unique_ptr<Session> gSession;
@@ -391,6 +413,141 @@ void presentHd(Session& s, bool turbo, std::chrono::steady_clock::time_point sta
     s.slowFrames = 0;
 }
 
+// ---- Audio ----
+// At most this much unread audio is kept (when nobody reads, e.g. a paused
+// audio writer); older audio is dropped first.
+constexpr size_t AUDIO_MAX_FRAMES = 48000;
+
+size_t audioFrames(const Session& s) { return (s.audio.size() - s.audioRead) / 2; }
+
+void dropAudioFrames(Session& s, size_t frames) {
+    s.audioRead = std::min(s.audio.size(), s.audioRead + frames * 2);
+    if (s.audioRead == s.audio.size()) {
+        s.audio.clear();
+        s.audioRead = 0;
+    } else if (s.audioRead >= 16384) {
+        s.audio.erase(s.audio.begin(), s.audio.begin() + static_cast<std::ptrdiff_t>(s.audioRead));
+        s.audioRead = 0;
+    }
+}
+
+void clearAudio(Session& s) {
+    s.nds->SPU.DrainOutput();
+    s.audio.clear();
+    s.audioRead = 0;
+    s.audioPosition = 0.0;
+}
+
+// Emulation thread, right after each emulated frame.
+void collectAudio(Session& s) {
+    SPU& spu = s.nds->SPU;
+    const int available = spu.GetOutputSize();
+    if (available <= 0) return;
+    const size_t old = s.audio.size();
+    s.audio.resize(old + static_cast<size_t>(available) * 2);
+    const int got = spu.ReadOutput(s.audio.data() + old, available);
+    s.audio.resize(old + static_cast<size_t>(std::max(0, got)) * 2);
+    const size_t frames = audioFrames(s);
+    if (frames > AUDIO_MAX_FRAMES) {
+        const size_t drop = frames - AUDIO_MAX_FRAMES;
+        dropAudioFrames(s, drop);
+        s.audioPosition = std::max(0.0, s.audioPosition - static_cast<double>(drop));
+    }
+}
+
+// Fast-forward audio: a band-limited (Blackman-windowed sinc) decimator.
+// Fast-forward plays `speed` seconds of game audio per second, so the game's
+// sound has to be compressed `speed` times. The old 1/N box average let the
+// high part of the spectrum fold back as grit, and rounded the group size so
+// non-integer speeds wobbled. This keeps SFX and music clean at any speed:
+// the cutoff sits just under the output Nyquist frequency and the kernel is
+// always 2 x 8 output samples wide, so it filters as well at 16x as at 2x.
+constexpr int DECIMATOR_ZERO_CROSSINGS = 8;
+constexpr int DECIMATOR_PHASES = 256;
+constexpr double DECIMATOR_PI = 3.14159265358979323846;
+
+struct Decimator {
+    double builtFor = 0.0;  // speed the kernel was designed for
+    int half = 0;           // taps on each side of the centre
+    int taps = 0;
+    std::vector<float> kernel;  // DECIMATOR_PHASES x taps, each phase sums to 1
+};
+Decimator gDecimator;
+
+void buildDecimator(double speed) {
+    Decimator& d = gDecimator;
+    d.builtFor = speed;
+    d.half = static_cast<int>(std::ceil(DECIMATOR_ZERO_CROSSINGS * speed));
+    d.taps = d.half * 2;
+    d.kernel.assign(static_cast<size_t>(DECIMATOR_PHASES) * d.taps, 0.0f);
+    const double cutoff = 0.92 / speed;  // of the game audio's Nyquist frequency
+    const double span = static_cast<double>(d.half);
+    for (int phase = 0; phase < DECIMATOR_PHASES; ++phase) {
+        const double fraction = static_cast<double>(phase) / DECIMATOR_PHASES;
+        float* row = &d.kernel[static_cast<size_t>(phase) * d.taps];
+        double sum = 0.0;
+        for (int tap = 0; tap < d.taps; ++tap) {
+            const double x = static_cast<double>(tap - d.half + 1) - fraction;
+            const double t = x / span;  // -1..1 across the window
+            if (t <= -1.0 || t >= 1.0) continue;
+            const double window = 0.42 + 0.5 * std::cos(DECIMATOR_PI * t) + 0.08 * std::cos(2.0 * DECIMATOR_PI * t);
+            const double arg = DECIMATOR_PI * cutoff * x;
+            const double sinc = std::abs(arg) < 1e-12 ? 1.0 : std::sin(arg) / arg;
+            row[tap] = static_cast<float>(sinc * window);
+            sum += row[tap];
+        }
+        if (std::abs(sum) > 1e-12) {
+            for (int tap = 0; tap < d.taps; ++tap) row[tap] = static_cast<float>(row[tap] / sum);
+        }
+    }
+}
+
+int16_t clampPcm(float value) {
+    if (value >= 32767.0f) return 32767;
+    if (value <= -32768.0f) return -32768;
+    return static_cast<int16_t>(std::lrintf(value));
+}
+
+size_t decimateAudio(Session& s, int16_t* output, size_t maxFrames, double speed) {
+    // Redesign only for a real change: the speed Retra measures moves a little
+    // every window, and a kernel a few percent off is inaudible.
+    if (gDecimator.builtFor <= 0.0 || std::abs(speed - gDecimator.builtFor) > gDecimator.builtFor * 0.05) {
+        buildDecimator(speed);
+    }
+    const Decimator& d = gDecimator;
+    const size_t frames = audioFrames(s);
+    const int16_t* in = s.audio.data() + s.audioRead;
+    size_t produced = 0;
+    while (produced < maxFrames) {
+        const double position = s.audioPosition;
+        const long centre = static_cast<long>(position);
+        if (centre + d.half >= static_cast<long>(frames)) break;
+        int phase = static_cast<int>((position - static_cast<double>(centre)) * DECIMATOR_PHASES);
+        phase = std::max(0, std::min(phase, DECIMATOR_PHASES - 1));
+        const float* weights = &d.kernel[static_cast<size_t>(phase) * d.taps];
+        const long first = centre - d.half + 1;
+        float left = 0.0f, right = 0.0f;
+        for (int tap = 0; tap < d.taps; ++tap) {
+            const long index = first + tap;
+            if (index < 0) continue;  // only right after a reset
+            left += weights[tap] * static_cast<float>(in[index * 2]);
+            right += weights[tap] * static_cast<float>(in[index * 2 + 1]);
+        }
+        output[produced * 2] = clampPcm(left);
+        output[produced * 2 + 1] = clampPcm(right);
+        ++produced;
+        s.audioPosition += speed;
+    }
+    // Keep the left half of the kernel as history; drop everything older.
+    const long keepFrom = static_cast<long>(s.audioPosition) - d.half;
+    if (keepFrom > 0) {
+        const size_t drop = std::min(static_cast<size_t>(keepFrom), frames);
+        dropAudioFrames(s, drop);
+        s.audioPosition -= static_cast<double>(drop);
+    }
+    return produced;
+}
+
 bool readFile(const std::string& path, std::vector<uint8_t>& out) {
     out.clear();
     FILE* file = std::fopen(path.c_str(), "rb");
@@ -459,6 +616,8 @@ void selectRenderer(Session& s) {
             if (s.gl) {
                 static_cast<GLRenderer&>(nds.GPU.GetRenderer3D()).SetRenderSettings(false, scale);
                 s.scale = scale;
+                s.glScale = scale;
+                s.fastForward = false;
                 return;
             }
             if (std::unique_ptr<GLRenderer> renderer = GLRenderer::New()) {
@@ -466,6 +625,8 @@ void selectRenderer(Session& s) {
                 nds.GPU.SetRenderer3D(std::move(renderer));
                 s.gl = true;
                 s.scale = scale;
+                s.glScale = scale;
+                s.fastForward = false;
                 __android_log_print(ANDROID_LOG_INFO, "RetraDS", "HD renderer on at %dx", scale);
                 return;
             }
@@ -479,6 +640,8 @@ void selectRenderer(Session& s) {
     }
     s.gl = false;
     s.scale = 1;
+    s.glScale = 1;
+    s.fastForward = false;
     configureRenderer(nds);
 }
 
@@ -574,9 +737,14 @@ bool load(const char* romPath, const char* savePath, unsigned audioRate) {
     } else {
         args.JIT = std::nullopt;
     }
+    // Full 16-bit output. The original DS truncates its mix to 10 bits, which
+    // adds hiss and grit to quiet sounds and fades; the game's mix and
+    // timing are unchanged.
+    args.BitDepth = AudioBitDepth::_16Bit;
     args.Interpolation = static_cast<AudioInterpolation>(std::max(0, std::min(gInterpolation, 4)));
     args.OutputSampleRate = static_cast<double>(audioRate ? audioRate : 48000u);
 
+    session->outputRate = audioRate ? audioRate : 48000u;
     session->nds = std::make_unique<NDS>(std::move(args), session.get());
     NDS& nds = *session->nds;
     nds.Reset();
@@ -632,6 +800,7 @@ bool reset() {
     s.nds->Start();
     s.stopped = false;
     s.touching = false;
+    clearAudio(s);
     s.hdFrameValid = false;
     if (gl.ok()) retra_ds_hd::dropQueued();
     clearRewind();
@@ -650,6 +819,7 @@ void runFrame(uint32_t keys, bool present) {
     nds.SetKeyMask(toMelonKeyMask(keys));
     if (nds.IsLidClosed() != s.lidClosed) nds.SetLidClosed(s.lidClosed);
     nds.RunFrame();
+    collectAudio(s);
     if (s.saveDirty && ++s.framesSinceSaveWrite >= SAVE_FLUSH_IDLE_FRAMES) {
         flushSave(s);
     }
@@ -668,6 +838,40 @@ void runFrame(uint32_t keys, bool present) {
 void runFrames(int frames, uint32_t keys) {
     const int count = std::max(1, std::min(frames, 16));
     for (int i = 0; i < count; ++i) runFrame(keys, i == count - 1);
+}
+
+namespace {
+std::optional<retra_ds_hd::Scope> gSliceGl;
+
+// GL scope held. Only touches the renderer when the 3D scale really changes.
+void applyGlScale(Session& s) {
+    const int target = s.fastForward ? std::min(s.scale, FAST_FORWARD_GL_SCALE) : s.scale;
+    if (target == s.glScale) return;
+    static_cast<GLRenderer&>(s.nds->GPU.GetRenderer3D()).SetRenderSettings(false, target);
+    s.glScale = target;
+}
+} // namespace
+
+void beginFastForwardSlice() {
+    if (!active() || !gSession->gl) return;
+    Session& s = *gSession;
+    gSliceGl.emplace();
+    if (!gSliceGl->ok()) return;
+    s.fastForward = true;
+    applyGlScale(s);
+}
+
+void endFastForwardSlice() {
+    gSliceGl.reset();
+}
+
+void leaveFastForward() {
+    if (!active() || !gSession->gl || !gSession->fastForward) return;
+    Session& s = *gSession;
+    retra_ds_hd::Scope gl;
+    if (!gl.ok()) return;
+    s.fastForward = false;
+    applyGlScale(s);
 }
 
 unsigned frameWidth() { return active() ? gSession->composition.width : composeFor(gLayout, gSwap, gGap).width; }
@@ -723,49 +927,45 @@ void releaseTouch() {
     gTouchDragging.store(false, std::memory_order_relaxed);
 }
 
-size_t readAudio(int16_t* output, size_t maxFrames, double speed, unsigned) {
+size_t readAudio(int16_t* output, size_t maxFrames, double speed, unsigned outputRate) {
     if (!active() || !output || maxFrames == 0) return 0;
     Session& s = *gSession;
-    SPU& spu = s.nds->SPU;
     speed = std::max(1.0, std::min(speed, 16.0));
 
-    if (speed <= 1.0001) {
-        return static_cast<size_t>(spu.ReadOutput(output, static_cast<int>(maxFrames)));
+    // The game is loaded before Android reports its real output clock (often
+    // 48 kHz, while the default is 44.1 kHz). A DS mixing at 44.1 kHz into a
+    // 48 kHz stream runs ~8% short of audio: it drained the buffer every second
+    // or so and playback stopped and restarted (and the pitch was high).
+    // Follow the output clock whenever it differs.
+    if (outputRate >= 8000 && outputRate != s.outputRate) {
+        s.nds->SPU.SetOutputSampleRate(static_cast<double>(outputRate));
+        s.outputRate = outputRate;
+        s.audio.clear();
+        s.audioRead = 0;
+        s.audioPosition = 0.0;
+        __android_log_print(ANDROID_LOG_INFO, "RetraDS", "Audio output rate %u Hz", outputRate);
+        return 0;
     }
 
-    // Fast-forward: average each `speed`-sized group of frames into one, so
-    // the audible stream stays at wall-clock length without aliasing hard.
-    const int available = spu.GetOutputSize();
-    if (available <= 0) return 0;
-    const size_t wanted = std::min(static_cast<size_t>(available),
-                                   static_cast<size_t>(maxFrames * speed + 2));
-    s.audioScratch.resize(wanted * 2);
-    const int got = spu.ReadOutput(s.audioScratch.data(), static_cast<int>(wanted));
-    size_t produced = 0;
-    double position = s.audioPhase;
-    while (produced < maxFrames) {
-        const size_t begin = static_cast<size_t>(position);
-        const size_t end = static_cast<size_t>(position + speed);
-        if (end > static_cast<size_t>(got) || begin >= end) break;
-        int32_t left = 0, right = 0;
-        for (size_t i = begin; i < end; ++i) {
-            left += s.audioScratch[i * 2];
-            right += s.audioScratch[i * 2 + 1];
+    if (speed <= 1.0001) {
+        // 1x: melonDS's band-limited output, untouched (bit-exact). Leaving
+        // fast-forward drops the decimator's history so nothing repeats.
+        if (s.audioPosition > 0.0) {
+            dropAudioFrames(s, static_cast<size_t>(s.audioPosition));
+            s.audioPosition = 0.0;
         }
-        const int32_t n = static_cast<int32_t>(end - begin);
-        output[produced * 2] = static_cast<int16_t>(left / n);
-        output[produced * 2 + 1] = static_cast<int16_t>(right / n);
-        ++produced;
-        position += speed;
+        const size_t frames = std::min(maxFrames, audioFrames(s));
+        if (frames == 0) return 0;
+        std::memcpy(output, s.audio.data() + s.audioRead, frames * 2 * sizeof(int16_t));
+        dropAudioFrames(s, frames);
+        return frames;
     }
-    s.audioPhase = std::max(0.0, position - got);
-    return produced;
+    return decimateAudio(s, output, maxFrames, speed);
 }
 
 void discardAudio() {
     if (!active()) return;
-    gSession->nds->SPU.DrainOutput();
-    gSession->audioPhase = 0.0;
+    clearAudio(*gSession);
 }
 
 bool saveState(const char* path) {
@@ -796,6 +996,7 @@ bool loadState(const char* path) {
     }
     gSession->touching = false;
     nds.ReleaseScreen();
+    clearAudio(*gSession);
     gSession->hdFrameValid = false;
     if (gl.ok()) retra_ds_hd::dropQueued();
     clearRewind();
@@ -829,8 +1030,7 @@ bool rewindBySeconds(int seconds) {
     if (state.Error || !nds.DoSavestate(&state) || state.Error) return false;
     s.touching = false;
     nds.ReleaseScreen();
-    nds.SPU.DrainOutput();
-    s.audioPhase = 0.0;
+    clearAudio(s);
     s.hdFrameValid = false;
     if (gl.ok()) retra_ds_hd::dropQueued();
     // Later snapshots belong to the abandoned timeline.

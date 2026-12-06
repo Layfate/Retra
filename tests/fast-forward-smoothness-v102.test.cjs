@@ -20,7 +20,7 @@ test('turbo uses a cumulative governor so scheduler oversleep does not lower sel
   const session = read('app/src/main/java/com/retra/emulator/EmulationSessionManager.kt');
   assert.match(governor, /completedFrames \+= batchFrames\.toLong\(\)/);
   assert.match(governor, /targetNs = epochNs \+/);
-  assert.match(session, /turboGovernor\.onBatchComplete\(speed, framesThisSlice\)/);
+  assert.match(session, /turboGovernor\.onBatchComplete\(pacedSpeed, framesThisSlice\)/);
 });
 
 test('visible fast-forward frames are latest-only and never queued', () => {

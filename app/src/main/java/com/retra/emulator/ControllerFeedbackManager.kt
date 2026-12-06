@@ -2,7 +2,6 @@ package com.retra.emulator
 
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.SoundPool
 import android.os.Build
 import android.os.SystemClock
 import android.os.VibrationAttributes
@@ -17,14 +16,15 @@ import kotlin.math.roundToInt
  * Owns all on-screen controller feedback.
  *
  * Input controllers report a press and move on immediately; this class applies
- * optional sound + haptics afterward. Keeping feedback outside touch handling
- * prevents audio/haptic policy from leaking into pointer ownership and lets
- * rapid multi-touch be rate-limited consistently in one place.
+ * haptics afterward. Keeping feedback outside touch handling prevents haptic
+ * policy from leaking into pointer ownership and lets rapid multi-touch be
+ * rate-limited consistently in one place.
  *
- * Haptics belong to the D-pad only: a tick when a direction is first pressed
- * and one each time the thumb slides into another direction, so direction
- * changes can be felt without looking. Buttons (A/B, L/R, Start/Select, menu
- * and extra actions) only click.
+ * Feedback belongs to the D-pad only: a vibration tick when a direction is
+ * first pressed and one each time the thumb slides into another direction, so
+ * direction changes can be felt without looking. Buttons (A/B/X/Y, L/R,
+ * Start/Select, menu and extra actions) are silent and do not vibrate, and
+ * nothing plays a click sound, so only the game is heard.
  *
  * Ticks drive the vibrator directly with one short pulse whose strength the
  * player sets. The view haptic constants (CLOCK_TICK / SEGMENT_FREQUENT_TICK)
@@ -32,15 +32,9 @@ import kotlin.math.roundToInt
  * them) play them too weakly to feel or not at all, and they are muted whenever
  * the system "Touch feedback" setting is off. Retra's own Vibration switch
  * decides instead.
- *
- * The click plays from a bundled sample on the game audio stream (media
- * volume). The system key-click it replaces is silent when the phone's
- * "Touch sounds" setting is off (the default on many phones) or the ringer is
- * on silent.
  */
 internal class ControllerFeedbackManager(
     context: Context,
-    private val soundEnabled: () -> Boolean,
     private val hapticsEnabled: () -> Boolean,
     /** Vibration strength, 0..100 (see [HAPTIC_STRENGTH_DEFAULT]). */
     private val hapticStrength: () -> Int
@@ -83,24 +77,8 @@ internal class ControllerFeedbackManager(
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
 
-    private val soundPool: SoundPool = SoundPool.Builder()
-        .setMaxStreams(4)
-        .setAudioAttributes(legacyVibrationAudioAttributes)
-        .build()
-    @Volatile private var clickLoaded = false
-    private val clickSoundId: Int = runCatching {
-        soundPool.setOnLoadCompleteListener { _, _, status -> clickLoaded = status == 0 }
-        soundPool.load(appContext, R.raw.controller_click, 1)
-    }.getOrDefault(0)
-
-    private var lastSoundAtMs = 0L
     private var lastDpadHapticAtMs = 0L
     private var lastPreviewHapticAtMs = 0L
-
-    /** Buttons: the click sound only. Vibration is reserved for the D-pad. */
-    fun perform(@Suppress("UNUSED_PARAMETER") view: View) {
-        click(SystemClock.uptimeMillis())
-    }
 
     /**
      * D-pad feedback: one tick when a direction is first pressed and one per
@@ -112,10 +90,8 @@ internal class ControllerFeedbackManager(
      * reaching here), and [DPAD_HAPTIC_GAP_MS] turns a fast thumb roll through
      * a diagonal into a few crisp ticks instead of a buzz.
      *
-     * Sound and vibration are one event: both pass the same gate, so every
-     * tick you feel is a click you hear and vice versa. The caller reports the
-     * change before it touches the emulator keys, so the tick is not delayed by
-     * input work.
+     * The caller reports the change before it touches the emulator keys, so
+     * the tick is not delayed by input work.
      */
     fun performDpad(view: View, previousMask: Int, nextMask: Int) {
         if (nextMask == 0 || nextMask == previousMask) return
@@ -126,7 +102,6 @@ internal class ControllerFeedbackManager(
         // press. A new tick cancels a still-running one, so a quick direction
         // change is felt at its own moment instead of merging into the last.
         if (hapticsEnabled()) tick(view, hapticStrength())
-        click(now, ignoreGap = true)
     }
 
     /**
@@ -164,19 +139,11 @@ internal class ControllerFeedbackManager(
         runCatching { view.performHapticFeedback(feedback) }
     }
 
-    private fun click(now: Long, ignoreGap: Boolean = false) {
-        if (!soundEnabled() || !clickLoaded) return
-        if (!ignoreGap && now - lastSoundAtMs < SOUND_GAP_MS) return
-        lastSoundAtMs = now
-        runCatching { soundPool.play(clickSoundId, CLICK_VOLUME, CLICK_VOLUME, 1, 0, 1f) }
-    }
-
-    /** Called when controls are bound; construction loads the click sample. */
+    /** Called when controls are bound; construction looks up the vibrator. */
     fun prepare() = Unit
 
     fun release() {
         runCatching { vibrator?.cancel() }
-        runCatching { soundPool.release() }
     }
 
     companion object {
@@ -220,9 +187,5 @@ internal class ControllerFeedbackManager(
          */
         internal fun dpadTickDue(previousMask: Int, nextMask: Int, nowMs: Long, lastTickMs: Long): Boolean =
             nextMask != 0 && nextMask != previousMask && nowMs - lastTickMs >= DPAD_HAPTIC_GAP_MS
-
-        private const val SOUND_GAP_MS = 28L
-        /** Relative to media volume; the sample itself is a soft 18 ms tick. */
-        private const val CLICK_VOLUME = 0.45f
     }
 }

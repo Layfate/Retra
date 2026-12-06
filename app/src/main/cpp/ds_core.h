@@ -48,6 +48,13 @@ bool reset();
 void runFrame(uint32_t keys, bool present);
 // Runs `frames` emulated frames and presents the last one.
 void runFrames(int frames, uint32_t keys);
+// Bracket a fast-forward slice (any number of runFrame calls on this thread).
+// HD 3x/4x draws 3D at 2x while fast-forwarding (the frame keeps its size), and
+// the slice makes the GL context current once instead of once per frame.
+void beginFastForwardSlice();
+void endFastForwardSlice();
+// Before a 1x frame: back to the chosen HD scale after fast-forward.
+void leaveFastForward();
 unsigned frameWidth();
 unsigned frameHeight();
 // Writes the composed frame as Android ARGB_8888.

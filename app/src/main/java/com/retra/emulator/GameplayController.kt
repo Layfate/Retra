@@ -241,7 +241,7 @@ internal fun MainActivity.renderGameplayMainMenu(dialog: Dialog) {
         if (EmulationSpeedPolicy.isNormal(activeEmulationSpeed)) "Speed mode" else "Normal speed",
         if (speedRestrictedByLink) "Disabled while linked"
         else if (EmulationSpeedPolicy.isNormal(activeEmulationSpeed)) "Uses ${EmulationSpeedPolicy.format(preferredEmulationSpeed)} from Settings"
-        else "Currently ${EmulationSpeedPolicy.format(activeEmulationSpeed)}"
+        else speedModeSummary()
     ) {
         toggleFastForward()
         if (!isLocalLinkSpeedRestricted()) dialog.dismiss()

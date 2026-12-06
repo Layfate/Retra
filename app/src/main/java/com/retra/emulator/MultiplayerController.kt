@@ -527,6 +527,7 @@ internal fun MainActivity.establishRemoteLink(
             gameplayModalPauseActive = false
             configureVideoSurfaceFromNative()
             applyGameplayVisualSettings()
+            audioController.jitterTolerant = false // GBA link
             audioController.configure(romLoaded)
             val roleName = if (role == 0) "Host" else "Client"
             val pairLabel = if (sameRom) "same game" else "two-game pair"
@@ -822,6 +823,7 @@ internal fun MainActivity.startLocalSinglePakSession(gbaBiosPath: String) {
     updateFastForwardUi()
     configureVideoSurfaceFromNative()
     applyGameplayVisualSettings()
+    audioController.jitterTolerant = false // GBA link
     audioController.configure(romLoaded)
 
     binding.gameTitle.text = localLinkPlayer1Title
@@ -915,6 +917,7 @@ internal fun MainActivity.startLocalLinkSession(secondRomPath: String, secondTit
     updateFastForwardUi()
     configureVideoSurfaceFromNative()
     applyGameplayVisualSettings()
+    audioController.jitterTolerant = false // GBA link
     audioController.configure(romLoaded)
 
     binding.gameTitle.text = localLinkPlayer1Title
@@ -949,6 +952,7 @@ internal fun MainActivity.switchLocalLinkPlayer() {
     localLinkPlayer = nextPlayer
     configureVideoSurfaceFromNative()
     applyGameplayVisualSettings()
+    audioController.jitterTolerant = false // GBA link
     audioController.configure(romLoaded)
     val title = if (nextPlayer == 0) localLinkPlayer1Title else localLinkPlayer2Title
     binding.gameTitle.text = title

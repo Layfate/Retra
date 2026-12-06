@@ -53,7 +53,7 @@ test('manual artwork remains protected and user controls are exposed', () => {
   assert.match(html, /id="retryArtworkBtn"/);
 });
 
-test('current Retra v1.1.3 release metadata is applied', () => {
-  assert.match(gradle, /versionCode = 460/);
-  assert.match(gradle, /versionName = "1.1.3"/);
+test('current Retra v1.2.0 release metadata is applied', () => {
+  assert.match(gradle, /versionCode = 461/);
+  assert.match(gradle, /versionName = "1.2.0"/);
 });

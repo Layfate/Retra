@@ -8,7 +8,7 @@ const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
 test('16x keeps cumulative timing while re-anchoring only after a substantial hitch', () => {
   const session = read('app/src/main/java/com/retra/emulator/EmulationSessionManager.kt');
   const governor = read('app/src/main/java/com/retra/emulator/TurboThroughputGovernor.kt');
-  assert.match(session, /turboGovernor\.onBatchComplete\(speed, framesThisSlice\)/);
+  assert.match(session, /turboGovernor\.onBatchComplete\(pacedSpeed, framesThisSlice\)/);
   assert.match(governor, /completedFrames \+= batchFrames\.toLong\(\)/);
   assert.match(governor, /targetNs = epochNs \+/);
   assert.match(governor, /lateByNs > recoveryThresholdNs/);

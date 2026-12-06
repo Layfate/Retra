@@ -4,7 +4,7 @@ const session = fs.readFileSync('app/src/main/java/com/retra/emulator/EmulationS
 const governor = fs.readFileSync('app/src/main/java/com/retra/emulator/TurboThroughputGovernor.kt', 'utf8');
 const mailbox = fs.readFileSync('app/src/main/java/com/retra/emulator/GameplayFrameMailbox.kt', 'utf8');
 const planner = fs.readFileSync('app/src/main/java/com/retra/emulator/TurboSlicePlanner.kt', 'utf8');
-assert.match(session, /turboGovernor\.onBatchComplete\(speed, framesThisSlice\)/);
+assert.match(session, /turboGovernor\.onBatchComplete\(pacedSpeed, framesThisSlice\)/);
 assert.match(governor, /targetNs = epochNs \+/);
 assert.match(governor, /lateByNs > recoveryThresholdNs/);
 assert.match(session, /turboPresentationHz/);

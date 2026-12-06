@@ -38,9 +38,16 @@ internal object DsNative {
 internal class DsSessionState {
     var appliedLayoutKey: String? = null // "layout/swap/gap" last sent to native
     var lidClosed = false
+    /** Speed Mode speed the game really reaches on this phone (0 = not measured yet). */
+    @Volatile var reachedSpeed = 0.0
 }
 // Nintendo DS refresh: 33.513982 MHz / (355 dots * 263 lines * 6) = 59.8261 Hz.
 internal const val DS_FRAME_TIME_NS = 16_715_141L
+// At 1x a DS game catches up on up to this many late frames (~100 ms) before
+// the frame clock re-anchors (see EmulationFramePacer.catchUpFrames)...
+internal const val DS_CATCH_UP_FRAMES = 6L
+// ...drawing at least every third frame while it does.
+internal const val DS_MAX_HIDDEN_IN_A_ROW = 2
 // The largest retail DS cartridges are 512 MiB.
 internal const val MAX_DS_ROM_BYTES = 512L * 1024L * 1024L
 
@@ -98,6 +105,17 @@ internal object DsPrefs {
 }
 
 internal fun MainActivity.isDsSession(): Boolean = romLoaded && currentPlatform == PLATFORM_DS
+
+/**
+ * Menu summary for Speed Mode: "Currently 8×", plus the speed a DS game really
+ * reaches when the phone cannot hold the chosen one ("· this phone reaches 3.2×").
+ */
+internal fun MainActivity.speedModeSummary(): String {
+    val chosen = EmulationSpeedPolicy.format(activeEmulationSpeed)
+    val reached = dsState.reachedSpeed
+    if (!isDsSession() || reached <= 0.0 || reached >= activeEmulationSpeed * 0.95) return "Currently $chosen"
+    return "Currently $chosen · this phone reaches ${String.format(java.util.Locale.US, "%.1f", reached)}×"
+}
 
 internal fun MainActivity.dsLayoutFor(portrait: Boolean): Int =
     if (portrait) prefs.getInt(DsPrefs.LAYOUT_PORTRAIT, DsPrefs.DEFAULT_PORTRAIT_LAYOUT).coerceIn(0, 3)

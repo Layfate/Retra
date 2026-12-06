@@ -36,6 +36,11 @@ internal class AudioController(
     @Volatile
     private var fastMuted = false
 
+    // True while fast-forward audio is paced by the game's real speed (DS):
+    // it arrives at 1x wall-clock pace, so it keeps the normal prebuffer.
+    @Volatile
+    private var pacedTurboAudio = false
+
     @Volatile
     private var audioTrack: AudioTrack? = null
 
@@ -59,6 +64,20 @@ internal class AudioController(
     // high-quality 44.1 kHz setting is selected we output at the device-native
     // clock when it is sane, letting mGBA's sinc resampler do the one explicit
     // conversion instead of asking AudioFlinger to resample the stream again.
+    /**
+     * Set for cores whose frame time swings a lot (Nintendo DS) before
+     * [configure]: playback starts and recovers with more audio buffered, so a
+     * slow frame is absorbed instead of heard as a gap. GB/GBA keep the
+     * lower-latency defaults.
+     */
+    @Volatile
+    var jitterTolerant = false
+
+    private fun basePrebufferMs() = if (jitterTolerant) DS_BASE_PREBUFFER_MS else BASE_PREBUFFER_MS
+    private fun maxPrebufferMs() = if (jitterTolerant) DS_MAX_PREBUFFER_MS else MAX_PREBUFFER_MS
+    private fun baseTrackBufferMs() = if (jitterTolerant) DS_BASE_TRACK_BUFFER_MS else BASE_TRACK_BUFFER_MS
+    private fun maxTrackBufferMs() = if (jitterTolerant) DS_MAX_TRACK_BUFFER_MS else MAX_TRACK_BUFFER_MS
+
     @Volatile
     private var adaptivePrebufferMs = BASE_PREBUFFER_MS
 
@@ -145,7 +164,7 @@ internal class AudioController(
         // Allocate enough capacity for adaptive recovery, but keep the active
         // AudioTrack buffer at the normal target until an actual underrun asks
         // for more headroom. Capacity alone does not force extra startup delay.
-        val stableBytes = rate * BYTES_PER_STEREO_FRAME * MAX_TRACK_BUFFER_MS / 1000
+        val stableBytes = rate * BYTES_PER_STEREO_FRAME * maxTrackBufferMs() / 1000
         val bufferBytes = max(minBytes * 2, stableBytes)
 
         return try {
@@ -255,10 +274,16 @@ internal class AudioController(
      * it to the selected game speed. For turbo, several core frames are run per
      * wall-clock frame; callers can defer queueing until the final turbo
      * sub-frame so 8x/16x still produces a sensible writer block size.
+     *
+     * [turboAudioSpeed] overrides the multiplier the native side compresses
+     * fast-forward audio by (DS Speed Mode passes the speed the game really
+     * ran at, which can be below the selected one). The output mode still
+     * follows [speed], so small changes never reset the AudioTrack.
      */
-    fun pump(speed: Double, flushOutput: Boolean = true) {
+    fun pump(speed: Double, flushOutput: Boolean = true, turboAudioSpeed: Double? = null) {
         val normalizedSpeed = normalizeSpeed(speed)
         prepareTransform(normalizedSpeed)
+        pacedTurboAudio = turboAudioSpeed != null
 
         val nativeTurboResampling = normalizedSpeed > 1.0
         var chunks = 0
@@ -269,7 +294,10 @@ internal class AudioController(
             // and averaging it there. 1x/slow-motion keep the established path.
             val shortCount = try {
                 if (nativeTurboResampling) {
-                    readSamplesAtSpeed(nativeScratch, normalizedSpeed)
+                    readSamplesAtSpeed(
+                        nativeScratch,
+                        turboAudioSpeed?.coerceIn(1.0, normalizedSpeed) ?: normalizedSpeed
+                    )
                 } else {
                     readSamples(nativeScratch)
                 }
@@ -751,7 +779,7 @@ internal class AudioController(
         // time scales never overlap. Turbo produces PCM quickly, therefore it can
         // restart with a smaller prebuffer than 1x without becoming fragile. This
         // removes the noticeable silent pause when fast-forward is engaged.
-        val targetMs = if (transformMode == MODE_TURBO) {
+        val targetMs = if (transformMode == MODE_TURBO && !pacedTurboAudio) {
             minOf(adaptivePrebufferMs, TURBO_PREBUFFER_MS)
         } else {
             adaptivePrebufferMs
@@ -781,8 +809,8 @@ internal class AudioController(
     }
 
     private fun resetAdaptiveBuffering() {
-        adaptivePrebufferMs = BASE_PREBUFFER_MS
-        adaptiveTrackBufferMs = BASE_TRACK_BUFFER_MS
+        adaptivePrebufferMs = basePrebufferMs()
+        adaptiveTrackBufferMs = baseTrackBufferMs()
         val now = System.nanoTime()
         lastUnderrunNs = 0L
         lastBufferRelaxNs = now
@@ -805,9 +833,9 @@ internal class AudioController(
         lastUnderrunNs = now
         lastBufferRelaxNs = now
         adaptivePrebufferMs =
-            (adaptivePrebufferMs + PREBUFFER_GROW_STEP_MS).coerceAtMost(MAX_PREBUFFER_MS)
+            (adaptivePrebufferMs + PREBUFFER_GROW_STEP_MS).coerceAtMost(maxPrebufferMs())
         adaptiveTrackBufferMs =
-            (adaptiveTrackBufferMs + TRACK_GROW_STEP_MS).coerceAtMost(MAX_TRACK_BUFFER_MS)
+            (adaptiveTrackBufferMs + TRACK_GROW_STEP_MS).coerceAtMost(maxTrackBufferMs())
         applyAdaptiveTrackBuffer(track)
     }
 
@@ -818,9 +846,9 @@ internal class AudioController(
         if (now - lastBufferRelaxNs < STABLE_RELAX_AFTER_NS) return
 
         val newPrebuffer =
-            (adaptivePrebufferMs - PREBUFFER_RELAX_STEP_MS).coerceAtLeast(BASE_PREBUFFER_MS)
+            (adaptivePrebufferMs - PREBUFFER_RELAX_STEP_MS).coerceAtLeast(basePrebufferMs())
         val newTrackBuffer =
-            (adaptiveTrackBufferMs - TRACK_RELAX_STEP_MS).coerceAtLeast(BASE_TRACK_BUFFER_MS)
+            (adaptiveTrackBufferMs - TRACK_RELAX_STEP_MS).coerceAtLeast(baseTrackBufferMs())
         val changed = newPrebuffer != adaptivePrebufferMs || newTrackBuffer != adaptiveTrackBufferMs
         adaptivePrebufferMs = newPrebuffer
         adaptiveTrackBufferMs = newTrackBuffer
@@ -1066,6 +1094,11 @@ internal class AudioController(
 
         const val BASE_PREBUFFER_MS = PREBUFFER_MS
         const val MAX_PREBUFFER_MS = 64
+        // Nintendo DS (jitterTolerant): about 40 ms more latency, far fewer gaps.
+        const val DS_BASE_PREBUFFER_MS = 64
+        const val DS_MAX_PREBUFFER_MS = 96
+        const val DS_BASE_TRACK_BUFFER_MS = 120
+        const val DS_MAX_TRACK_BUFFER_MS = 160
         const val PREBUFFER_GROW_STEP_MS = 8
         const val PREBUFFER_RELAX_STEP_MS = 4
         const val STABLE_RELAX_AFTER_NS = 30_000_000_000L

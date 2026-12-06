@@ -22,25 +22,26 @@ test('controller haptics are a felt pulse from the vibrator, not a mutable UI ti
   assert.doesNotMatch(feedback, /createWaveform/, 'never a long or repeating vibration');
 });
 
-test('controller click is a bundled sample on the media stream, not the system touch sound', () => {
+test('on-screen controls never play a click sound; only the game is heard', () => {
   const feedback = read('app/src/main/java/com/retra/emulator/ControllerFeedbackManager.kt');
   const activity = read('app/src/main/java/com/retra/emulator/MainActivity.kt');
   const touch = read('app/src/main/java/com/retra/emulator/GameplayTouchController.kt');
-  assert.ok(fs.existsSync(path.join(root, 'app/src/main/res/raw/controller_click.wav')));
-  assert.match(feedback, /SoundPool\.Builder\(\)/);
-  assert.match(feedback, /R\.raw\.controller_click/);
-  assert.doesNotMatch(feedback, /FX_KEY_CLICK|playSoundEffect/);
-  // Loaded when controls are bound, so the very first press is not silent; released with the activity.
+  const layout = read('app/src/main/java/com/retra/emulator/GameplayLayoutController.kt');
+  assert.ok(!fs.existsSync(path.join(root, 'app/src/main/res/raw/controller_click.wav')));
+  assert.doesNotMatch(feedback, /SoundPool|controller_click|FX_KEY_CLICK|playSoundEffect|fun click\(/);
+  // A/B/X/Y, shoulders, menu and extra buttons give no feedback at all.
+  assert.doesNotMatch(touch + layout, /controllerFeedback\.perform\(/);
+  // Created when controls are bound so the first D-pad tick is ready; released with the activity.
   assert.match(touch, /controllerFeedback\.prepare\(\)/);
   assert.match(activity, /if \(controllerFeedbackDelegate\.isInitialized\(\)\) controllerFeedback\.release\(\)/);
 });
 
-test('controller sound and haptics remain independently configurable', () => {
+test('D-pad vibration stays configurable and the button-sound switch is gone', () => {
   const html = read('app/src/main/assets/retra/index.html');
   const settings = read('app/src/main/java/com/retra/emulator/SettingsController.kt');
-  assert.match(html, /id="controllerSoundToggle"/);
+  const js = read('app/src/main/assets/retra/settings-ui.js');
+  assert.doesNotMatch(html + js + settings, /controllerSound/);
   assert.match(html, /id="controllerHapticsToggle"/);
-  assert.match(settings, /controllerSound/);
   assert.match(settings, /controllerHaptics/);
   assert.match(html, /<h2>Sound &amp; haptics<\/h2>/);
 });
@@ -51,10 +52,9 @@ test('only the D-pad vibrates, with an adjustable strength', () => {
   const html = read('app/src/main/assets/retra/index.html');
   const js = read('app/src/main/assets/retra/settings-ui.js');
   const prefs = read('app/src/main/java/com/retra/emulator/RetraPreferences.kt');
-  // Buttons click but never vibrate.
-  const perform = feedback.match(/fun perform\(([\s\S]*?)\n    \}/)[1];
-  assert.doesNotMatch(perform, /tick\(/);
-  assert.match(perform, /click\(/);
+  // Buttons neither click nor vibrate; the D-pad ticks.
+  assert.doesNotMatch(feedback, /fun perform\(/);
+  assert.match(feedback, /fun performDpad\(/);
   // Strength slider: saved, portable, previewed with a sample tick while dragging.
   assert.match(html, /id="controllerHapticStrengthRange"[^>]*max="100" min="10"/);
   assert.match(js, /createNativeRangeDispatcher\('controllerHapticStrength', 48\)/);

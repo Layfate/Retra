@@ -1,3 +1,15 @@
+## Retra v1.2.0 — Clean DS sound, accurate DS Speed Mode, silent buttons
+
+- Nintendo DS sound no longer stops and stutters. The DS sound chip was set up before Android reported its real output clock, so the first DS game after opening Retra mixed at 44.1 kHz into a 48 kHz stream: about 8% of the audio was missing, the buffer ran dry every second or so and playback stopped and restarted (and the pitch was slightly high). The DS now follows the device's output clock.
+- Steadier DS at normal speed: a slow frame (a heavy 3D scene, a JIT compile) is no longer dropped. The game catches up by running the next frames without drawing them (at most two in a row), so it keeps real time and its sound stays continuous. DS games also start with a little more audio buffered (64 ms instead of 32 ms) to absorb uneven frames; GB/GBC/GBA keep the low-latency buffer.
+- DS fast-forward sound: melonDS's own sound buffer holds only ~43 ms, and a fast-forward batch of several DS frames overwrote part of it before Retra read it, which made Speed Mode crackle. Every frame's sound is now collected as soon as it ends. Fast-forwarded sound is compressed with a band-limited filter instead of a plain average, so sound effects and music stay clean at any speed (folded-back noise is about 85 dB lower than before).
+- DS sound is mixed at full 16-bit instead of the original DS's 10-bit truncation, which removes hiss and grit from quiet sounds and fades. The game's mix, pitch and timing are unchanged.
+- Accurate DS Speed Mode: a DS frame costs many times a GBA frame, so most phones cannot run DS games at 8× or 16×. DS Speed Mode now runs at the speed you chose when the phone can hold it, and otherwise at the fastest speed the phone holds steadily (never below 1×), measured as you play. Batches stay short so the picture stays smooth and the controls responsive, and the sound is compressed by the speed the game really runs at, so it no longer breaks up. GB/GBC/GBA Speed Mode is unchanged.
+- The in-game menu shows the speed a DS game really reaches, for example "Currently 8× · this phone reaches 3.2×".
+- Faster DS Speed Mode in HD: with 3× or 4× HD, 3D is drawn at 2× while fast-forwarding and returns to your resolution at normal speed (the picture keeps its size). A fast-forward batch also makes the GPU context current once instead of once per frame.
+- On-screen buttons are silent: A, B, X, Y, L, R, Start, Select and the menu buttons no longer play a click sound, and the "Button sounds" setting is gone. The D-pad keeps its vibration tick (without sound); D-pad vibration and its strength stay in Settings → Sound & haptics.
+- `versionName 1.2.0`, `versionCode 461`.
+
 ## Retra v1.1.3 — Smoother DS, easier resolution, DS rewind and cheat actions
 
 - Smoother Nintendo DS: touching the DS touch screen no longer blocks the interface for up to a frame. Touches are handed to the next emulated frame without waiting on the core, and a tap shorter than one frame still registers.

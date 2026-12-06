@@ -10,7 +10,7 @@ const native = read('app/src/main/cpp/native-lib.cpp');
 
 test('all fast-forward multipliers share one cumulative wall-clock governor', () => {
   assert.match(session, /val turbo = speed > 1\.0/);
-  assert.match(session, /if \(turbo && successful\)[\s\S]*turboGovernor\.onBatchComplete\(speed, framesThisSlice\)/);
+  assert.match(session, /if \(turbo && successful\)[\s\S]*turboGovernor\.onBatchComplete\(pacedSpeed, framesThisSlice\)/);
   assert.match(governor, /completedFrames \+= batchFrames\.toLong\(\)/);
   assert.match(governor, /targetNs = epochNs \+/);
 });
@@ -37,6 +37,6 @@ test('native turbo advances every hidden CPU frame and only copies the final vis
 
 test('turbo audio stays audible at every selected multiplier', () => {
   assert.match(session, /discardAudio = false/);
-  assert.match(session, /audioController\.pump\(speed = speed, flushOutput = true\)/);
+  assert.match(session, /audioController\.pump\(\s*speed = speed,\s*flushOutput = true[,)]/);
   assert.doesNotMatch(session, /setTurboMuted\(true\)|shouldProtectSpeedByMutingAudio/);
 });

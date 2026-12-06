@@ -20,11 +20,10 @@ const models = read('app/src/main/java/com/retra/emulator/RetraModels.kt');
   assert.match(manager, /HapticFeedbackConstants\.CLOCK_TICK/);
   assert.match(manager, /HapticFeedbackConstants\.SEGMENT_FREQUENT_TICK/);
   assert.match(manager, /Build\.VERSION\.SDK_INT >= 34/);
-  assert.match(manager, /R\.raw\.controller_click/);
-  assert.match(manager, /SOUND_GAP_MS = 28L/);
+  assert.doesNotMatch(manager, /SoundPool|controller_click/);
   assert.doesNotMatch(touch, /AudioManager|SoundPool|Vibrator|performHapticFeedback|SystemClock/);
-  assert.match(touch, /controllerFeedback\.perform/);
-  assert.match(layout, /controllerFeedback\.perform/);
+  assert.match(touch, /controllerFeedback\.performDpad/);
+  assert.doesNotMatch(layout, /controllerFeedback\.perform\(/);
 });
 
 test('controller haptics are independently configurable and portable', () => {

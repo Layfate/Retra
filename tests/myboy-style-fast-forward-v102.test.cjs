@@ -19,7 +19,7 @@ test('turbo audio stays active and independent from video presentation', () => {
   const session = read('app/src/main/java/com/retra/emulator/EmulationSessionManager.kt');
   const audio = read('app/src/main/java/com/retra/emulator/AudioController.kt');
   assert.match(session, /discardAudio = false/);
-  assert.match(session, /audioController\.pump\(speed = speed, flushOutput = true\)/);
+  assert.match(session, /audioController\.pump\(\s*speed = speed,\s*flushOutput = true[,)]/);
   assert.match(audio, /Thread\(::audioWriterLoop, "Retra-Audio"\)/);
   assert.doesNotMatch(session, /setTurboMuted\(true\)/);
 });

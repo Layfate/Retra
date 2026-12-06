@@ -10,6 +10,15 @@ import java.util.concurrent.locks.LockSupport
  * wait and, on faster CPU profiles, uses only a very small final spin window.
  * This keeps native-speed emulation stable without turning 120 Hz display
  * presentation into 120 Hz emulation.
+ *
+ * Catch-up mode ([catchUpFrames] > 0, used for Nintendo DS): a DS frame's
+ * cost swings a lot (3D scenes, JIT compiles, HD readbacks), and dropping the
+ * time a slow frame lost made the game fall behind the audio clock, which ran
+ * the audio buffer dry and made the sound stop and stutter. In this mode a late
+ * frame is not forgiven: [waitForNext] returns true and the caller runs the next
+ * frames straight away (without drawing them) until the game is back on time.
+ * Only a gap longer than [catchUpFrames] frames (a pause, the app in the
+ * background) re-anchors the clock.
  */
 internal class EmulationFramePacer(
     private val nanoTime: () -> Long = System::nanoTime
@@ -17,23 +26,39 @@ internal class EmulationFramePacer(
     private var nextDeadlineNanos = 0L
     private var schedulerOversleepEstimateNanos = 0L
 
+    /** 0 = forgive late frames (GB/GBA); N = catch up on up to N frames (DS). */
+    var catchUpFrames = 0L
+
     fun reset() {
         nextDeadlineNanos = nanoTime()
         schedulerOversleepEstimateNanos = 0L
     }
 
-    fun waitForNext(frameDurationNanos: Long, precisionWindowNanos: Long) {
-        if (frameDurationNanos <= 0L) return
+    /**
+     * Waits until the next frame is due. Returns true in catch-up mode when the
+     * game is at least one frame behind: run the next frame now, hidden.
+     */
+    fun waitForNext(frameDurationNanos: Long, precisionWindowNanos: Long): Boolean {
+        if (frameDurationNanos <= 0L) return false
         if (nextDeadlineNanos == 0L) reset()
 
         nextDeadlineNanos += frameDurationNanos
         var remaining = nextDeadlineNanos - nanoTime()
 
+        if (catchUpFrames > 0L) {
+            if (remaining < -(frameDurationNanos * catchUpFrames)) {
+                nextDeadlineNanos = nanoTime()
+                return false
+            }
+            if (remaining <= -frameDurationNanos) return true
+            if (remaining <= 0L) return false
+        }
+
         // If Android paused/descheduled Retra for several frames, do not try to
         // "catch up" in a burst. Re-anchor timing and resume normal cadence.
         if (remaining < -(frameDurationNanos * MAX_LATE_FRAMES)) {
             nextDeadlineNanos = nanoTime()
-            return
+            return false
         }
 
         val requestedPrecisionWindow = precisionWindowNanos.coerceIn(0L, MAX_PRECISION_WINDOW_NS)
@@ -77,10 +102,11 @@ internal class EmulationFramePacer(
         // miss, preserving visual cadence while tiny misses still self-correct.
         val smoothRecoveryThreshold =
             (frameDurationNanos * SMOOTH_RECOVERY_NUMERATOR) / SMOOTH_RECOVERY_DENOMINATOR
-        if (lateness > smoothRecoveryThreshold ||
-            lateness > frameDurationNanos * MAX_LATE_FRAMES) {
+        if (catchUpFrames == 0L && (lateness > smoothRecoveryThreshold ||
+            lateness > frameDurationNanos * MAX_LATE_FRAMES)) {
             nextDeadlineNanos = now
         }
+        return false
     }
 
     companion object {

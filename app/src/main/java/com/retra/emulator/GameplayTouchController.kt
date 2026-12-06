@@ -21,7 +21,7 @@ import com.retra.emulator.MainActivity.Companion.KEY_L
  * hardened independently without growing GameplayLayoutController.
  */
 internal fun MainActivity.bindControls() {
-    // Create feedback now so the click sample is loaded before the first press.
+    // Create feedback now so the vibrator is ready before the first D-pad press.
     controllerFeedback.prepare()
     bindKey(binding.buttonA, KEY_A)
     bindKey(binding.buttonB, KEY_B)
@@ -211,8 +211,7 @@ internal fun MainActivity.bindKey(view: View, key: Int) {
     fun applyPressedState(v: View, nextPressed: Boolean) {
         if (pressed == nextPressed) return
         pressed = nextPressed
-        setGameplayKeyHeld(key, nextPressed) // input first; optional sound/visual feedback second
-        if (nextPressed) controllerFeedback.perform(v)
+        setGameplayKeyHeld(key, nextPressed) // input first; visual feedback second
         v.isPressed = nextPressed
     }
 
