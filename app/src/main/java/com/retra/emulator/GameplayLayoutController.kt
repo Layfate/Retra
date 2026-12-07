@@ -126,6 +126,9 @@ internal fun MainActivity.applyNativeEmulatorLayout() {
     // DS: each orientation has its own screen layout (and thus frame size).
     syncDsLayout(portrait)
     updateDsControlsVisibility()
+    // DS games get the DraStic-style skin and X/Y/A/B diamond; others the Retra controller.
+    applyControllerSkin(isDsSession())
+    applyFaceGroupGeometry(isDsSession())
 
     // Screen Editor-only controls never appear while a game is running.
     binding.emulatorBackButton.visibility = View.GONE
@@ -357,7 +360,9 @@ internal fun MainActivity.applyDefaultControllerLayout(parentWidth: Int, parentH
         view.scaleY = scale
     }
 
-    if (!portrait) {
+    if (isDsSession()) {
+        applyDsDefaultControllerLayout(parentWidth, parentHeight, portrait)
+    } else if (!portrait) {
         // LANDSCAPE DEFAULT
         // Menu is centered tightly against the top edge, L/R stay at the top
         // corners, and the larger 105% D-pad/A-B cluster sits at the lower sides.
@@ -499,7 +504,7 @@ internal fun MainActivity.ensureGroupedAbButtons() {
             binding.abContainer.addView(
                 view,
                 FrameLayout.LayoutParams(dp(54f).roundToInt(), dp(54f).roundToInt()).apply {
-                    gravity = Gravity.CENTER_VERTICAL or if (isA) Gravity.END else Gravity.START
+                    gravity = faceButtonGravity(isA)
                 }
             )
         } else {
@@ -507,7 +512,7 @@ internal fun MainActivity.ensureGroupedAbButtons() {
                 dp(54f).roundToInt(),
                 dp(54f).roundToInt()
             ).apply {
-                gravity = Gravity.CENTER_VERTICAL or if (isA) Gravity.END else Gravity.START
+                gravity = faceButtonGravity(isA)
             }
         }
         view.translationX = 0f
@@ -1103,16 +1108,18 @@ internal fun MainActivity.currentNativePortrait(): Boolean {
     return resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
 }
 
+// A fixed LayoutParams size wins over the measured one: the DS face groups
+// change size between systems and the measured size lags one layout pass.
 internal fun MainActivity.viewUnscaledWidth(view: View): Float {
-    if (view.width > 0) return view.width.toFloat()
     val width = view.layoutParams?.width ?: 0
-    return if (width > 0) width.toFloat() else 1f
+    if (width > 0) return width.toFloat()
+    return if (view.width > 0) view.width.toFloat() else 1f
 }
 
 internal fun MainActivity.viewUnscaledHeight(view: View): Float {
-    if (view.height > 0) return view.height.toFloat()
     val height = view.layoutParams?.height ?: 0
-    return if (height > 0) height.toFloat() else 1f
+    if (height > 0) return height.toFloat()
+    return if (view.height > 0) view.height.toFloat() else 1f
 }
 
 internal fun MainActivity.placeNativeControl(view: View, x: Float, y: Float, scale: Float = 1f) {

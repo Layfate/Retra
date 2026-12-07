@@ -1,0 +1,84 @@
+/* Nintendo DS controller in the Screen Editor — mirrors the native DS skin
+   (DsControllerSkin.kt, bg_ds_* drawables): DraStic-style grey cross D-pad,
+   grey round X/Y/A/B in a diamond, small rectangular Start/Select.
+   Each face group is a 104dp square (54dp button + 50dp diamond step):
+   A / X upper right, B / Y lower left. Loaded after the parity sheet. */
+#screenSizePage #screenPreviewShell[data-system="ds"] {
+  --ds-face: #8e9094;
+  --ds-face-pressed: #6c6e72;
+  --ds-rim: #26282b;
+  --ds-edge: #a9abaf;
+  --ds-glyph: #333538;
+}
+
+/* Face buttons */
+#screenSizePage #screenPreviewShell[data-system="ds"] .preview-ab {
+  width: 104px !important;
+  height: 104px !important;
+}
+#screenSizePage #screenPreviewShell[data-system="ds"] .preview-ab span {
+  width: 54px !important;
+  height: 54px !important;
+  box-sizing: border-box !important;
+  border: 2.5px solid var(--ds-rim) !important;
+  background: var(--ds-face) !important;
+  box-shadow: inset 0 0 0 1px var(--ds-edge) !important;
+  color: var(--ds-glyph) !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.4) !important;
+}
+#screenSizePage #screenPreviewShell[data-system="ds"] .preview-ab span:active {
+  background: var(--ds-face-pressed) !important;
+}
+#screenSizePage #screenPreviewShell[data-system="ds"] .preview-ab .button-a {
+  left: auto !important; right: 0 !important; top: 0 !important; bottom: auto !important;
+}
+#screenSizePage #screenPreviewShell[data-system="ds"] .preview-ab .button-b {
+  left: 0 !important; right: auto !important; top: 50px !important; bottom: auto !important;
+}
+
+/* L / R */
+#screenSizePage #screenPreviewShell[data-system="ds"] .preview-shoulder {
+  box-sizing: border-box !important;
+  border: 2px solid var(--ds-rim) !important;
+  border-radius: 9px !important;
+  background: var(--ds-face) !important;
+  box-shadow: inset 0 0 0 1px var(--ds-edge) !important;
+  color: var(--ds-glyph) !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.4) !important;
+}
+
+/* Start / Select */
+#screenSizePage #screenPreviewShell[data-system="ds"] .preview-start-select span {
+  box-sizing: border-box !important;
+  border: 2px solid var(--ds-rim) !important;
+  border-radius: 5px !important;
+  background: var(--ds-face) !important;
+  box-shadow: inset 0 0 0 1px var(--ds-edge) !important;
+  color: var(--ds-glyph) !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.4) !important;
+}
+
+/* Menu: round, like the DS face buttons */
+#screenSizePage #screenPreviewShell[data-system="ds"] .preview-toolbar.top.landscape-only .toolbar-icon,
+#screenSizePage #screenPreviewShell[data-system="ds"] .preview-toolbar.top.landscape-only .myboy-menu-button {
+  box-sizing: border-box !important;
+  border: 2.5px solid var(--ds-rim) !important;
+  border-radius: 50% !important;
+  background: var(--ds-face) !important;
+  box-shadow: inset 0 0 0 1px var(--ds-edge) !important;
+}
+#screenSizePage #screenPreviewShell[data-system="ds"] .myboy-menu-icon {
+  stroke: var(--ds-glyph) !important;
+}
+
+/* D-pad: one cross (bg_ds_dpad) with engraved grooves (ic_ds_dpad_groove). */
+#screenSizePage #screenPreviewShell[data-system="ds"] .preview-dpad {
+  background: no-repeat center / 150px 150px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 150'%3E%3Cpath fill='%2326282b' d='M49 10Q49 0 59 0L91 0Q101 0 101 10L101 49L140 49Q150 49 150 59L150 91Q150 101 140 101L101 101L101 140Q101 150 91 150L59 150Q49 150 49 140L49 101L10 101Q0 101 0 91L0 59Q0 49 10 49L49 49Z'/%3E%3Cpath fill='%238e9094' d='M51.5 10.5Q51.5 2.5 59.5 2.5L90.5 2.5Q98.5 2.5 98.5 10.5L98.5 51.5L139.5 51.5Q147.5 51.5 147.5 59.5L147.5 90.5Q147.5 98.5 139.5 98.5L98.5 98.5L98.5 139.5Q98.5 147.5 90.5 147.5L59.5 147.5Q51.5 147.5 51.5 139.5L51.5 98.5L10.5 98.5Q2.5 98.5 2.5 90.5L2.5 59.5Q2.5 51.5 10.5 51.5L51.5 51.5Z'/%3E%3Cpath fill='none' stroke='%23a9abaf' stroke-width='1.5' d='M53 53L53 10.5Q53 4 59.5 4L90.5 4M4 90.5L4 59.5Q4 53 10.5 53L53 53'/%3E%3Ccircle cx='75' cy='75' r='13' fill='%23828488' stroke='%236e7074' stroke-width='1.2'/%3E%3C/svg%3E") !important;
+}
+#screenSizePage #screenPreviewShell[data-system="ds"] .preview-dpad .dpad,
+#screenSizePage #screenPreviewShell[data-system="ds"] .preview-dpad .dpad:active {
+  background-image: none !important;
+}
+#screenSizePage #screenPreviewShell[data-system="ds"] .preview-dpad .dpad::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.2 4L13.2 20' stroke='%23b4b6ba' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M12 4L12 20' stroke='%234a4c50' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+}

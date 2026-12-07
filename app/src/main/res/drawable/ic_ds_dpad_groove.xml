@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Engraved groove along a DS D-pad arm: a dark line with a light edge. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FFB4B6BA"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M13.2,4 L13.2,20" />
+    <path
+        android:strokeColor="#FF4A4C50"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M12,4 L12,20" />
+</vector>

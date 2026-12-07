@@ -758,6 +758,7 @@ class MainActivity : AppCompatActivity() {
         )
 
         migrateLandscapeControllerScaleTo100()
+        migrateDsControllerLayoutToDrastic()
 
         // Queue the non-destructive v4.23 -> persistent identity migration before
         // any import or cloud operation. ioExecutor is single-threaded, so later

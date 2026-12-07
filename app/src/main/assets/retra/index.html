@@ -25,6 +25,7 @@
 <link href="style-scroll-performance.css" rel="stylesheet"/>
 <link href="style-gameplay-controller-parity.css" rel="stylesheet"/>
 <link href="style-editor-system.css" rel="stylesheet"/>
+<link href="style-ds-controller.css" rel="stylesheet"/>
 <link href="style-material-shell.css" rel="stylesheet"/>
 <link href="style-modern-surfaces.css" rel="stylesheet"/>
 </head>
@@ -591,7 +592,7 @@
 <svg class="chevron" viewbox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>
 </button>
 </div>
-<div class="version" id="settingsVersionLabel">Retra v1.2.0</div>
+<div class="version" id="settingsVersionLabel">Retra v1.2.5</div>
 </section>
 <!-- APPEARANCE -->
 <section class="page settings-detail-page" id="appearanceSettingsPage">
@@ -862,7 +863,6 @@
 <div class="detail-list settings-card">
 <button class="detail-row tappable" id="glslShaderBtn"><div><strong>Video shader</strong><span id="glslShaderLabel">Off • no extra GPU cost</span></div><svg class="chevron" viewbox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg></button>
 <div class="detail-row"><div><strong>Smooth scaling</strong><span>Soften pixels when the screen is scaled up (off keeps sharp pixels)</span></div><label class="switch"><input id="linearFilteringToggle" type="checkbox"/><span class="slider"></span></label></div>
-<button class="detail-row tappable" data-ds-choice="dsResolution" id="displayDsResolutionBtn"><div><strong>Nintendo DS resolution</strong><span data-ds-label="dsResolution">Auto · 2× HD</span></div><svg class="chevron" viewbox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg></button>
 </div>
 <div class="settings-section-label">On-screen controls</div>
 <div class="detail-list settings-card">
@@ -1183,7 +1183,6 @@
 </div>
 <div class="settings-section-label">Nintendo DS</div>
 <div class="detail-list settings-card" id="dsSettingsCard">
-<button class="detail-row tappable" data-ds-choice="dsResolution"><div><strong>Resolution</strong><span data-ds-label="dsResolution">Auto · 2× HD</span></div><svg class="chevron" viewbox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg></button>
 <button class="detail-row tappable" data-ds-choice="dsLayoutPortrait"><div><strong>Portrait screens</strong><span data-ds-label="dsLayoutPortrait">Stacked</span></div><svg class="chevron" viewbox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg></button>
 <button class="detail-row tappable" data-ds-choice="dsLayoutLandscape"><div><strong>Landscape screens</strong><span data-ds-label="dsLayoutLandscape">Large + small</span></div><svg class="chevron" viewbox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg></button>
 <div class="detail-row"><div><strong>Swap screens</strong><span>Put the touch screen where the top screen goes</span></div><label class="switch"><input id="dsSwapToggle" type="checkbox"/><span class="slider"></span></label></div>
@@ -1259,10 +1258,10 @@
 <div class="about-panel">
 <img alt="Retra logo" class="about-logo" src="assets/branding/retra-logo.png"/>
 <h3>Retra</h3>
-<p class="about-version" data-retra-version-label>Retra v1.2.0</p>
+<p class="about-version" data-retra-version-label>Retra v1.2.5</p>
 <div class="about-update-list">
   <div class="about-update-row about-version-row">
-    <div><strong>Version</strong><span data-retra-version-detail>Stable 1.2.0</span></div>
+    <div><strong>Version</strong><span data-retra-version-detail>Stable 1.2.5</span></div>
   </div>
   <button class="about-update-row about-update-button" data-check-updates type="button">
     <div><strong>Check for updates</strong><span data-update-status>Automatically checked in the background</span></div>
@@ -1429,10 +1428,10 @@
 <div class="about-panel">
 <img alt="Retra logo" class="about-logo" src="assets/branding/retra-logo.png"/>
 <h3>Retra</h3>
-<p class="about-version" data-retra-version-label>Retra v1.2.0</p>
+<p class="about-version" data-retra-version-label>Retra v1.2.5</p>
 <div class="about-update-list">
   <div class="about-update-row about-version-row">
-    <div><strong>Version</strong><span data-retra-version-detail>Stable 1.2.0</span></div>
+    <div><strong>Version</strong><span data-retra-version-detail>Stable 1.2.5</span></div>
   </div>
   <button class="about-update-row about-update-button" data-check-updates type="button">
     <div><strong>Check for updates</strong><span data-update-status>Automatically checked in the background</span></div>

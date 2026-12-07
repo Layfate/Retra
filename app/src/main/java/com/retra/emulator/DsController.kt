@@ -26,10 +26,9 @@ internal object DsNative {
     /** Touch at composed-frame pixel coordinates; true when it hit the touch screen. */
     @JvmStatic external fun dsTouch(frameX: Float, frameY: Float, down: Boolean): Boolean
     /**
-     * Scale the running game renders at: 1 = native (software renderer), 2-4 =
-     * HD on melonDS's OpenGL renderer over OpenGL ES 3. Can be below the chosen
-     * resolution when the device has no usable OpenGL ES 3 or the layout's
-     * frame would be too large to stream (3x/4x in Large + small).
+     * Scale the running game renders at: 2 = HD on melonDS's OpenGL renderer
+     * over OpenGL ES 3, 1 = native (software renderer) when the device has no
+     * usable OpenGL ES 3.
      */
     @JvmStatic external fun dsRenderScale(): Int
 }
@@ -52,7 +51,6 @@ internal const val DS_MAX_HIDDEN_IN_A_ROW = 2
 internal const val MAX_DS_ROM_BYTES = 512L * 1024L * 1024L
 
 internal object DsPrefs {
-    const val RESOLUTION = "ds_resolution_v1"
     const val LAYOUT_PORTRAIT = "ds_layout_portrait_v1"
     const val LAYOUT_LANDSCAPE = "ds_layout_landscape_v1"
     const val SWAP_SCREENS = "ds_swap_screens_v1"
@@ -63,14 +61,12 @@ internal object DsPrefs {
     const val AUDIO_INTERPOLATION = "ds_audio_interpolation_v1"
 
     /**
-     * 0 = Auto (Retra picks the scale for this phone, see autoDsScale), 1 =
-     * native 256x192 (software 3D), 2-4 = HD 3D at that multiple.
+     * DS games always render in HD: 3D at 2x (512x384 per screen) on the GPU.
+     * It is sharp on every phone screen and leaves the CPU and GPU headroom
+     * for a steady 60 fps and clean audio; 3x/4x cost far more for little
+     * visible gain on a phone, so there is no resolution setting.
      */
-    const val RESOLUTION_AUTO = 0
-    const val DEFAULT_RESOLUTION = RESOLUTION_AUTO
-    val RESOLUTION_NAMES = listOf("Native", "2× HD", "3× HD", "4× HD")
-    fun resolutionName(scale: Int): String =
-        if (scale == RESOLUTION_AUTO) "Auto" else RESOLUTION_NAMES.getOrElse(scale - 1) { "Native" }
+    const val HD_SCALE = 2
 
     const val LAYOUT_STACKED = 0
     const val LAYOUT_SIDE_BY_SIDE = 1
@@ -88,7 +84,6 @@ internal object DsPrefs {
     fun store(prefs: RetraPreferences, key: String, value: String): Boolean {
         val editor = prefs.edit()
         when (key) {
-            "dsResolution" -> editor.putInt(RESOLUTION, value.toIntOrNull()?.coerceIn(0, 4) ?: DEFAULT_RESOLUTION)
             "dsLayoutPortrait" -> editor.putInt(LAYOUT_PORTRAIT, value.toIntOrNull()?.coerceIn(0, 3) ?: DEFAULT_PORTRAIT_LAYOUT)
             "dsLayoutLandscape" -> editor.putInt(LAYOUT_LANDSCAPE, value.toIntOrNull()?.coerceIn(0, 3) ?: DEFAULT_LANDSCAPE_LAYOUT)
             "dsSwapScreens" -> editor.putBoolean(SWAP_SCREENS, value.toBoolean())
@@ -121,30 +116,14 @@ internal fun MainActivity.dsLayoutFor(portrait: Boolean): Int =
     if (portrait) prefs.getInt(DsPrefs.LAYOUT_PORTRAIT, DsPrefs.DEFAULT_PORTRAIT_LAYOUT).coerceIn(0, 3)
     else prefs.getInt(DsPrefs.LAYOUT_LANDSCAPE, DsPrefs.DEFAULT_LANDSCAPE_LAYOUT).coerceIn(0, 3)
 
-/** The chosen resolution: 0 = Auto, 1-4 = a fixed scale. */
-internal fun MainActivity.dsResolution(): Int =
-    prefs.getInt(DsPrefs.RESOLUTION, DsPrefs.DEFAULT_RESOLUTION).coerceIn(0, 4)
-
-/** The scale sent to the core: Auto resolved for this phone. */
-internal fun MainActivity.dsRequestedScale(): Int =
-    dsResolution().let { if (it == DsPrefs.RESOLUTION_AUTO) autoDsScale() else it }
-
 /**
- * Auto resolution: 2x HD on most phones, 3x on recent flagships (Android media
- * performance class 13+ and 8 GB of RAM), native on low-RAM devices. A phone
- * without OpenGL ES 3.2 still falls back to native in the core.
+ * The scale sent to the core: always [DsPrefs.HD_SCALE]. Only Android Go
+ * (low-RAM) phones render native, where HD would cost smoothness. A phone
+ * without OpenGL ES 3 also falls back to native in the core.
  */
-internal fun MainActivity.autoDsScale(): Int {
+internal fun MainActivity.dsRequestedScale(): Int {
     val activityManager = getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
-        ?: return 2
-    if (activityManager.isLowRamDevice) return 1
-    val memory = android.app.ActivityManager.MemoryInfo().also { activityManager.getMemoryInfo(it) }
-    val totalGiB = memory.totalMem / (1024.0 * 1024.0 * 1024.0)
-    val performanceClass = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-        android.os.Build.VERSION.MEDIA_PERFORMANCE_CLASS
-    } else 0
-    // A "8 GB" phone reports about 7.3-7.6 GiB.
-    return if (performanceClass >= android.os.Build.VERSION_CODES.TIRAMISU && totalGiB >= 7.0) 3 else 2
+    return if (activityManager?.isLowRamDevice == true) 1 else DsPrefs.HD_SCALE
 }
 
 /** Scale the running DS game renders at, or 0 when no DS game runs. */
@@ -153,8 +132,6 @@ internal fun MainActivity.dsRunningScale(): Int =
 
 internal fun MainActivity.putDsSettingsState(state: org.json.JSONObject) {
     state.put("dsAvailable", runCatching { DsNative.isDsCoreAvailable() }.getOrDefault(false))
-    state.put("dsResolution", dsResolution().toString())
-    state.put("dsAutoScale", autoDsScale())
     state.put("dsRenderScale", dsRunningScale())
     state.put("dsLayoutPortrait", dsLayoutFor(true).toString())
     state.put("dsLayoutLandscape", dsLayoutFor(false).toString())
@@ -244,7 +221,7 @@ internal fun MainActivity.ensureGroupedXyButtons() {
     fun moveIntoGroup(view: View, isX: Boolean) {
         (view.parent as? android.view.ViewGroup)?.takeIf { it !== binding.xyContainer }?.removeView(view)
         val lp = android.widget.FrameLayout.LayoutParams(dp(54f).roundToInt(), dp(54f).roundToInt()).apply {
-            gravity = android.view.Gravity.CENTER_VERTICAL or if (isX) android.view.Gravity.END else android.view.Gravity.START
+            gravity = faceButtonGravity(isX)
         }
         if (view.parent !== binding.xyContainer) binding.xyContainer.addView(view, lp) else view.layoutParams = lp
         view.translationX = 0f
@@ -317,7 +294,11 @@ internal fun MainActivity.applySavedXyControls(portrait: Boolean) {
     applySavedIndependentAbButton(binding.buttonY, yState)
 }
 
-/** Default X/Y spot: directly above wherever the A/B group ended up. */
+/**
+ * Default X/Y spot: one diamond step up and to the left of wherever the A/B
+ * group ended up, so X/Y/A/B form the DraStic diamond (X top, Y left, A right,
+ * B bottom).
+ */
 internal fun MainActivity.placeDsFaceButtons() {
     if (!hasBinding() || !isDsSession()) return
     val xy = binding.xyContainer
@@ -327,11 +308,18 @@ internal fun MainActivity.placeDsFaceButtons() {
     val anchor: View = if (grouped) binding.abContainer else binding.buttonA
     val lp = anchor.layoutParams as? android.widget.FrameLayout.LayoutParams ?: return
     val scale = anchor.scaleX
-    val xyWidth = viewUnscaledWidth(xy) * scale
-    val xyHeight = viewUnscaledHeight(xy) * scale
-    val anchorRight = lp.leftMargin + viewUnscaledWidth(anchor) * scale
-    val x = if (grouped) lp.leftMargin.toFloat() else anchorRight - xyWidth
-    val y = lp.topMargin - xyHeight * 0.92f
+    val step = dp(DS_DIAMOND_STEP_DP) * scale
+    val x: Float
+    val y: Float
+    if (grouped) {
+        x = lp.leftMargin - step
+        y = lp.topMargin - step
+    } else {
+        // A on its own: put X (the group's upper right button) above-left of it.
+        val xyWidth = viewUnscaledWidth(xy) * scale
+        x = lp.leftMargin + viewUnscaledWidth(anchor) * scale / 2f - xyWidth + step * 0.5f
+        y = lp.topMargin - step * 1.5f
+    }
     placeNativeControl(xy, x.coerceAtLeast(0f), y.coerceAtLeast(0f), scale)
 }
 
@@ -393,9 +381,6 @@ internal fun MainActivity.addDsGameplayActions(parent: LinearLayout, dialog: Dia
     if (!isDsSession()) return
     val portrait = dsOrientationPortrait()
     val orientationName = if (portrait) "Portrait" else "Landscape"
-    addMenuAction(parent, "Resolution", dsResolutionSummary()) {
-        renderDsResolutionScreen(dialog)
-    }
     addMenuAction(parent, "Screen layout", "$orientationName: ${DsPrefs.LAYOUT_NAMES[dsLayoutFor(portrait)]}") {
         renderDsLayoutScreen(dialog)
     }
@@ -438,54 +423,6 @@ internal fun MainActivity.renderDsLayoutScreen(dialog: Dialog) {
             syncDsLayout(portrait)
             scheduleNativeEmulatorLayout(0L)
             dialog.dismiss()
-        }
-    }
-    dialog.setContentView(panel)
-    sizeGameplayDialog(dialog)
-}
-
-/** "2× HD", "Auto · 2× HD", or "4× HD (running at 2×)" when the game renders below the choice. */
-private fun MainActivity.dsResolutionSummary(): String {
-    val chosen = dsResolution()
-    val requested = dsRequestedScale()
-    val running = dsRunningScale()
-    val name = if (chosen == DsPrefs.RESOLUTION_AUTO) "Auto · ${DsPrefs.resolutionName(requested)}" else DsPrefs.resolutionName(chosen)
-    return when {
-        running <= 0 || running == requested -> name
-        running == 1 -> "$name (not supported on this phone, running native)"
-        else -> "$name (running at $running× for this layout)"
-    }
-}
-
-internal fun MainActivity.renderDsResolutionScreen(dialog: Dialog) {
-    gameplayMenuSubscreen = true
-    gameplayMenuBackHandler = { renderGameplayMainMenu(dialog) }
-    val (panel, content) = buildMenuShell("Resolution", showBack = true)
-    val current = dsResolution()
-    val auto = autoDsScale()
-    (0..4).forEach { scale ->
-        val name = if (scale == DsPrefs.RESOLUTION_AUTO) "Auto (recommended)" else DsPrefs.resolutionName(scale)
-        val hint = when (scale) {
-            DsPrefs.RESOLUTION_AUTO -> "Picks the best for this phone: ${DsPrefs.resolutionName(auto)} right now"
-            1 -> "Original 256×192 3D. Most accurate, lightest on the phone"
-            2 -> "3D drawn at 512×384 on the GPU. Sharp and smooth on most phones"
-            3 -> "3D drawn at 768×576 on the GPU. Needs a fast phone"
-            else -> "3D drawn at 1024×768 on the GPU. Needs a flagship phone"
-        }
-        addMenuAction(content, if (scale == current) "✓  $name" else name, hint) {
-            prefs.edit().putInt(DsPrefs.RESOLUTION, scale).apply()
-            syncDsLayout()
-            scheduleNativeEmulatorLayout(0L)
-            dialog.dismiss()
-            val running = dsRunningScale()
-            if (dsRequestedScale() > 1 && running == 1) {
-                RetraNotice.show(
-                    this,
-                    "HD needs OpenGL ES 3 support this phone doesn't have; playing at native resolution.",
-                    RetraNotice.Kind.WARNING,
-                    RetraNotice.LENGTH_LONG
-                )
-            }
         }
     }
     dialog.setContentView(panel)

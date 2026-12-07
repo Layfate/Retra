@@ -1,3 +1,13 @@
+## Retra v1.2.5 — DraStic-style DS controller, HD by default
+
+- New Nintendo DS controller in the style of DraStic: a grey cross D-pad, grey round X, Y, A and B in a diamond (X top, Y left, A right, B bottom), small rectangular Start and Select, and a round menu button. GB, GBC and GBA games keep the Retra controller.
+- Portrait DS: the two screens stay at the top, L, Select, Start and R sit in a row right under them, the D-pad and the face buttons below, and the menu button at the bottom centre.
+- Landscape DS: L and R in the top corners, the D-pad and the face buttons centred in the side zones. With Large + small, Start/Select and the menu use the empty corners beside the small screen.
+- The Screen Editor shows the same DS controller and default positions, and its layout styles keep X/Y/A/B in the diamond. The shared DS controller layout is reset once so the new default appears; DS screen size and per-game layouts are kept.
+- DS games always render in HD: 3D at 2× (512×384 per screen) on the GPU. The Native / 2× / 3× / 4× resolution choice is gone from Settings, the Display page and the in-game menu. 2× is sharp on phone screens and leaves headroom for a steady frame rate and clean sound (Auto used to pick 3× on flagships, more than twice the work per frame). Phones without OpenGL ES 3 and low-RAM (Android Go) phones still play at native resolution.
+- Steadier DS at normal speed: the DS emulation thread runs at display priority, so a busy phone delays DS frames (and their sound) less often.
+- `versionName 1.2.5`, `versionCode 462`.
+
 ## Retra v1.2.0 — Clean DS sound, accurate DS Speed Mode, silent buttons
 
 - Nintendo DS sound no longer stops and stutters. The DS sound chip was set up before Android reported its real output clock, so the first DS game after opening Retra mixed at 44.1 kHz into a 48 kHz stream: about 8% of the audio was missing, the buffer ran dry every second or so and playback stopped and restarted (and the pitch was slightly high). The DS now follows the device's output clock.

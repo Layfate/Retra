@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nintendo DS (DraStic-style) round button: grey face, dark rim, light
+     inner edge. Pressed darkens the face. Opacity comes from the Buttons
+     opacity setting (view alpha). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:exitFadeDuration="70">
+    <item android:state_pressed="true">
+        <layer-list>
+            <item>
+                <shape android:shape="oval">
+                    <solid android:color="#FF26282B" />
+                </shape>
+            </item>
+            <item android:left="2.5dp" android:top="2.5dp" android:right="2.5dp" android:bottom="2.5dp">
+                <shape android:shape="oval">
+                    <solid android:color="#FF6C6E72" />
+                    <stroke android:width="1dp" android:color="#FF808286" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item>
+                <shape android:shape="oval">
+                    <solid android:color="#FF26282B" />
+                </shape>
+            </item>
+            <item android:left="2.5dp" android:top="2.5dp" android:right="2.5dp" android:bottom="2.5dp">
+                <shape android:shape="oval">
+                    <solid android:color="#FF8E9094" />
+                    <stroke android:width="1dp" android:color="#FFA9ABAF" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>

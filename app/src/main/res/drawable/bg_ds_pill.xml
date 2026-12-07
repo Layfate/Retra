@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nintendo DS (DraStic-style) Start / Select button: same grey face and dark
+     rim as bg_ds_button_circle, as a rounded rectangle. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:exitFadeDuration="70">
+    <item android:state_pressed="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="#FF26282B" />
+                    <corners android:radius="5dp" />
+                </shape>
+            </item>
+            <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="#FF6C6E72" />
+                    <stroke android:width="1dp" android:color="#FF808286" />
+                    <corners android:radius="3.5dp" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="#FF26282B" />
+                    <corners android:radius="5dp" />
+                </shape>
+            </item>
+            <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="#FF8E9094" />
+                    <stroke android:width="1dp" android:color="#FFA9ABAF" />
+                    <corners android:radius="3.5dp" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>

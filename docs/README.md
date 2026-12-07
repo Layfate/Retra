@@ -97,6 +97,7 @@ CI (`.github/workflows/regression.yml`) runs the tests, Kotlin compile and lint 
 
 | Version | Highlights |
 |---|---|
+| v1.2.5 | DraStic-style DS controller (cross D-pad, X/Y/A/B diamond) in portrait and landscape, DS always in 2× HD (no resolution setting), steadier DS frame timing |
 | v1.2.0 | Clean DS sound (output-clock fix, catch-up pacing, 16-bit, band-limited fast-forward audio), DS Speed Mode at the speed the phone holds, silent buttons |
 | v1.1.3 | Smoother DS (lock-free touch, PBO readback), Auto resolution, DS rewind, cheat rename/delete, new controller icons |
 | v1.1.2 | HD Nintendo DS: GPU 3D at 2×/3×/4× (default 2×) with a Resolution setting and in-game switch |

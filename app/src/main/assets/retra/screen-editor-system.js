@@ -263,6 +263,18 @@
       const scale = (place.s || 1) * defaultBaseControllerScale(controlId, orientation);
       placeByCenter(state, previewControlElements.get(controlId), place.x, cy, scale);
     });
+    // DS: X/Y sit one diamond step up-left of A/B (X top, Y left, A right, B bottom).
+    const ab = previewLayoutState.controls.ab;
+    const xy = previewLayoutState.controls.xy;
+    if (screenEditorIsDs() && ab && xy && !ab.hidden) {
+      const { width, height } = previewSize();
+      const step = (typeof DS_DIAMOND_STEP === 'number' ? DS_DIAMOND_STEP : 50) * ab.scale;
+      xy.scale = ab.scale;
+      xy.x = clamp(ab.x - step / width, 0, 1);
+      xy.y = clamp(ab.y - step / height, 0, 1);
+      xy.hidden = false;
+      previewControlElements.get('xy')?.classList.remove('is-hidden');
+    }
     finishLayoutChange(`${PRESET_NAMES[name]} layout applied`);
   }
 

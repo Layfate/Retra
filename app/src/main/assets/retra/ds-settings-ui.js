@@ -1,20 +1,10 @@
 // Nintendo DS settings (Settings > Advanced > Nintendo DS). Values live in
 // Android preferences; this page reads them from getSettingsState() and writes
 // them back with AndroidBridge.setSetting, like the rest of Settings.
+// DS games always render in 2x HD (DsPrefs.HD_SCALE), so there is no
+// resolution choice here.
 (function () {
   const choices = {
-    dsResolution: {
-      title: 'Nintendo DS resolution',
-      // [value, label, hint]. Auto picks the scale for this phone (DsController.autoDsScale).
-      options: [
-        ['0', 'Auto (recommended)', 'Picks the best for this phone'],
-        ['1', 'Native', 'Original 256×192 3D. Lightest on the phone'],
-        ['2', '2× HD', '512×384 3D. Sharp and smooth on most phones'],
-        ['3', '3× HD', '768×576 3D. Needs a fast phone'],
-        ['4', '4× HD', '1024×768 3D. Needs a flagship phone']
-      ],
-      fallback: '0'
-    },
     dsLayoutPortrait: {
       title: 'Portrait screens',
       options: [['0', 'Stacked'], ['1', 'Side by side'], ['2', 'One screen'], ['3', 'Large + small']],
@@ -47,16 +37,7 @@
   const modalTitle = document.getElementById('dsChoiceTitle');
   const modalOptions = document.getElementById('dsChoiceOptions');
 
-  const scaleName = scale => (Number(scale) > 1 ? `${Number(scale)}× HD` : 'Native');
-
-  // The scale Auto resolves to on this phone.
-  function autoScale() {
-    const auto = Number(values.dsAutoScale);
-    return auto >= 1 && auto <= 4 ? auto : 2;
-  }
-
   function hintFor(key, value, hint) {
-    if (key === 'dsResolution' && value === '0') return `${hint}: ${scaleName(autoScale())} on this phone`;
     return hint || '';
   }
 
@@ -64,23 +45,10 @@
     const choice = choices[key];
     const value = values[key] ?? choice.fallback;
     const match = choice.options.find(([v]) => v === String(value));
-    let label = match ? match[1] : choice.options[0][1];
-    if (key !== 'dsResolution') return label;
-    const requested = String(value) === '0' ? autoScale() : Number(value);
-    if (String(value) === '0') label = `Auto · ${scaleName(requested)}`;
-    // The running game may render below the chosen HD scale (no OpenGL ES 3,
-    // or a layout too large to stream at 3x/4x): say so.
-    const running = Number(values.dsRenderScale);
-    if (running > 0 && requested > 1 && running !== requested) {
-      return `${label} · running at ${running > 1 ? running + '×' : 'native'}`;
-    }
-    return label;
+    return match ? match[1] : choice.options[0][1];
   }
 
   function render() {
-    // 32-bit builds have no DS core: keep the Display page free of a DS row.
-    const displayRow = document.getElementById('displayDsResolutionBtn');
-    if (displayRow) displayRow.hidden = values.dsAvailable === false;
     Object.keys(choices).forEach(key => {
       document.querySelectorAll(`[data-ds-label="${key}"]`).forEach(el => { el.textContent = labelFor(key); });
     });
@@ -139,7 +107,7 @@
 
   function apply(state) {
     if (!state || typeof state !== 'object') return;
-    [...Object.keys(choices), ...Object.keys(toggles), 'dsAvailable', 'dsRenderScale', 'dsAutoScale'].forEach(key => {
+    [...Object.keys(choices), ...Object.keys(toggles), 'dsAvailable'].forEach(key => {
       if (key in state) values[key] = state[key];
     });
     render();

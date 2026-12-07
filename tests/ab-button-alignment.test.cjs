@@ -11,7 +11,10 @@ const features = fs.readFileSync(path.join(root, 'app/src/main/assets/retra/styl
 test('native grouped A/B buttons use the same vertical centerline', () => {
   assert.match(xml, /@\+id\/buttonB[\s\S]*?layout_gravity="center_vertical\|start"/);
   assert.match(xml, /@\+id\/buttonA[\s\S]*?layout_gravity="center_vertical\|end"/);
-  assert.match(kotlin, /gravity = Gravity\.CENTER_VERTICAL or if \(isA\) Gravity\.END else Gravity\.START/);
+  // GB/GBC/GBA keep A and B on one centre line; DS games use the diamond.
+  assert.match(kotlin, /gravity = faceButtonGravity\(isA\)/);
+  const skin = fs.readFileSync(path.join(root, 'app/src/main/java/com/retra/emulator/DsControllerSkin.kt'), 'utf8');
+  assert.match(skin, /\} else \{\s*Gravity\.CENTER_VERTICAL or if \(upperRight\) Gravity\.END else Gravity\.START/);
 });
 
 test('screen editor preview keeps A and B on the same row', () => {

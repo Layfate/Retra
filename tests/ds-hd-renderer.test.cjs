@@ -125,56 +125,20 @@ test('DS touch never takes the core lock; rewind and cheats work on DS', () => {
   assert.match(cheats, /listOf\("Rename", "Edit code", "Delete"\)/);
 });
 
-test('Resolution setting: default Auto, settings pages and in-game menu', () => {
+test('DS always renders in 2x HD: no resolution setting anywhere', () => {
   const ds = read('app/src/main/java/com/retra/emulator/DsController.kt');
-  assert.match(ds, /const val RESOLUTION = "ds_resolution_v1"/);
-  assert.match(ds, /const val DEFAULT_RESOLUTION = RESOLUTION_AUTO/);
-  assert.match(ds, /"dsResolution" -> editor\.putInt\(RESOLUTION, value\.toIntOrNull\(\)\?\.coerceIn\(0, 4\)/);
+  assert.match(ds, /const val HD_SCALE = 2/);
+  assert.match(ds, /internal fun MainActivity\.dsRequestedScale\(\): Int \{[\s\S]*?isLowRamDevice == true\) 1 else DsPrefs\.HD_SCALE/);
   assert.match(ds, /setCoreConfigOption\("retra\.ds\.resolution", dsRequestedScale\(\)\.toString\(\)\)/);
-  assert.match(ds, /internal fun MainActivity\.autoDsScale\(\): Int/);
-  // A resolution change goes through syncDsLayout, which pauses emulation while the frame size changes.
+  // The scale is part of the layout key, so syncDsLayout re-lays the frame out at it.
   assert.match(ds, /\$\{prefs\.getInt\(DsPrefs\.SCREEN_GAP, 0\)\}\/\$\{dsRequestedScale\(\)\}"/);
-  assert.match(ds, /addMenuAction\(parent, "Resolution", dsResolutionSummary\(\)\)/);
   assert.match(ds, /@JvmStatic external fun dsRenderScale\(\): Int/);
   assert.match(read('app/src/main/cpp/native-lib.cpp'), /Java_com_retra_emulator_DsNative_dsRenderScale/);
-
+  // No picker: not in the in-game menu, Settings or the Display page.
+  assert.doesNotMatch(ds, /"Resolution"|autoDsScale|RESOLUTION_AUTO|"dsResolution"/);
   const html = read('app/src/main/assets/retra/index.html');
-  assert.match(html, /data-ds-choice="dsResolution"[\s\S]*?<strong>Resolution<\/strong>/);
-
-  // The settings page shows when the running game renders below the chosen scale.
-  const elements = {};
-  const document = {
-    getElementById: id => elements[id] || null,
-    querySelectorAll: selector => {
-      const key = /data-ds-label="(\w+)"/.exec(selector)?.[1];
-      if (!key) return [];
-      elements[`label-${key}`] ||= {textContent: ''};
-      return [elements[`label-${key}`]];
-    }
-  };
-  const state = {dsResolution: '4', dsRenderScale: 2};
-  const window = {AndroidBridge: {getSettingsState: () => JSON.stringify(state), setSetting: () => {}}};
-  vm.runInContext(read('app/src/main/assets/retra/ds-settings-ui.js'),
-    vm.createContext({window, document, localStorage: {setItem() {}}, console}));
-  assert.equal(elements['label-dsResolution'].textContent, '4× HD · running at 2×');
-  // Display page also offers it.
-  assert.match(html, /id="displayDsResolutionBtn"/);
-});
-
-test('Auto resolution names the scale it picks for this phone', () => {
-  const elements = {};
-  const document = {
-    getElementById: id => elements[id] || null,
-    querySelectorAll: selector => {
-      const key = /data-ds-label="(\w+)"/.exec(selector)?.[1];
-      if (!key) return [];
-      elements[`label-${key}`] ||= {textContent: ''};
-      return [elements[`label-${key}`]];
-    }
-  };
-  const state = {dsResolution: '0', dsAutoScale: 3, dsRenderScale: 0};
-  const window = {AndroidBridge: {getSettingsState: () => JSON.stringify(state), setSetting: () => {}}};
-  vm.runInContext(read('app/src/main/assets/retra/ds-settings-ui.js'),
-    vm.createContext({window, document, localStorage: {setItem() {}}, console}));
-  assert.equal(elements['label-dsResolution'].textContent, 'Auto · 3× HD');
+  assert.doesNotMatch(html, /dsResolution|displayDsResolutionBtn/);
+  assert.doesNotMatch(read('app/src/main/assets/retra/ds-settings-ui.js'), /dsResolution|3× HD|4× HD/);
+  // The core defaults to 2x as well.
+  assert.match(read('app/src/main/cpp/ds_core.cpp'), /int gRenderScale = 2;/);
 });

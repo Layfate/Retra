@@ -269,6 +269,10 @@ internal fun MainActivity.startEmulation() {
                 // consumer that makes the game screen look smooth.
                 val priority = when {
                     turbo -> Process.THREAD_PRIORITY_MORE_FAVORABLE
+                    // A DS frame costs several ms of CPU, so a late wake-up
+                    // costs a dropped frame and an audio gap. The thread sleeps
+                    // between frames at 1x, so this never starves rendering.
+                    currentPlatform == PLATFORM_DS -> Process.THREAD_PRIORITY_DISPLAY
                     cpuProfile.equals("Performance", ignoreCase = true) -> Process.THREAD_PRIORITY_DISPLAY
                     cpuProfile.equals("Compatibility", ignoreCase = true) -> Process.THREAD_PRIORITY_DEFAULT
                     else -> Process.THREAD_PRIORITY_MORE_FAVORABLE

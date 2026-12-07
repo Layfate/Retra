@@ -571,14 +571,107 @@ function createExtraControlElement(controlId, type){
   registerPreviewControlElement(controlId, control);
   return control;
 }
+// Nintendo DS default (DraStic style), the same geometry as
+// applyDsDefaultControllerLayout() in DsControllerSkin.kt. Returns the
+// control's top-left corner and scale in preview pixels (= Android dp).
+const DS_DIAMOND_STEP = 50;
+const DS_FACE_GROUP = 54 + DS_DIAMOND_STEP;
+function dsDefaultControlPlacement(controlId, orientation, width, height){
+  const dpad = 150;
+  const diamond = DS_FACE_GROUP + DS_DIAMOND_STEP;
+  const menu = 44;
+  const startSelect = { w: 116, h: 38 };
+  const shoulder = { w: 72, h: 30 };
+  const frame = {
+    left: previewScreenFrame?.offsetLeft || 0,
+    top: previewScreenFrame?.offsetTop || 0,
+    width: previewScreenFrame?.offsetWidth || width,
+    height: previewScreenFrame?.offsetHeight || height
+  };
+  const at = (left, top, scale = 1) => ({ left, top, scale });
+  if (orientation === 'portrait') {
+    const side = Math.max(12, width * 0.035);
+    const bottomInset = Math.max(14, height * 0.02);
+    const scale = Math.min(1, Math.max(0.75, (width - side * 2 - menu) / (dpad + diamond)));
+    const screenBottom = Math.min(frame.top + frame.height, height * 0.8);
+    const rowY = Math.min(screenBottom + 8, height - startSelect.h - 8);
+    const clusterTop = rowY + startSelect.h + 10;
+    const clusterHeight = Math.max(dpad, diamond) * scale;
+    let centreY = Math.min((clusterTop + height - bottomInset) / 2, height - bottomInset - clusterHeight / 2);
+    centreY = Math.min(Math.max(centreY, clusterTop + clusterHeight / 2), height - clusterHeight / 2);
+    const diamondLeft = width - side - diamond * scale;
+    const diamondTop = centreY - diamond * scale / 2;
+    const shoulderY = rowY + (startSelect.h - shoulder.h) / 2;
+    switch (controlId) {
+      case 'startSelect': return at((width - startSelect.w) / 2, rowY);
+      case 'shoulderLeft': return at(side, shoulderY);
+      case 'shoulderRight': return at(width - shoulder.w - side, shoulderY);
+      case 'dpad': return at(side, centreY - dpad * scale / 2, scale);
+      case 'ab': return at(diamondLeft + DS_DIAMOND_STEP * scale, diamondTop + DS_DIAMOND_STEP * scale, scale);
+      case 'xy': return at(diamondLeft, diamondTop, scale);
+      case 'menu': return at((width - menu) / 2, height - menu - bottomInset);
+      default: return null;
+    }
+  }
+  const composition = typeof window.retraDsComposition === 'function' ? window.retraDsComposition('landscape') : null;
+  const aspect = composition?.width && composition?.height ? composition.width / composition.height : 1.5;
+  let imageWidth = frame.width;
+  let imageHeight = frame.width / aspect;
+  if (imageHeight > frame.height) {
+    imageHeight = frame.height;
+    imageWidth = frame.height * aspect;
+  }
+  const imageLeft = frame.left + (frame.width - imageWidth) / 2;
+  const imageTop = frame.top + (frame.height - imageHeight) / 2;
+  const margin = Math.max(10, height * 0.03);
+  const leftZone = Math.max(0, imageLeft);
+  const rightZone = Math.max(0, width - imageLeft - imageWidth);
+  const scale = Math.min(1.15, Math.max(0.8, (Math.min(leftZone, rightZone) - 16) / diamond));
+  const centreY = Math.min(height * 0.6, height - margin - diamond * scale / 2);
+  const diamondLeft = Math.min(width - rightZone + (rightZone - diamond * scale) / 2, width - diamond * scale - margin * 0.5);
+  const diamondTop = centreY - diamond * scale / 2;
+  // Large + small leaves the corners beside the small screen empty.
+  const hybrid = composition?.width === 768 && composition?.height === 384;
+  const cornerWidth = imageWidth / 3;
+  const cornerHeight = imageHeight / 4;
+  const corners = hybrid && cornerWidth >= startSelect.w && cornerHeight >= startSelect.h;
+  const cornerCentreX = imageLeft + imageWidth - cornerWidth / 2;
+  switch (controlId) {
+    case 'shoulderLeft': return at(margin, margin);
+    case 'shoulderRight': return at(width - shoulder.w - margin, margin);
+    case 'dpad': return at(Math.max(margin * 0.5, (leftZone - dpad * scale) / 2), centreY - dpad * scale / 2, scale);
+    case 'ab': return at(diamondLeft + DS_DIAMOND_STEP * scale, diamondTop + DS_DIAMOND_STEP * scale, scale);
+    case 'xy': return at(diamondLeft, diamondTop, scale);
+    case 'startSelect':
+      return corners
+        ? at(cornerCentreX - startSelect.w / 2, imageTop + imageHeight - cornerHeight / 2 - startSelect.h / 2)
+        : at((width - startSelect.w) / 2, height - startSelect.h - Math.max(6, height * 0.015));
+    case 'menu':
+      return corners
+        ? at(cornerCentreX - menu / 2, imageTop + cornerHeight / 2 - menu / 2)
+        : at((width - menu) / 2, Math.max(6, height * 0.014));
+    default: return null;
+  }
+}
 function defaultBaseControlState(controlId, orientation, element, previewRect){
   const baseWidth = Math.max(1, Number(element.dataset.baseWidth) || element.offsetWidth || 44);
   const baseHeight = Math.max(1, Number(element.dataset.baseHeight) || element.offsetHeight || 44);
+  const width = Math.max(1, previewRect.width);
+  const height = Math.max(1, previewRect.height);
+  const ds = screenEditorIsDs() ? dsDefaultControlPlacement(controlId, orientation, width, height) : null;
+  if (ds) {
+    return {
+      type: controlId,
+      base: true,
+      x: clampPreviewValue(ds.left, 0, Math.max(0, width - baseWidth * ds.scale)) / width,
+      y: clampPreviewValue(ds.top, 0, Math.max(0, height - baseHeight * ds.scale)) / height,
+      scale: ds.scale,
+      label: element.dataset.controlLabel || previewControlCatalog[controlId]?.label || controlId
+    };
+  }
   const scale = defaultBaseControllerScale(controlId, orientation);
   const scaledWidth = baseWidth * scale;
   const scaledHeight = baseHeight * scale;
-  const width = Math.max(1, previewRect.width);
-  const height = Math.max(1, previewRect.height);
   let left = (width - scaledWidth) / 2;
   let top = 10;
   if (orientation === 'portrait') {
