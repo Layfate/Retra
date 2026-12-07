@@ -40,7 +40,7 @@
       "platform": "GBC",
       "gameType": "romhack",
       "genre": "Pokémon",
-      "updatedAt": 1795787455000,
+      "updatedAt": 1796212494000,
       "description": "Download Pre-Patched Pokemon Ambrosia. It is a game with a focus on unique features, fun gameplay, and extensive additional and post-game content.",
       "cover": "https://www.pokeharbor.com/wp-content/uploads/2024/12/Pokemon-Ambrosia.png",
       "website": "https://www.pokeharbor.com/2024/12/pokemon-ambrosia/"
@@ -693,6 +693,17 @@
       "description": "Download Pre-Patched Pokemon Serene Crystal GBC. It introduces new gym leaders, incorporates Pokémon from newer generations, and original regional forms.",
       "cover": "https://www.pokeharbor.com/wp-content/uploads/2024/01/Pokemon-Serene-Crystal-768x512.jpg",
       "website": "https://www.pokeharbor.com/2024/01/pokemon-serene-crystal/"
+    },
+    {
+      "id": "76865",
+      "title": "Pokemon Shade over Kanto",
+      "platform": "GBC",
+      "gameType": "romhack",
+      "genre": "Pokémon",
+      "updatedAt": 1796214435000,
+      "description": "Download Pokemon Shadow over Kanto. Embark on a epic journey across Kanto and discover the looming indomitable threat that haunts Professor Oak.",
+      "cover": "https://www.pokeharbor.com/wp-content/uploads/2026/12/Pokemon-Shade-over-Kanto-768x689.png",
+      "website": "https://www.pokeharbor.com/2026/12/pokemon-shade-over-kanto/"
     },
     {
       "id": "4786",

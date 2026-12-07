@@ -18,8 +18,8 @@ Each website is its own extension. Install the ones you want under **Browse → 
 - **PokéCoders**: GBC, GBA: 170 ROM hacks with cover art, plus website search and downloads into Library
 - **PokéCoders DS**: NDS: 16 ROM hacks with cover art, plus website search and downloads into Library
 - **PokéCommunity**: GB, GBC, GBA: website source, searched and downloaded in Retra's in-app browser
-- **PokéHarbor**: GBC, GBA: 1,177 ROM hacks with cover art, plus website search and downloads into Library
-- **PokéHarbor DS**: NDS: 101 ROM hacks with cover art, plus website search and downloads into Library
+- **PokéHarbor**: GBC, GBA: 1,178 ROM hacks with cover art, plus website search and downloads into Library
+- **PokéHarbor DS**: NDS: 102 ROM hacks with cover art, plus website search and downloads into Library
 - **PokéMerald**: GBC, GBA: 169 ROM hacks with cover art, plus website search and downloads into Library
 - **PokéMerald DS**: NDS: 27 ROM hacks with cover art, plus website search and downloads into Library
 - **PokeMundo**: GBC, GBA: 151 ROM hacks with cover art, plus website search and downloads into Library
