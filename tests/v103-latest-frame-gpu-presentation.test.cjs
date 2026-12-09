@@ -26,7 +26,7 @@ test('latest-frame mailbox preallocates four buffers with a spare and no hot-pat
 
 test('emulator publishes mailbox generation before audio and requests that exact VSync generation', () => {
   const publish = session.indexOf('gameplayFrameMailbox.publishLatest(framePixels, framePublishResult)');
-  const request = session.indexOf('gameplayFramePresenter.requestPresent(framePublishResult.generation)', publish);
+  const request = session.indexOf('gameplayFramePresenter.requestPresent(framePublishResult.generation', publish);
   const audio = session.indexOf('audioController.pump(', request);
   assert.ok(publish >= 0);
   assert.ok(request > publish);

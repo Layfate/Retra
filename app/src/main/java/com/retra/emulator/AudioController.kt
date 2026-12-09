@@ -109,7 +109,25 @@ internal class AudioController(
     // audio writer. At ~60 FPS, allocating one ShortArray per frame can create
     // avoidable GC pressure and periodic gameplay hitches during long sessions.
     private val outputPacketPool = ArrayDeque<ShortArray>()
+    @Volatile
     private var queuedOutputShorts = 0
+
+    // ---- Nintendo DS dynamic rate control (see AudioRateControl) ----
+    // The writer thread counts frames handed to AudioTrack since the last
+    // flush and compares them with the playback head, publishing how much is
+    // still waiting to be played. The emulation thread adds its own queue and
+    // steers the native read rate so this total stays at the prebuffer level.
+    private val rateControl = AudioRateControl()
+    private val trackLevel = AudioTrackLevel()
+
+    // After an underrun, DS playback restarts with half the prebuffer: the
+    // rate control refills the rest, so a hiccup is a short gap instead of
+    // ~70 ms of silence.
+    @Volatile
+    private var resumeAfterUnderrun = false
+
+    @Volatile
+    private var underrunEvents = 0
 
     // Current speed-transform state. Integer turbo ratios keep an averaging
     // accumulator across core-frame boundaries, preventing timing drift and
@@ -136,6 +154,8 @@ internal class AudioController(
     fun configure(romLoaded: Boolean) {
         romActive = romLoaded
         playRequested = false
+        rateControl.reset()
+        underrunEvents = 0
         stopWriterThread()
         releaseTrackOnly()
         clearPipelineState()
@@ -252,6 +272,7 @@ internal class AudioController(
         try { audioTrack?.flush() } catch (_: Exception) {}
 
         clearPipelineState()
+        rateControl.reset()
         discardNativeBuffer(maxChunks = 8)
         requestFadeIn()
     }
@@ -280,12 +301,25 @@ internal class AudioController(
      * ran at, which can be below the selected one). The output mode still
      * follows [speed], so small changes never reset the AudioTrack.
      */
-    fun pump(speed: Double, flushOutput: Boolean = true, turboAudioSpeed: Double? = null) {
+    fun pump(speed: Double, flushOutput: Boolean = true, turboAudioSpeed: Double? = null, clockRatio: Double = 1.0) {
         val normalizedSpeed = normalizeSpeed(speed)
         prepareTransform(normalizedSpeed)
         pacedTurboAudio = turboAudioSpeed != null
 
-        val nativeTurboResampling = normalizedSpeed > 1.0
+        // DS reads every speed through melonDS-side conversion: fast-forward,
+        // slow motion (band-limited instead of linear interpolation) and 1x
+        // with dynamic rate control. GB/GBA keep native turbo only.
+        val nativeTurboResampling = normalizedSpeed > 1.0 || jitterTolerant
+        val rateFactor = if (jitterTolerant) {
+            rateControl.targetFrames = configuredRate * adaptivePrebufferMs / 1000.0
+            rateControl.update(bufferedFrames())
+        } else {
+            1.0
+        }
+        val nativeSpeed = when {
+            normalizedSpeed > 1.0 -> turboAudioSpeed?.coerceIn(1.0, normalizedSpeed) ?: normalizedSpeed
+            else -> normalizedSpeed
+        } * rateFactor * clockRatio
         var chunks = 0
         while (chunks < 8) {
             // Turbo PCM is compressed inside native code with the existing 32-tap
@@ -294,10 +328,7 @@ internal class AudioController(
             // and averaging it there. 1x/slow-motion keep the established path.
             val shortCount = try {
                 if (nativeTurboResampling) {
-                    readSamplesAtSpeed(
-                        nativeScratch,
-                        turboAudioSpeed?.coerceIn(1.0, normalizedSpeed) ?: normalizedSpeed
-                    )
+                    readSamplesAtSpeed(nativeScratch, nativeSpeed)
                 } else {
                     readSamples(nativeScratch)
                 }
@@ -341,6 +372,40 @@ internal class AudioController(
             if (normalizedSpeed > 1.0) flushPendingOutputIfReady(TURBO_PACKET_MS)
             else flushPendingOutput()
         }
+    }
+
+    /**
+     * The game jumped (a DS state load or rewind): drop audio from before the
+     * jump that is still queued or in AudioTrack, and start again with a
+     * fade-in. Emulation thread.
+     */
+    fun resync() {
+        pendingOffset = 0
+        pendingCount = 0
+        rateControl.reset()
+        requestOutputReset(clearQueuedAudio = true)
+        requestFadeIn()
+    }
+
+    /** Underruns Android reported since the game started. */
+    val underrunCount: Int get() = underrunEvents
+
+    /** Smoothed DS audio buffer level in ms (queued + not yet played); -1 before the first sample. */
+    val bufferedMs: Double
+        get() {
+            val frames = rateControl.smoothedFrames
+            return if (frames < 0.0 || configuredRate <= 0) -1.0 else frames * 1000.0 / configuredRate
+        }
+
+    /** Buffer level the DS rate control holds, in ms. */
+    val targetBufferMs: Int get() = adaptivePrebufferMs
+
+    /** Current DS rate-control multiplier (1 ± 0.005). */
+    val rateCorrection: Double get() = rateControl.factor
+
+    private fun bufferedFrames(): Double {
+        val queued = queuedOutputShorts + (pendingCount - pendingOffset).coerceAtLeast(0)
+        return queued / CHANNEL_COUNT.toDouble() + trackLevel.pendingFrames
     }
 
     private fun flushPendingOutputIfReady(minimumMs: Int) {
@@ -471,6 +536,7 @@ internal class AudioController(
             if (seenResetSerial != outputResetSerial) {
                 try { audioTrack?.pause() } catch (_: Exception) {}
                 try { audioTrack?.flush() } catch (_: Exception) {}
+                trackLevel.rebaseline(audioTrack)
                 playbackStarted = false
                 seenResetSerial = outputResetSerial
                 lastUnderrunCount = safeUnderrunCount(audioTrack)
@@ -484,6 +550,7 @@ internal class AudioController(
                     continue
                 }
                 track = audioTrack
+                trackLevel.rebaseline(track)
                 playbackStarted = false
                 seenResetSerial = outputResetSerial
             }
@@ -526,6 +593,8 @@ internal class AudioController(
                         break
                     }
                     primedShorts += primeCount
+                    trackLevel.framesWritten += primeCount / CHANNEL_COUNT
+                    trackLevel.publish(track)
 
                     // A 0.2x frame can contain more PCM than the small startup
                     // pre-buffer target. Keep its unwritten tail queued rather
@@ -550,6 +619,7 @@ internal class AudioController(
                 try {
                     track.play()
                     playbackStarted = true
+                    resumeAfterUnderrun = false
                     lastUnderrunCount = safeUnderrunCount(track)
                 } catch (_: Exception) {
                     recoverWriterTrack()
@@ -560,6 +630,7 @@ internal class AudioController(
 
             val packet = takeOutput(20L)
             if (packet == null) {
+                trackLevel.publish(track)
                 val underruns = safeUnderrunCount(track)
                 if (underruns > lastUnderrunCount) {
                     noteUnderrun(track)
@@ -570,6 +641,7 @@ internal class AudioController(
                     requestFadeIn()
                     try { track.pause() } catch (_: Exception) {}
                     try { track.flush() } catch (_: Exception) {}
+                    trackLevel.rebaseline(track)
                     playbackStarted = false
                     lastUnderrunCount = underruns
                 }
@@ -584,6 +656,7 @@ internal class AudioController(
                 requestFadeIn()
                 try { track.pause() } catch (_: Exception) {}
                 try { track.flush() } catch (_: Exception) {}
+                trackLevel.rebaseline(track)
                 playbackStarted = false
                 lastUnderrunCount = underrunsBeforeWrite
                 continue
@@ -597,6 +670,8 @@ internal class AudioController(
                 continue
             }
 
+            trackLevel.framesWritten += packet.size / CHANNEL_COUNT
+            trackLevel.publish(track)
             recycleOutputPacket(packet)
             lastUnderrunCount = safeUnderrunCount(track)
             relaxAdaptiveBufferingIfStable(track)
@@ -650,6 +725,7 @@ internal class AudioController(
         if (writerRunning && romActive && isEnabled() && playRequested) {
             buildTrack()
         }
+        trackLevel.rebaseline(audioTrack)
     }
 
     private fun waitForPrebuffer(expectedResetSerial: Int): Boolean {
@@ -759,6 +835,8 @@ internal class AudioController(
     }
 
     private fun requestOutputReset(clearQueuedAudio: Boolean) {
+        // A deliberate reset (speed change, pause, state load) re-primes in full.
+        resumeAfterUnderrun = false
         synchronized(outputLock) {
             if (clearQueuedAudio) {
                 clearOutputQueueLocked()
@@ -779,10 +857,13 @@ internal class AudioController(
         // time scales never overlap. Turbo produces PCM quickly, therefore it can
         // restart with a smaller prebuffer than 1x without becoming fragile. This
         // removes the noticeable silent pause when fast-forward is engaged.
-        val targetMs = if (transformMode == MODE_TURBO && !pacedTurboAudio) {
+        var targetMs = if (transformMode == MODE_TURBO && !pacedTurboAudio) {
             minOf(adaptivePrebufferMs, TURBO_PREBUFFER_MS)
         } else {
             adaptivePrebufferMs
+        }
+        if (resumeAfterUnderrun && jitterTolerant) {
+            targetMs = (targetMs / 2).coerceAtLeast(MIN_RESUME_PREBUFFER_MS)
         }
         return (configuredRate * CHANNEL_COUNT * targetMs / 1000)
             .coerceAtLeast(CHANNEL_COUNT)
@@ -829,6 +910,8 @@ internal class AudioController(
     }
 
     private fun noteUnderrun(track: AudioTrack) {
+        underrunEvents++
+        resumeAfterUnderrun = true
         val now = System.nanoTime()
         lastUnderrunNs = now
         lastBufferRelaxNs = now
@@ -993,6 +1076,7 @@ internal class AudioController(
         if (newMode != transformMode || newFactor != transformFactor) {
             // Never mix PCM from two time scales. Flush queued/AudioTrack data,
             // reset the resampler state and fade in the new rate cleanly.
+            rateControl.reset()
             turboAccumLeft = 0
             turboAccumRight = 0
             turboAccumFrames = 0
@@ -1107,6 +1191,7 @@ internal class AudioController(
         const val MAX_PACKET_POOL_SIZE = 16
         const val TURBO_PACKET_MS = 16
         const val TURBO_PREBUFFER_MS = 16
+        const val MIN_RESUME_PREBUFFER_MS = 24
         const val MODE_NORMAL = 0
         const val MODE_TURBO = 1
         const val MODE_SLOW = 2

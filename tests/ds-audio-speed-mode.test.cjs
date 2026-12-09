@@ -17,12 +17,16 @@ test('DS audio is collected after every frame so turbo slices cannot overflow me
   assert.doesNotMatch(readAudio, /spu\.ReadOutput/);
 });
 
-test('DS fast-forward audio uses a band-limited decimator, not a box average', () => {
-  assert.match(core, /constexpr int DECIMATOR_ZERO_CROSSINGS = 8;/);
-  assert.match(core, /d\.half = static_cast<int>\(std::ceil\(DECIMATOR_ZERO_CROSSINGS \* speed\)\)/);
-  assert.match(core, /const double cutoff = 0\.92 \/ speed;/);
-  assert.match(core, /return decimateAudio\(s, output, maxFrames, speed\);/);
-  assert.doesNotMatch(core, /audioScratch|audioPhase/);
+test('DS speed audio uses band-limited conversion, not a box average or linear interpolation', () => {
+  const dsp = read('app/src/main/cpp/ds_audio_dsp.h');
+  assert.match(dsp, /static constexpr int ZERO_CROSSINGS = 8;/);
+  assert.match(dsp, /half_ = static_cast<int>\(std::ceil\(ZERO_CROSSINGS \* factor\)\)/);
+  assert.match(dsp, /const double cutoff = 0\.92 \/ factor;/);
+  // The kernel depends on max(1, ratio): slow motion is anti-imaged, fast-forward anti-aliased.
+  assert.match(dsp, /const double factor = std::max\(1\.0, ratio\);/);
+  assert.match(core, /#include "ds_audio_dsp\.h"/);
+  assert.match(core, /s\.resampler\.process\(in, frames, speed, output, maxFrames, &drop\)/);
+  assert.doesNotMatch(core, /audioScratch|audioPhase|decimateAudio|audioPosition/);
 });
 
 test('DS output is full 16-bit and audio state resets with the machine', () => {

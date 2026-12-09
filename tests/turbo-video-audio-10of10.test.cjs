@@ -11,7 +11,7 @@ const native = read('app/src/main/cpp/native-lib.cpp');
 
 test('completed video is published before audio and performance bookkeeping', () => {
   const publish = session.indexOf('gameplayFrameMailbox.publishLatest(framePixels, framePublishResult)');
-  const request = session.indexOf('gameplayFramePresenter.requestPresent(framePublishResult.generation)', publish);
+  const request = session.indexOf('gameplayFramePresenter.requestPresent(framePublishResult.generation', publish);
   const audioPump = session.indexOf('audioController.pump(', request);
   const hints = session.indexOf('performanceHints.report(', audioPump);
   assert.ok(publish >= 0);
@@ -23,7 +23,7 @@ test('completed video is published before audio and performance bookkeeping', ()
 test('fast-forward audio uses native speed-aware FIR so raw 16x PCM does not cross JNI', () => {
   assert.match(main, /external fun readAudioSamplesAtSpeed\(buffer: ShortArray, speed: Double\): Int/);
   assert.match(main, /readSamplesAtSpeed = \{ buffer, speed -> readAudioSamplesAtSpeed\(buffer, speed\) \}/);
-  assert.match(audio, /readSamplesAtSpeed\(\s*nativeScratch,[^)]*normalizedSpeed/);
+  assert.match(audio, /readSamplesAtSpeed\(\s*nativeScratch,[^)]*(?:normalizedSpeed|nativeSpeed)/);
   assert.match(audio, /nativeTurboResampling/);
   assert.match(audio, /appendRaw\(nativeScratch, count\)/);
   assert.match(native, /RETRA_RESAMPLER_TAPS = 32/);

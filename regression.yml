@@ -37,6 +37,13 @@ jobs:
       - name: Regression tests
         run: node --test tests/*.test.cjs
 
+      - name: Nintendo DS audio DSP host tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -O2 -Wall -Wextra -I app/src/main/cpp tools/ds-audio-dsp-test/dsp_test.cpp -o /tmp/ds_dsp_test
+          /tmp/ds_dsp_test
+
       - name: Release structure validation
         run: python3 tools/validate_release.py
 

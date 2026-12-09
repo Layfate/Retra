@@ -42,7 +42,7 @@ test('DS default placement matches between gameplay and the Screen Editor', () =
 
 test('saved shared DS controller layout is reset once so the new default shows', () => {
   const skin = read('app/src/main/java/com/retra/emulator/DsControllerSkin.kt');
-  assert.match(skin, /DS_DRASTIC_LAYOUT_MIGRATION_PREF = "ds_drastic_controller_layout_v1"/);
+  assert.match(skin, /DS_DRASTIC_LAYOUT_MIGRATION_PREF = "ds_controller_layout_v2"/);
   assert.match(skin, /bundle\.remove\("controller"\)/);
   assert.match(read('app/src/main/java/com/retra/emulator/MainActivity.kt'), /migrateDsControllerLayoutToDrastic\(\)/);
 });

@@ -28,8 +28,12 @@ internal const val DS_DIAMOND_STEP_DP = 50f
 internal const val DS_FACE_GROUP_DP = DS_FACE_BUTTON_DP + DS_DIAMOND_STEP_DP
 private const val REGULAR_AB_GROUP_WIDTH_DP = 150f
 private const val REGULAR_AB_GROUP_HEIGHT_DP = 94f
-/** One-time reset of the shared DS controller layout to the DraStic default. */
-internal const val DS_DRASTIC_LAYOUT_MIGRATION_PREF = "ds_drastic_controller_layout_v1"
+/**
+ * One-time reset of the shared DS controller layout to the current default
+ * (v2: 100% D-pad and diamond, menu in the middle above, Start/Select in the
+ * middle below). Bump the suffix whenever the default changes.
+ */
+internal const val DS_DRASTIC_LAYOUT_MIGRATION_PREF = "ds_controller_layout_v2"
 
 private val REGULAR_GLYPH = Color.rgb(0x76, 0x7D, 0x85)
 private val REGULAR_EMBOSS = Color.argb(0xCC, 0xFF, 0xFF, 0xFF)
@@ -110,12 +114,17 @@ internal fun MainActivity.faceButtonGravity(upperRight: Boolean): Int =
     }
 
 /**
- * DraStic-style default positions for a DS game. Portrait: screens on top,
- * L / Start+Select / R in a row right under them, the D-pad and the face
- * diamond below and the round menu button between them at the bottom.
- * Landscape: L/R in the top corners, D-pad and diamond centred in the side
- * zones, and (with Large + small) Start/Select and the menu in the empty
- * corners beside the small screen.
+ * Default positions for a DS game. Every control is at 100%: the D-pad and
+ * the A/B/X/Y diamond keep their full size (only a phone too narrow to fit
+ * both side by side shrinks them). The menu button is in the middle above
+ * the controls and Start/Select in the middle below them.
+ *
+ * Portrait: screens on top, then L / menu / R in a row, the D-pad and the
+ * diamond on one centre line, and Start/Select at the bottom centre. When a
+ * short phone has too little room, the row moves up over the screens' lower
+ * edge (like DraStic) instead of shrinking the buttons.
+ * Landscape: L/R in the top corners, the menu at the top centre, Start/Select
+ * at the bottom centre, D-pad and diamond centred in the side zones.
  */
 internal fun MainActivity.applyDsDefaultControllerLayout(parentWidth: Int, parentHeight: Int, portrait: Boolean) {
     val width = parentWidth.toFloat()
@@ -144,28 +153,35 @@ internal fun MainActivity.applyDsDefaultControllerLayout(parentWidth: Int, paren
     if (portrait) {
         val side = maxOf(dp(12f), width * 0.035f)
         val bottomInset = maxOf(dp(14f), height * 0.02f)
-        // Shrink the pair only when a narrow phone cannot fit both plus the menu gap.
-        val scale = ((width - side * 2f - menuSize) / (dpadSize + diamond)).coerceIn(0.75f, 1f)
+        // 100%, unless the phone is too narrow for the D-pad and diamond side by side.
+        val scale = ((width - side * 2f - dp(8f)) / (dpadSize + diamond)).coerceIn(0.75f, 1f)
+        val clusterHeight = maxOf(dpadSize, diamond) * scale
         val screenBottom = (frameTop + frameHeight).coerceAtMost(height * 0.8f)
 
-        val rowY = (screenBottom + dp(8f)).coerceAtMost(height - startSelectHeight - dp(8f))
-        placeNativeControl(binding.startSelectContainer, (width - startSelectWidth) / 2f, rowY)
-        val shoulderY = rowY + (startSelectHeight - shoulderHeight) / 2f
-        placeNativeControl(binding.buttonL, side, shoulderY)
-        placeNativeControl(binding.buttonR, width - shoulderWidth - side, shoulderY)
+        // Start/Select: bottom centre, clear of the system gesture area.
+        val startSelectY = height - startSelectHeight - bottomInset
+        placeNativeControl(binding.startSelectContainer, (width - startSelectWidth) / 2f, startSelectY)
 
-        // D-pad and diamond share a centre line in the space under the row,
-        // never closer to the bottom edge than the system gesture inset.
-        val clusterTop = rowY + startSelectHeight + dp(10f)
-        val clusterHeight = maxOf(dpadSize, diamond) * scale
-        val centreY = ((clusterTop + height - bottomInset) / 2f)
-            .coerceAtMost(height - bottomInset - clusterHeight / 2f)
-            .coerceAtLeast(clusterTop + clusterHeight / 2f)
-            .coerceAtMost(height - clusterHeight / 2f)
+        // D-pad and diamond above Start/Select; L / menu / R above them.
+        val clusterBottom = startSelectY - dp(8f)
+        val naturalRowY = screenBottom + dp(8f)
+        val naturalClusterTop = naturalRowY + menuSize + dp(10f)
+        val centreY: Float
+        val rowY: Float
+        if (clusterBottom - clusterHeight >= naturalClusterTop) {
+            centreY = (naturalClusterTop + clusterBottom) / 2f
+            rowY = naturalRowY
+        } else {
+            centreY = clusterBottom - clusterHeight / 2f
+            rowY = (centreY - clusterHeight / 2f - dp(10f) - menuSize).coerceAtLeast(0f)
+        }
         placeNativeControl(binding.dpadContainer, side, centreY - dpadSize * scale / 2f, scale)
         placeDiamond(width - side - diamond * scale, centreY - diamond * scale / 2f, scale)
 
-        placeNativeControl(binding.utilityBar, (width - menuSize) / 2f, height - menuSize - bottomInset)
+        placeNativeControl(binding.utilityBar, (width - menuSize) / 2f, rowY)
+        val shoulderY = rowY + (menuSize - shoulderHeight) / 2f
+        placeNativeControl(binding.buttonL, side, shoulderY)
+        placeNativeControl(binding.buttonR, width - shoulderWidth - side, shoulderY)
         return
     }
 
@@ -178,14 +194,11 @@ internal fun MainActivity.applyDsDefaultControllerLayout(parentWidth: Int, paren
         imageWidth = frameHeight * aspect
     }
     val imageLeft = frameLeft + (frameWidth - imageWidth) / 2f
-    val imageTop = frameTop + (frameHeight - imageHeight) / 2f
 
     val margin = maxOf(dp(10f), height * 0.03f)
     val leftZone = imageLeft.coerceAtLeast(0f)
     val rightZone = (width - imageLeft - imageWidth).coerceAtLeast(0f)
-    val zone = minOf(leftZone, rightZone)
-    // Fill the side zones like DraStic, between 80% and 115% of the base size.
-    val scale = ((zone - dp(16f)) / diamond).coerceIn(0.8f, 1.15f)
+    val scale = 1f
 
     placeNativeControl(binding.buttonL, margin, margin)
     placeNativeControl(binding.buttonR, width - shoulderWidth - margin, margin)
@@ -197,37 +210,18 @@ internal fun MainActivity.applyDsDefaultControllerLayout(parentWidth: Int, paren
         .coerceAtMost(width - diamond * scale - margin * 0.5f)
     placeDiamond(diamondX, centreY - diamond * scale / 2f, scale)
 
-    // Large + small: the small screen sits in the middle of the right third,
-    // leaving a quarter of the height empty above and below it.
-    val hybrid = dsLayoutFor(false) == DsPrefs.LAYOUT_HYBRID
-    val cornerWidth = imageWidth / 3f
-    val cornerHeight = imageHeight / 4f
-    if (hybrid && cornerWidth >= startSelectWidth && cornerHeight >= startSelectHeight) {
-        val cornerCentreX = imageLeft + imageWidth - cornerWidth / 2f
-        placeNativeControl(
-            binding.startSelectContainer,
-            cornerCentreX - startSelectWidth / 2f,
-            imageTop + imageHeight - cornerHeight / 2f - startSelectHeight / 2f
-        )
-        placeNativeControl(
-            binding.utilityBar,
-            cornerCentreX - menuSize / 2f,
-            imageTop + cornerHeight / 2f - menuSize / 2f
-        )
-    } else {
-        placeNativeControl(
-            binding.startSelectContainer,
-            (width - startSelectWidth) / 2f,
-            height - startSelectHeight - maxOf(dp(6f), height * 0.015f)
-        )
-        placeNativeControl(binding.utilityBar, (width - menuSize) / 2f, maxOf(dp(6f), height * 0.014f))
-    }
+    placeNativeControl(binding.utilityBar, (width - menuSize) / 2f, maxOf(dp(6f), height * 0.014f))
+    placeNativeControl(
+        binding.startSelectContainer,
+        (width - startSelectWidth) / 2f,
+        height - startSelectHeight - maxOf(dp(6f), height * 0.015f)
+    )
 }
 
 /**
- * Once per install: drops the shared DS controller layout saved before the
- * DraStic-style controller so DS games show the new default. The DS screen
- * size and per-game layouts are kept.
+ * Once per default change: drops the shared DS controller layout saved for an
+ * older default so DS games show the current one. The DS screen size and
+ * per-game layouts are kept.
  */
 internal fun MainActivity.migrateDsControllerLayoutToDrastic() {
     if (prefs.getBoolean(DS_DRASTIC_LAYOUT_MIGRATION_PREF, false)) return

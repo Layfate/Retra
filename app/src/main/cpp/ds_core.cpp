@@ -28,6 +28,7 @@
 #include "SPI_Firmware.h"
 #include "Savestate.h"
 #include "frontend/mic_blow.h"
+#include "ds_audio_dsp.h"
 #include "ds_gl/ds_hd.h"
 #endif
 
@@ -119,6 +120,10 @@ struct Composition {
     int scale = 1; // HD render scale the frame was laid out for
 };
 
+constexpr int AUDIO_ENGINE_NONE = 0;
+constexpr int AUDIO_ENGINE_RESAMPLE = 1;
+constexpr int AUDIO_ENGINE_STRETCH = 2;
+
 struct Session {
     std::unique_ptr<NDS> nds;
     std::string savePath;
@@ -165,8 +170,12 @@ struct Session {
     // Mode. Interleaved stereo; audioRead is the first unread short.
     std::vector<int16_t> audio;
     size_t audioRead = 0;
-    // Fast-forward decimator position, in frames from audio[audioRead].
-    double audioPosition = 0.0;
+    // Speed / rate conversion (ds_audio_dsp.h). Every DS read goes through
+    // one of them: the resampler for slow motion, 1x with Retra's dynamic
+    // rate control and fast-forward; the time stretch for "Keep pitch".
+    retra_dsp::SincResampler resampler;
+    retra_dsp::TimeStretch stretch;
+    int audioEngine = AUDIO_ENGINE_NONE;
     // Rate the SPU mixes at; must equal the Android output clock.
     unsigned outputRate = 0;
 };
@@ -182,6 +191,9 @@ bool gJit = true;
 bool gFastMemory = false;
 int gInterpolation = 0;
 int gRenderScale = 2;  // requested: 1 = software renderer, 2-4 = HD (OpenGL ES)
+// "Speed Mode sound: Keep pitch": fast-forward and slow motion are time
+// stretched instead of resampled.
+bool gKeepPitch = false;
 
 // ---- Touch: handed from the UI thread to the emulation thread lock-free ----
 // The touch-screen rectangle in frame pixels (copied by applyComposition) and
@@ -431,11 +443,17 @@ void dropAudioFrames(Session& s, size_t frames) {
     }
 }
 
+void resetAudioEngines(Session& s) {
+    s.resampler.reset();
+    s.stretch.reset();
+    s.audioEngine = AUDIO_ENGINE_NONE;
+}
+
 void clearAudio(Session& s) {
     s.nds->SPU.DrainOutput();
     s.audio.clear();
     s.audioRead = 0;
-    s.audioPosition = 0.0;
+    resetAudioEngines(s);
 }
 
 // Emulation thread, right after each emulated frame.
@@ -449,103 +467,24 @@ void collectAudio(Session& s) {
     s.audio.resize(old + static_cast<size_t>(std::max(0, got)) * 2);
     const size_t frames = audioFrames(s);
     if (frames > AUDIO_MAX_FRAMES) {
-        const size_t drop = frames - AUDIO_MAX_FRAMES;
-        dropAudioFrames(s, drop);
-        s.audioPosition = std::max(0.0, s.audioPosition - static_cast<double>(drop));
+        // Nobody has read for a second (paused writer): keep the newest audio
+        // and restart the converters from it.
+        dropAudioFrames(s, frames - AUDIO_MAX_FRAMES);
+        resetAudioEngines(s);
     }
 }
 
-// Fast-forward audio: a band-limited (Blackman-windowed sinc) decimator.
-// Fast-forward plays `speed` seconds of game audio per second, so the game's
-// sound has to be compressed `speed` times. The old 1/N box average let the
-// high part of the spectrum fold back as grit, and rounded the group size so
-// non-integer speeds wobbled. This keeps SFX and music clean at any speed:
-// the cutoff sits just under the output Nyquist frequency and the kernel is
-// always 2 x 8 output samples wide, so it filters as well at 16x as at 2x.
-constexpr int DECIMATOR_ZERO_CROSSINGS = 8;
-constexpr int DECIMATOR_PHASES = 256;
-constexpr double DECIMATOR_PI = 3.14159265358979323846;
-
-struct Decimator {
-    double builtFor = 0.0;  // speed the kernel was designed for
-    int half = 0;           // taps on each side of the centre
-    int taps = 0;
-    std::vector<float> kernel;  // DECIMATOR_PHASES x taps, each phase sums to 1
-};
-Decimator gDecimator;
-
-void buildDecimator(double speed) {
-    Decimator& d = gDecimator;
-    d.builtFor = speed;
-    d.half = static_cast<int>(std::ceil(DECIMATOR_ZERO_CROSSINGS * speed));
-    d.taps = d.half * 2;
-    d.kernel.assign(static_cast<size_t>(DECIMATOR_PHASES) * d.taps, 0.0f);
-    const double cutoff = 0.92 / speed;  // of the game audio's Nyquist frequency
-    const double span = static_cast<double>(d.half);
-    for (int phase = 0; phase < DECIMATOR_PHASES; ++phase) {
-        const double fraction = static_cast<double>(phase) / DECIMATOR_PHASES;
-        float* row = &d.kernel[static_cast<size_t>(phase) * d.taps];
-        double sum = 0.0;
-        for (int tap = 0; tap < d.taps; ++tap) {
-            const double x = static_cast<double>(tap - d.half + 1) - fraction;
-            const double t = x / span;  // -1..1 across the window
-            if (t <= -1.0 || t >= 1.0) continue;
-            const double window = 0.42 + 0.5 * std::cos(DECIMATOR_PI * t) + 0.08 * std::cos(2.0 * DECIMATOR_PI * t);
-            const double arg = DECIMATOR_PI * cutoff * x;
-            const double sinc = std::abs(arg) < 1e-12 ? 1.0 : std::sin(arg) / arg;
-            row[tap] = static_cast<float>(sinc * window);
-            sum += row[tap];
-        }
-        if (std::abs(sum) > 1e-12) {
-            for (int tap = 0; tap < d.taps; ++tap) row[tap] = static_cast<float>(row[tap] / sum);
-        }
-    }
-}
-
-int16_t clampPcm(float value) {
-    if (value >= 32767.0f) return 32767;
-    if (value <= -32768.0f) return -32768;
-    return static_cast<int16_t>(std::lrintf(value));
-}
-
-size_t decimateAudio(Session& s, int16_t* output, size_t maxFrames, double speed) {
-    // Redesign only for a real change: the speed Retra measures moves a little
-    // every window, and a kernel a few percent off is inaudible.
-    if (gDecimator.builtFor <= 0.0 || std::abs(speed - gDecimator.builtFor) > gDecimator.builtFor * 0.05) {
-        buildDecimator(speed);
-    }
-    const Decimator& d = gDecimator;
-    const size_t frames = audioFrames(s);
-    const int16_t* in = s.audio.data() + s.audioRead;
-    size_t produced = 0;
-    while (produced < maxFrames) {
-        const double position = s.audioPosition;
-        const long centre = static_cast<long>(position);
-        if (centre + d.half >= static_cast<long>(frames)) break;
-        int phase = static_cast<int>((position - static_cast<double>(centre)) * DECIMATOR_PHASES);
-        phase = std::max(0, std::min(phase, DECIMATOR_PHASES - 1));
-        const float* weights = &d.kernel[static_cast<size_t>(phase) * d.taps];
-        const long first = centre - d.half + 1;
-        float left = 0.0f, right = 0.0f;
-        for (int tap = 0; tap < d.taps; ++tap) {
-            const long index = first + tap;
-            if (index < 0) continue;  // only right after a reset
-            left += weights[tap] * static_cast<float>(in[index * 2]);
-            right += weights[tap] * static_cast<float>(in[index * 2 + 1]);
-        }
-        output[produced * 2] = clampPcm(left);
-        output[produced * 2 + 1] = clampPcm(right);
-        ++produced;
-        s.audioPosition += speed;
-    }
-    // Keep the left half of the kernel as history; drop everything older.
-    const long keepFrom = static_cast<long>(s.audioPosition) - d.half;
-    if (keepFrom > 0) {
-        const size_t drop = std::min(static_cast<size_t>(keepFrom), frames);
-        dropAudioFrames(s, drop);
-        s.audioPosition -= static_cast<double>(drop);
-    }
-    return produced;
+// Hands the stream to another converter at the point the old one had reached,
+// so switching between "resample" and "keep pitch" neither repeats nor skips.
+void switchAudioEngine(Session& s, int engine) {
+    size_t consumed = 0;
+    if (s.audioEngine == AUDIO_ENGINE_RESAMPLE) consumed = s.resampler.consumedFrames();
+    else if (s.audioEngine == AUDIO_ENGINE_STRETCH) consumed = s.stretch.consumedFrames();
+    dropAudioFrames(s, std::min(consumed, audioFrames(s)));
+    s.resampler.reset();
+    s.stretch.configure(s.outputRate ? s.outputRate : 48000u);
+    s.stretch.reset();
+    s.audioEngine = engine;
 }
 
 bool readFile(const std::string& path, std::vector<uint8_t>& out) {
@@ -930,7 +869,10 @@ void releaseTouch() {
 size_t readAudio(int16_t* output, size_t maxFrames, double speed, unsigned outputRate) {
     if (!active() || !output || maxFrames == 0) return 0;
     Session& s = *gSession;
-    speed = std::max(1.0, std::min(speed, 16.0));
+    // `speed` is game audio consumed per second of playback: the Speed Mode
+    // multiplier (or 0.5 / 0.2 slow motion) times Retra's dynamic rate
+    // control, which keeps the Android buffer level steady (within ±0.5%).
+    speed = std::max(retra_dsp::SincResampler::MIN_RATIO, std::min(speed, 16.0 * 1.01));
 
     // The game is loaded before Android reports its real output clock (often
     // 48 kHz, while the default is 44.1 kHz). A DS mixing at 44.1 kHz into a
@@ -942,25 +884,24 @@ size_t readAudio(int16_t* output, size_t maxFrames, double speed, unsigned outpu
         s.outputRate = outputRate;
         s.audio.clear();
         s.audioRead = 0;
-        s.audioPosition = 0.0;
+        resetAudioEngines(s);
         __android_log_print(ANDROID_LOG_INFO, "RetraDS", "Audio output rate %u Hz", outputRate);
         return 0;
     }
 
-    if (speed <= 1.0001) {
-        // 1x: melonDS's band-limited output, untouched (bit-exact). Leaving
-        // fast-forward drops the decimator's history so nothing repeats.
-        if (s.audioPosition > 0.0) {
-            dropAudioFrames(s, static_cast<size_t>(s.audioPosition));
-            s.audioPosition = 0.0;
-        }
-        const size_t frames = std::min(maxFrames, audioFrames(s));
-        if (frames == 0) return 0;
-        std::memcpy(output, s.audio.data() + s.audioRead, frames * 2 * sizeof(int16_t));
-        dropAudioFrames(s, frames);
-        return frames;
-    }
-    return decimateAudio(s, output, maxFrames, speed);
+    // Keep pitch only where it changes anything: rate control alone (1x) is
+    // always resampled, which is inaudible at ±0.5%.
+    const int engine = gKeepPitch && std::abs(speed - 1.0) > 0.04 ? AUDIO_ENGINE_STRETCH : AUDIO_ENGINE_RESAMPLE;
+    if (engine != s.audioEngine) switchAudioEngine(s, engine);
+
+    const int16_t* in = s.audio.data() + s.audioRead;
+    const size_t frames = audioFrames(s);
+    size_t drop = 0;
+    const size_t produced = engine == AUDIO_ENGINE_STRETCH
+        ? s.stretch.process(in, frames, speed, output, maxFrames, &drop)
+        : s.resampler.process(in, frames, speed, output, maxFrames, &drop);
+    dropAudioFrames(s, drop);
+    return produced;
 }
 
 void discardAudio() {
@@ -1138,6 +1079,9 @@ bool setOption(const std::string& key, const std::string& value) {
     } else if (key == "retra.ds.interpolation") {
         gInterpolation = std::max(0, std::min(parseInt(value, 0), 4));
         if (active()) gSession->nds->SPU.SetInterpolation(static_cast<AudioInterpolation>(gInterpolation));
+    } else if (key == "retra.ds.keeppitch") {
+        gKeepPitch = parseFlag(value);
+        return false;
     } else if (key == "retra.ds.lid") {
         if (active()) gSession->lidClosed = parseFlag(value);
         return false;

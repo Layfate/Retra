@@ -705,6 +705,7 @@ class MainActivity : AppCompatActivity() {
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        installGameplaySystemBarsKeeper()
 
         remoteTransport = RemoteLinkTransport(
             activity = this,
@@ -1483,7 +1484,7 @@ class MainActivity : AppCompatActivity() {
         if (::binding.isInitialized && ::webUiInsetsManager.isInitialized) {
             // Fold/unfold, split-screen resize, rotation and desktop-window changes
             // can all alter the real safe area without recreating this Activity.
-            webUiInsetsManager.refresh()
+            refreshInsetsAfterConfigurationChange()
         }
         gameplayMenuDialog?.takeIf { it.isShowing }?.let { dialog ->
             dialog.window?.decorView?.post { sizeGameplayDialog(dialog) }

@@ -97,6 +97,7 @@ CI (`.github/workflows/regression.yml`) runs the tests, Kotlin compile and lint 
 
 | Version | Highlights |
 |---|---|
+| v1.3.0 | Display-locked DS frame pacing on 60/120 Hz, faster touch and frame response, DS audio rate control and one resampler (optional keep-pitch Speed Mode), DS performance overlay, 100% DS controller default, reliable full screen |
 | v1.2.5 | DraStic-style DS controller (cross D-pad, X/Y/A/B diamond) in portrait and landscape, DS always in 2× HD (no resolution setting), steadier DS frame timing |
 | v1.2.0 | Clean DS sound (output-clock fix, catch-up pacing, 16-bit, band-limited fast-forward audio), DS Speed Mode at the speed the phone holds, silent buttons |
 | v1.1.3 | Smoother DS (lock-free touch, PBO readback), Auto resolution, DS rewind, cheat rename/delete, new controller icons |

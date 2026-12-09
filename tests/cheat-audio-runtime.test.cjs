@@ -25,7 +25,7 @@ test('gameplay actively drains mGBA PCM and speed-syncs it into AudioTrack', () 
   assert.match(audio, /appendSpeedAdjusted\(nativeScratch, count\)/);
   assert.match(audio, /appendTurboAveraged/);
   assert.match(audio, /appendSlowInterpolated/);
-  assert.match(audio, /readSamplesAtSpeed\(\s*nativeScratch,[^)]*normalizedSpeed/);
+  assert.match(audio, /readSamplesAtSpeed\(\s*nativeScratch,[^)]*(?:normalizedSpeed|nativeSpeed)/);
 });
 
 test('audio pipeline prevents crackle from dropped partial writes and smooths speed transitions', () => {

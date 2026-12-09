@@ -24,13 +24,22 @@
       title: 'Audio interpolation',
       options: [['0', 'None'], ['1', 'Linear'], ['2', 'Cosine'], ['3', 'Cubic'], ['4', 'Gaussian']],
       fallback: '0'
+    },
+    dsSpeedSound: {
+      title: 'Speed Mode sound',
+      options: [
+        ['0', 'Faster & higher', 'Sound plays faster and higher, like a fast-forwarded tape'],
+        ['1', 'Keep pitch', 'Music and voices keep their pitch in Speed Mode and slow motion']
+      ],
+      fallback: '0'
     }
   };
   const toggles = {
     dsSwapScreens: ['dsSwapToggle', false],
     dsThreaded3d: ['dsThreaded3dToggle', true],
     dsJit: ['dsJitToggle', true],
-    dsFastMemory: ['dsFastMemToggle', false]
+    dsFastMemory: ['dsFastMemToggle', false],
+    dsPerfOverlay: ['dsPerfOverlayToggle', false]
   };
   const values = {};
   const modal = document.getElementById('dsChoiceModal');

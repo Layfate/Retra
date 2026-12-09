@@ -74,7 +74,7 @@ test('gameplay presentation is VSync-driven without changing native emulator tim
   assert.match(gameplayPresenter, /Choreographer\.FrameCallback/);
   assert.match(gameplayPresenter, /requestPresent\(\)/);
   assert.match(gameplayPresenter, /postFrameCallback\(this\)/);
-  assert.match(session, /gameplayFramePresenter\.requestPresent\(framePublishResult\.generation\)/);
+  assert.match(session, /gameplayFramePresenter\.requestPresent\(framePublishResult\.generation(?:, frameNotBeforeNs)?\)/);
   assert.match(activity, /FRAME_TIME_NS = 16_742_706L/);
   assert.doesNotMatch(activity, /renderPending/);
 });

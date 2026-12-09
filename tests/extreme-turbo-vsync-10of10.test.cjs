@@ -20,7 +20,7 @@ test('Speed Mode keeps a Choreographer callback armed and samples only changed g
   const session = read('app/src/main/java/com/retra/emulator/EmulationSessionManager.kt');
   assert.match(presenter, /Choreographer\.getInstance\(\)\.postFrameCallback\(this\)/);
   assert.match(presenter, /generation != presentedGeneration/);
-  assert.match(session, /gameplayFramePresenter\.requestPresent\(framePublishResult\.generation\)/);
+  assert.match(session, /gameplayFramePresenter\.requestPresent\(framePublishResult\.generation(?:, frameNotBeforeNs)?\)/);
   assert.match(session, /gameplayFramePresenter\.setContinuousVsync\(turbo\)/);
 });
 

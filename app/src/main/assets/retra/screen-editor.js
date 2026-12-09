@@ -590,26 +590,35 @@ function dsDefaultControlPlacement(controlId, orientation, width, height){
   };
   const at = (left, top, scale = 1) => ({ left, top, scale });
   if (orientation === 'portrait') {
+    // 100% controls: L / menu / R row, D-pad + diamond, Start/Select at the bottom centre.
     const side = Math.max(12, width * 0.035);
     const bottomInset = Math.max(14, height * 0.02);
-    const scale = Math.min(1, Math.max(0.75, (width - side * 2 - menu) / (dpad + diamond)));
-    const screenBottom = Math.min(frame.top + frame.height, height * 0.8);
-    const rowY = Math.min(screenBottom + 8, height - startSelect.h - 8);
-    const clusterTop = rowY + startSelect.h + 10;
+    const scale = Math.min(1, Math.max(0.75, (width - side * 2 - 8) / (dpad + diamond)));
     const clusterHeight = Math.max(dpad, diamond) * scale;
-    let centreY = Math.min((clusterTop + height - bottomInset) / 2, height - bottomInset - clusterHeight / 2);
-    centreY = Math.min(Math.max(centreY, clusterTop + clusterHeight / 2), height - clusterHeight / 2);
+    const screenBottom = Math.min(frame.top + frame.height, height * 0.8);
+    const startSelectY = height - startSelect.h - bottomInset;
+    const clusterBottom = startSelectY - 8;
+    const naturalRowY = screenBottom + 8;
+    const naturalClusterTop = naturalRowY + menu + 10;
+    let centreY, rowY;
+    if (clusterBottom - clusterHeight >= naturalClusterTop) {
+      centreY = (naturalClusterTop + clusterBottom) / 2;
+      rowY = naturalRowY;
+    } else {
+      centreY = clusterBottom - clusterHeight / 2;
+      rowY = Math.max(0, centreY - clusterHeight / 2 - 10 - menu);
+    }
     const diamondLeft = width - side - diamond * scale;
     const diamondTop = centreY - diamond * scale / 2;
-    const shoulderY = rowY + (startSelect.h - shoulder.h) / 2;
+    const shoulderY = rowY + (menu - shoulder.h) / 2;
     switch (controlId) {
-      case 'startSelect': return at((width - startSelect.w) / 2, rowY);
+      case 'startSelect': return at((width - startSelect.w) / 2, startSelectY);
       case 'shoulderLeft': return at(side, shoulderY);
       case 'shoulderRight': return at(width - shoulder.w - side, shoulderY);
       case 'dpad': return at(side, centreY - dpad * scale / 2, scale);
       case 'ab': return at(diamondLeft + DS_DIAMOND_STEP * scale, diamondTop + DS_DIAMOND_STEP * scale, scale);
       case 'xy': return at(diamondLeft, diamondTop, scale);
-      case 'menu': return at((width - menu) / 2, height - menu - bottomInset);
+      case 'menu': return at((width - menu) / 2, rowY);
       default: return null;
     }
   }
@@ -622,34 +631,21 @@ function dsDefaultControlPlacement(controlId, orientation, width, height){
     imageWidth = frame.height * aspect;
   }
   const imageLeft = frame.left + (frame.width - imageWidth) / 2;
-  const imageTop = frame.top + (frame.height - imageHeight) / 2;
   const margin = Math.max(10, height * 0.03);
   const leftZone = Math.max(0, imageLeft);
   const rightZone = Math.max(0, width - imageLeft - imageWidth);
-  const scale = Math.min(1.15, Math.max(0.8, (Math.min(leftZone, rightZone) - 16) / diamond));
+  const scale = 1;
   const centreY = Math.min(height * 0.6, height - margin - diamond * scale / 2);
   const diamondLeft = Math.min(width - rightZone + (rightZone - diamond * scale) / 2, width - diamond * scale - margin * 0.5);
   const diamondTop = centreY - diamond * scale / 2;
-  // Large + small leaves the corners beside the small screen empty.
-  const hybrid = composition?.width === 768 && composition?.height === 384;
-  const cornerWidth = imageWidth / 3;
-  const cornerHeight = imageHeight / 4;
-  const corners = hybrid && cornerWidth >= startSelect.w && cornerHeight >= startSelect.h;
-  const cornerCentreX = imageLeft + imageWidth - cornerWidth / 2;
   switch (controlId) {
     case 'shoulderLeft': return at(margin, margin);
     case 'shoulderRight': return at(width - shoulder.w - margin, margin);
     case 'dpad': return at(Math.max(margin * 0.5, (leftZone - dpad * scale) / 2), centreY - dpad * scale / 2, scale);
     case 'ab': return at(diamondLeft + DS_DIAMOND_STEP * scale, diamondTop + DS_DIAMOND_STEP * scale, scale);
     case 'xy': return at(diamondLeft, diamondTop, scale);
-    case 'startSelect':
-      return corners
-        ? at(cornerCentreX - startSelect.w / 2, imageTop + imageHeight - cornerHeight / 2 - startSelect.h / 2)
-        : at((width - startSelect.w) / 2, height - startSelect.h - Math.max(6, height * 0.015));
-    case 'menu':
-      return corners
-        ? at(cornerCentreX - menu / 2, imageTop + cornerHeight / 2 - menu / 2)
-        : at((width - menu) / 2, Math.max(6, height * 0.014));
+    case 'startSelect': return at((width - startSelect.w) / 2, height - startSelect.h - Math.max(6, height * 0.015));
+    case 'menu': return at((width - menu) / 2, Math.max(6, height * 0.014));
     default: return null;
   }
 }

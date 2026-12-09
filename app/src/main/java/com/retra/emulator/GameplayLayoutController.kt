@@ -48,19 +48,85 @@ internal fun MainActivity.enterEmulatorPresentation() {
     preferredOrientationValue = prefs.getString(ORIENTATION_PREF, preferredOrientationValue) ?: preferredOrientationValue
     applyPreferredOrientation(preferredOrientationValue)
 
+    applyGameplaySystemBars()
+    applyGameplayVisualSettings()
+}
+
+/**
+ * Gameplay system bars per Settings → Immersive fullscreen (on by default):
+ * the status bar and the navigation bar are hidden, and a swipe from the edge
+ * shows them only briefly. Android brings the bars back after a rotation, a
+ * dialog, the notification shade or a trip to another app, so this is applied
+ * again whenever the game window regains focus (see reapplyGameplaySystemBars).
+ */
+internal fun MainActivity.applyGameplaySystemBars() {
+    if (!hasBinding()) return
     val fullscreen = prefs.getBoolean(FULLSCREEN_PREF, true)
     val immersive = prefs.getBoolean(IMMERSIVE_PREF, true)
     val controller = WindowInsetsControllerCompat(window, binding.root)
     if (fullscreen || immersive) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (fullscreen) controller.hide(WindowInsetsCompat.Type.statusBars()) else controller.show(WindowInsetsCompat.Type.statusBars())
         if (immersive) controller.hide(WindowInsetsCompat.Type.navigationBars()) else controller.show(WindowInsetsCompat.Type.navigationBars())
-        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     } else {
         controller.show(WindowInsetsCompat.Type.systemBars())
         WindowCompat.setDecorFitsSystemWindows(window, true)
     }
-    applyGameplayVisualSettings()
+}
+
+/** True while a game (or the gameplay-sized Screen Editor) is on screen. */
+internal fun MainActivity.gameplaySystemBarsWanted(): Boolean =
+    hasBinding() && (binding.emulatorOverlay.visibility == View.VISIBLE || screenEditorPresentationActive)
+
+/**
+ * Once, from onCreate: whenever the window gets focus back (after a dialog,
+ * the notification shade, a permission prompt, recents or another app) and a
+ * game is on screen, hide the system bars again. Android may have shown them
+ * meanwhile, which is why they sometimes stayed visible during play.
+ */
+internal fun MainActivity.installGameplaySystemBarsKeeper() {
+    window.decorView.viewTreeObserver.addOnWindowFocusChangeListener { hasFocus ->
+        if (hasFocus) reapplyGameplaySystemBars()
+    }
+}
+
+/**
+ * Rotation, fold or split screen: re-read the safe area for Retra's pages. That
+ * refresh shows the system bars, so a running game hides them again.
+ */
+internal fun MainActivity.refreshInsetsAfterConfigurationChange() {
+    webUiInsetsManager.refresh()
+    reapplyGameplaySystemBars()
+}
+
+/** Hides the bars again if a game is on screen; a no-op on normal Retra pages. */
+internal fun MainActivity.reapplyGameplaySystemBars() {
+    if (gameplaySystemBarsWanted()) applyGameplaySystemBars()
+}
+
+/**
+ * Shows a dialog over a game without bringing the system bars back: the
+ * dialog window starts not focusable (a focusable window makes Android show
+ * the bars), gets the same hidden bars, then becomes focusable so its buttons
+ * and text fields work as usual.
+ */
+internal fun MainActivity.showDialogKeepingGameplayFullscreen(dialog: android.app.Dialog) {
+    val dialogWindow = dialog.window
+    if (dialogWindow == null || !gameplaySystemBarsWanted()) {
+        dialog.show()
+        return
+    }
+    dialogWindow.addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+    dialog.show()
+    val fullscreen = prefs.getBoolean(FULLSCREEN_PREF, true)
+    val immersive = prefs.getBoolean(IMMERSIVE_PREF, true)
+    WindowInsetsControllerCompat(dialogWindow, dialogWindow.decorView).apply {
+        systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (fullscreen) hide(WindowInsetsCompat.Type.statusBars())
+        if (immersive) hide(WindowInsetsCompat.Type.navigationBars())
+    }
+    dialogWindow.clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
 }
 
 internal fun MainActivity.leaveEmulatorPresentation() {
@@ -83,18 +149,7 @@ internal fun MainActivity.setScreenEditorPresentation(active: Boolean) {
     if (active) {
         // Match the exact system-bar canvas gameplay will use so editor
         // coordinates stay 1:1 with the real game layout.
-        val fullscreen = prefs.getBoolean(FULLSCREEN_PREF, true)
-        val immersive = prefs.getBoolean(IMMERSIVE_PREF, true)
-        val controller = WindowInsetsControllerCompat(window, binding.root)
-        if (fullscreen || immersive) {
-            WindowCompat.setDecorFitsSystemWindows(window, false)
-            if (fullscreen) controller.hide(WindowInsetsCompat.Type.statusBars()) else controller.show(WindowInsetsCompat.Type.statusBars())
-            if (immersive) controller.hide(WindowInsetsCompat.Type.navigationBars()) else controller.show(WindowInsetsCompat.Type.navigationBars())
-            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        } else {
-            controller.show(WindowInsetsCompat.Type.systemBars())
-            WindowCompat.setDecorFitsSystemWindows(window, true)
-        }
+        applyGameplaySystemBars()
     } else {
         webUiInsetsManager.activateForWebUi()
     }
@@ -737,6 +792,7 @@ internal fun MainActivity.bindMultiKeyControl(view: View, keys: IntArray) {
     view.setOnTouchListener { v, event ->
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                v.requestLowLatencyTouch(event)
                 if (activePointerId != MotionEvent.INVALID_POINTER_ID || pressed) {
                     if (gestureGeneration == gameplayInputState.generation) finishGesture(v) else abandonGesture(v)
                 }
@@ -831,6 +887,7 @@ internal fun MainActivity.bindTurboAbControl(view: View) {
     view.setOnTouchListener { v, event ->
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                v.requestLowLatencyTouch(event)
                 if (active || activePointerId != MotionEvent.INVALID_POINTER_ID || pulsePressed) {
                     if (gestureGeneration == gameplayInputState.generation) finishGesture(v) else abandonGesture(v)
                 }

@@ -44,7 +44,9 @@ internal fun MainActivity.loadAutoState(force: Boolean = false): Boolean {
     if (!romLoaded || (!force && !prefs.getBoolean(AUTO_SAVE_LOAD_PREF, true))) return false
     val file = saveStates.autoFile(currentRomId)
     if (!file.exists() || file.length() <= 0L || !saveStates.isAutoCompatible(currentRomId)) return false
-    return try { quickLoadState(file.absolutePath) } catch (_: Throwable) { false }
+    val ok = try { quickLoadState(file.absolutePath) } catch (_: Throwable) { false }
+    requestDsResyncIfNeeded(ok)
+    return ok
 }
 
 internal fun MainActivity.loadAutoStateIfEnabled(): Boolean = loadAutoState(force = false)
@@ -208,6 +210,7 @@ internal fun MainActivity.startEmulation() {
         gameplayFramePresenter.start()
         gameplayFramePresenter.setContinuousVsync(false)
     }
+    startDsPerfOverlay()
     emulatorRunning = true
     emulatorThread = Thread {
         // CPU profile and frameskip are no longer user settings (see RetiredSettings).
@@ -226,6 +229,15 @@ internal fun MainActivity.startEmulation() {
         // DS Speed Mode runs at the speed this phone can hold (see DsSpeedController);
         // GB/GBA always run at the selected multiplier.
         val dsSpeed = if (currentPlatform == PLATFORM_DS) DsSpeedController(frameTimeNs) else null
+        // Real speed, frame cost, catch-up and lost time for the DS overlay.
+        val dsPerf = if (currentPlatform == PLATFORM_DS) DsPerfMonitor(frameTimeNs, dsState.perf) else null
+        // DS at 1x starts each frame on a display VSync (60/120 Hz panels), so
+        // no frame is ever shown twice; other panels keep the game's own clock.
+        val vsyncClock = if (currentPlatform == PLATFORM_DS) VsyncClock().also { it.start() } else null
+        val vsyncPacer = vsyncClock?.let { VsyncFramePacer(frameTimeNs, it) }
+        var vsyncLocked = false
+        var frameNotBeforeNs = 0L
+        dsState.resyncRequested = false
         var pacedSpeed = 1.0
         val performanceHints = EmulationPerformanceHints(this)
         val framePublishResult = GameplayFrameMailbox.PublishResult()
@@ -244,10 +256,30 @@ internal fun MainActivity.startEmulation() {
             val speed = EmulationSpeedPolicy.sanitize(activeEmulationSpeed)
             val turbo = speed > 1.0
 
+            if (dsState.resyncRequested) {
+                // A DS state load or rewind replaced the machine while the loop
+                // ran: start the frame clock from now (no catch-up burst for the
+                // time the load took) and drop audio from before the jump.
+                dsState.resyncRequested = false
+                framePacer.reset()
+                vsyncPacer?.reset()
+                frameNotBeforeNs = 0L
+                turboGovernor.reset()
+                behindSchedule = false
+                hiddenInARow = 0
+                audioController.resync()
+                dsPerf?.reset()
+            }
+
             if (kotlin.math.abs(speed - lastSpeed) > 0.0001) {
                 pacedSpeed = if (turbo && dsSpeed != null) dsSpeed.begin(speed) else speed
                 dsState.reachedSpeed = 0.0
                 framePacer.reset()
+                vsyncPacer?.reset()
+                // Speed Mode is never display-locked: no 0.29% audio nudge, no VSync gate.
+                vsyncLocked = false
+                dsState.perf.lockedHz = 0.0
+                frameNotBeforeNs = 0L
                 turboGovernor.reset()
                 turboSlicePlanner.reset(pacedSpeed, frameTimeNs, turboPresentationHz)
                 audioController.onSpeedChanged(speed)
@@ -325,8 +357,14 @@ internal fun MainActivity.startEmulation() {
                 if (!hiddenCatchUpFrame) {
                     gameplayFrameMailbox.publishLatest(framePixels, framePublishResult)
                     framePixels = framePublishResult.producerBuffer
-                    if (hasGameplayFramePresenter()) {
-                        gameplayFramePresenter.requestPresent(framePublishResult.generation)
+                    // Display-locked DS frames go straight to the GL thread once their
+                    // VSync slot is reached (at once at 60 Hz), not via the UI thread's
+                    // next VSync: about one refresh sooner on screen, same even rhythm.
+                    val presentedDirect = frameNotBeforeNs != 0L && vsyncPacer != null &&
+                        vsyncPacer.awaitPresentSlot() && shaderController.requestPresentLatest()
+                    if (!presentedDirect && hasGameplayFramePresenter()) {
+                        // Display-locked frames wait for their own VSync (0 = at once).
+                        gameplayFramePresenter.requestPresent(framePublishResult.generation, frameNotBeforeNs)
                     }
                 }
 
@@ -338,13 +376,21 @@ internal fun MainActivity.startEmulation() {
                 audioController.pump(
                     speed = speed,
                     flushOutput = true,
-                    turboAudioSpeed = if (turbo) dsSpeed?.audioSpeed else null
+                    turboAudioSpeed = if (turbo) dsSpeed?.audioSpeed else null,
+                    // Display-locked DS runs a little fast (0.29% at 60 Hz); read its audio as fast.
+                    clockRatio = if (vsyncLocked) vsyncPacer?.clockRatio ?: 1.0 else 1.0
                 )
             } else {
                 audioController.flushPendingOutput()
             }
 
             val totalWorkNs = (System.nanoTime() - workStartedNs).coerceAtLeast(coreWorkNs)
+            if (successful) {
+                dsPerf?.onSlice(
+                    framesThisSlice, totalWorkNs, hiddenCatchUpFrame,
+                    framePacer.reanchorCount + (vsyncPacer?.reanchorCount ?: 0L)
+                )
+            }
             performanceHints.report(
                 actualWorkNs = totalWorkNs,
                 desiredTargetNs = sliceCadenceNs
@@ -366,14 +412,32 @@ internal fun MainActivity.startEmulation() {
                 }
             } else {
                 if (successful && !hiddenCatchUpFrame) dsSpeed?.onNormalFrame(totalWorkNs)
-                behindSchedule = framePacer.waitForNext(
-                    sliceCadenceNs,
-                    TurboFramePolicy.precisionWindowNs(speed, normalPrecisionWindow)
-                )
+                val lockNow = vsyncPacer != null && EmulationSpeedPolicy.isNormal(speed) && vsyncPacer.refreshLock()
+                val vsyncResult = if (lockNow) {
+                    vsyncPacer!!.waitForNext(DS_CATCH_UP_FRAMES)
+                } else {
+                    VsyncFramePacer.STALLED
+                }
+                vsyncLocked = lockNow && vsyncResult != VsyncFramePacer.STALLED
+                dsState.perf.lockedHz = if (vsyncLocked) vsyncPacer!!.lockedHz else 0.0
+                if (vsyncLocked) {
+                    behindSchedule = vsyncResult == VsyncFramePacer.BEHIND
+                    frameNotBeforeNs = vsyncPacer!!.presentNotBeforeNs()
+                    // Keep the fallback clock current so a switch back is seamless.
+                    framePacer.reset()
+                } else {
+                    frameNotBeforeNs = 0L
+                    behindSchedule = framePacer.waitForNext(
+                        sliceCadenceNs,
+                        TurboFramePolicy.precisionWindowNs(speed, normalPrecisionWindow)
+                    )
+                }
             }
         }
 
         performanceHints.close()
+        vsyncClock?.stop()
+        dsState.perf.lockedHz = 0.0
         if (hasGameplayFramePresenter()) gameplayFramePresenter.setContinuousVsync(false)
         if (hasDisplayPerformanceManager()) displayPerformanceManager.applyGameplayMode(extremeTurbo = false)
         if (activeCoreFrameSkip != userFrameSkip) {
@@ -389,6 +453,7 @@ internal fun MainActivity.startEmulation() {
 
 internal fun MainActivity.stopEmulation() {
     if (hasGameplayFramePresenter()) gameplayFramePresenter.stop()
+    stopDsPerfOverlay()
     statistics.commit(romLoaded, currentRomId)
     if (localLinkActive) {
         try { setLocalLinkPaused(true) } catch (_: Throwable) {}

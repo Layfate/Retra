@@ -52,6 +52,7 @@ internal fun MainActivity.renderRewindScreen(dialog: Dialog) {
             val rewound = runCatching { rewindSeconds(seconds) }.getOrDefault(false)
             if (rewound) {
                 audioController.pauseAndFlush()
+                requestDsResyncIfNeeded(true)
                 RetraNotice.makeText(this, "Rewound $seconds seconds", RetraNotice.LENGTH_SHORT).show()
                 dialog.dismiss()
             } else {

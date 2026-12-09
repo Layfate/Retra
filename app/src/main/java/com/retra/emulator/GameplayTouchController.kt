@@ -66,6 +66,7 @@ internal fun MainActivity.bindDpad() {
     binding.dpadContainer.setOnTouchListener { view, event ->
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                view.requestLowLatencyTouch(event)
                 // ACTION_DOWN starts a new gesture. Clear any stale ownership that
                 // survived a malformed/interrupted stream before claiming it.
                 if (gameplayInputState.activeDpadPointerId != MotionEvent.INVALID_POINTER_ID || gameplayInputState.activeDpadMask != 0) {
@@ -240,6 +241,7 @@ internal fun MainActivity.bindKey(view: View, key: Int) {
     view.setOnTouchListener { v, event ->
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                v.requestLowLatencyTouch(event)
                 if (activePointerId != MotionEvent.INVALID_POINTER_ID || pressed) {
                     if (gestureGeneration == gameplayInputState.generation) finishGesture(v) else abandonGesture(v)
                 }
@@ -273,4 +275,14 @@ internal fun MainActivity.bindKey(view: View, key: Int) {
             else -> true
         }
     }
+}
+
+/**
+ * Android normally holds touches until the next display refresh and hands
+ * them over in one batch. For a gameplay control that is up to a whole
+ * refresh of extra delay, so ask for this gesture's touches as they happen.
+ * Call on ACTION_DOWN; it lasts until the gesture ends.
+ */
+internal fun View.requestLowLatencyTouch(event: MotionEvent) {
+    if (event.actionMasked == MotionEvent.ACTION_DOWN) requestUnbufferedDispatch(event)
 }

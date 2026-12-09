@@ -20,6 +20,9 @@ class GameplayFramePresenter(
     private val callbackScheduled = AtomicBoolean(false)
     private val continuousVsync = AtomicBoolean(false)
     private val latestVsyncTimeNs = AtomicLong(0L)
+    // Display-locked DS frames are shown no earlier than this VSync timestamp
+    // (0 = as soon as possible). See VsyncFramePacer.presentNotBeforeNs.
+    private val pendingNotBeforeNs = AtomicLong(0L)
     private val postFrameCallbackRunnable = Runnable {
         if (!active) {
             callbackScheduled.set(false)
@@ -41,6 +44,7 @@ class GameplayFramePresenter(
         // presenter's generation state as well so a new session can never inherit an
         // equal generation number and accidentally suppress its first completed frame.
         pendingGeneration.set(0L)
+        pendingNotBeforeNs.set(0L)
         presentedGeneration = -1L
         latestVsyncTimeNs.set(0L)
         callbackScheduled.set(false)
@@ -67,7 +71,16 @@ class GameplayFramePresenter(
     /** May be called from the emulator thread. Uses the mailbox generation so
      * repeated/coalesced requests cannot invent presentation work that does not
      * correspond to a completed emulator frame. */
-    fun requestPresent(generation: Long) {
+    fun requestPresent(generation: Long) = requestPresent(generation, 0L)
+
+    /**
+     * Like [requestPresent], but the frame is not shown before the VSync at
+     * [notBeforeNs]; the presenter keeps waiting VSync by VSync until then.
+     * The time is written before the generation, so a VSync that sees the
+     * new generation also sees its time.
+     */
+    fun requestPresent(generation: Long, notBeforeNs: Long) {
+        pendingNotBeforeNs.set(notBeforeNs)
         updatePendingGeneration(generation)
         if (!active) return
         scheduleNextVsync()
@@ -101,7 +114,7 @@ class GameplayFramePresenter(
         latestVsyncTimeNs.set(frameTimeNanos)
 
         val generation = pendingGeneration.get()
-        if (generation != presentedGeneration) {
+        if (generation != presentedGeneration && frameTimeNanos >= pendingNotBeforeNs.get()) {
             presentLatestFrame()
             presentedGeneration = generation
         }

@@ -29,6 +29,14 @@ internal class EmulationFramePacer(
     /** 0 = forgive late frames (GB/GBA); N = catch up on up to N frames (DS). */
     var catchUpFrames = 0L
 
+    /**
+     * Times the clock gave up on lost time (a stall too long to catch up on).
+     * Each one is game time, and audio, that was never produced; the DS
+     * performance overlay shows it.
+     */
+    var reanchorCount = 0L
+        private set
+
     fun reset() {
         nextDeadlineNanos = nanoTime()
         schedulerOversleepEstimateNanos = 0L
@@ -48,6 +56,7 @@ internal class EmulationFramePacer(
         if (catchUpFrames > 0L) {
             if (remaining < -(frameDurationNanos * catchUpFrames)) {
                 nextDeadlineNanos = nanoTime()
+                reanchorCount++
                 return false
             }
             if (remaining <= -frameDurationNanos) return true
@@ -58,6 +67,7 @@ internal class EmulationFramePacer(
         // "catch up" in a burst. Re-anchor timing and resume normal cadence.
         if (remaining < -(frameDurationNanos * MAX_LATE_FRAMES)) {
             nextDeadlineNanos = nanoTime()
+            reanchorCount++
             return false
         }
 

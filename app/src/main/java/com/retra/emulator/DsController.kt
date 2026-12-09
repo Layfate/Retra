@@ -39,6 +39,15 @@ internal class DsSessionState {
     var lidClosed = false
     /** Speed Mode speed the game really reaches on this phone (0 = not measured yet). */
     @Volatile var reachedSpeed = 0.0
+    /**
+     * Set by the UI thread after a state load or rewind; the emulation loop
+     * then restarts its frame clock and drops audio from before the jump.
+     */
+    @Volatile var resyncRequested = false
+    /** Latest performance window (see DsPerfMonitor). */
+    val perf = DsPerfSnapshot()
+    var overlayView: android.widget.TextView? = null
+    var overlayTicker: Runnable? = null
 }
 // Nintendo DS refresh: 33.513982 MHz / (355 dots * 263 lines * 6) = 59.8261 Hz.
 internal const val DS_FRAME_TIME_NS = 16_715_141L
@@ -59,6 +68,10 @@ internal object DsPrefs {
     const val JIT = "ds_jit_v1"
     const val FAST_MEMORY = "ds_fast_memory_v1"
     const val AUDIO_INTERPOLATION = "ds_audio_interpolation_v1"
+    /** Speed Mode sound: false = faster and higher (resampled), true = keep pitch (time stretch). */
+    const val KEEP_PITCH = "ds_keep_pitch_v1"
+    /** Performance overlay (speed, frame times, audio buffer, underruns) in DS games. */
+    const val PERF_OVERLAY = "ds_perf_overlay_v1"
 
     /**
      * DS games always render in HD: 3D at 2x (512x384 per screen) on the GPU.
@@ -92,6 +105,8 @@ internal object DsPrefs {
             "dsJit" -> editor.putBoolean(JIT, value.toBoolean())
             "dsFastMemory" -> editor.putBoolean(FAST_MEMORY, value.toBoolean())
             "dsAudioInterpolation" -> editor.putInt(AUDIO_INTERPOLATION, value.toIntOrNull()?.coerceIn(0, 4) ?: 0)
+            "dsSpeedSound" -> editor.putBoolean(KEEP_PITCH, value == "1")
+            "dsPerfOverlay" -> editor.putBoolean(PERF_OVERLAY, value.toBoolean())
             else -> return false
         }
         editor.apply()
@@ -141,6 +156,8 @@ internal fun MainActivity.putDsSettingsState(state: org.json.JSONObject) {
     state.put("dsJit", prefs.getBoolean(DsPrefs.JIT, true))
     state.put("dsFastMemory", prefs.getBoolean(DsPrefs.FAST_MEMORY, false))
     state.put("dsAudioInterpolation", prefs.getInt(DsPrefs.AUDIO_INTERPOLATION, 0).toString())
+    state.put("dsSpeedSound", if (prefs.getBoolean(DsPrefs.KEEP_PITCH, false)) "1" else "0")
+    state.put("dsPerfOverlay", prefs.getBoolean(DsPrefs.PERF_OVERLAY, false))
 }
 
 private fun MainActivity.dsOrientationPortrait(): Boolean =
@@ -155,6 +172,7 @@ internal fun MainActivity.applyDsCoreOptions() {
     set("retra.ds.jit", if (prefs.getBoolean(DsPrefs.JIT, true)) "1" else "0")
     set("retra.ds.fastmem", if (prefs.getBoolean(DsPrefs.FAST_MEMORY, false)) "1" else "0")
     set("retra.ds.interpolation", prefs.getInt(DsPrefs.AUDIO_INTERPOLATION, 0).toString())
+    set("retra.ds.keeppitch", if (prefs.getBoolean(DsPrefs.KEEP_PITCH, false)) "1" else "0")
     if (!isDsSession()) {
         // No DS game running: the frame size can change freely.
         applyDsLayoutOptions(dsOrientationPortrait())
@@ -328,6 +346,7 @@ internal fun MainActivity.bindDsTouchScreen() {
     var activePointer = MotionEvent.INVALID_POINTER_ID
     binding.gameScreenFrame.setOnTouchListener { view, event ->
         if (!isDsSession()) return@setOnTouchListener false
+        view.requestLowLatencyTouch(event)
 
         fun send(index: Int, down: Boolean): Boolean {
             val w = view.width.toFloat()
@@ -427,4 +446,12 @@ internal fun MainActivity.renderDsLayoutScreen(dialog: Dialog) {
     }
     dialog.setContentView(panel)
     sizeGameplayDialog(dialog)
+}
+
+/**
+ * A DS state load or rewind replaced the machine: ask the emulation loop to
+ * restart its frame clock and drop audio from before the jump.
+ */
+internal fun MainActivity.requestDsResyncIfNeeded(changed: Boolean) {
+    if (changed && isDsSession()) dsState.resyncRequested = true
 }

@@ -75,7 +75,7 @@ internal fun MainActivity.showGameplayMenu() {
     }
 
     renderGameplayMainMenu(dialog)
-    dialog.show()
+    showDialogKeepingGameplayFullscreen(dialog)
     sizeGameplayDialog(dialog)
 }
 
@@ -488,6 +488,7 @@ internal fun MainActivity.loadStateFromSlot(
         return false
     }
     val ok = try { quickLoadState(state.absolutePath) } catch (_: Throwable) { false }
+    requestDsResyncIfNeeded(ok)
     if (showNotice) {
         RetraNotice.makeText(
             this,

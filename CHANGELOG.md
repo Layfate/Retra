@@ -1,3 +1,15 @@
+## Retra v1.3.0 — Smooth, responsive DS with clean sound
+
+- Smoother Nintendo DS on 60 Hz and 120 Hz screens: at normal speed each DS frame now starts on a screen refresh, so every frame stays on screen for exactly the same time. The small hitch about every 6 seconds (the DS's 59.83 fps drifting against a 60 Hz screen) is gone. The game runs 0.29% faster (60 fps), which cannot be seen, and its sound is played 0.29% faster to match. 90 and 144 Hz screens and Speed Mode keep the DS's own clock.
+- More responsive controls: on-screen buttons, the D-pad and the DS touch screen receive touches the moment they happen instead of once per screen refresh, and DS frames go to the GPU as soon as they are done instead of waiting for the interface thread. Games should react about one to two refreshes sooner.
+- Cleaner DS sound: the playback rate follows how full the audio buffer is (at most ±0.5%, too little to hear), so small timing differences between the DS and the phone no longer empty or overflow the buffer and cause gaps or crackle. After a gap, sound restarts with half the buffer instead of waiting for all of it.
+- One high-quality resampler for DS sound at every speed. Speed Mode sound is cleaner, and a new **Speed Mode sound** setting can keep the original pitch while fast-forwarding instead of making it higher.
+- Loading a DS state or rewinding no longer causes a burst of catch-up frames or old sound.
+- New **Performance overlay** for DS (DS settings): real speed, frame cost, catch-up frames, pacing, audio buffer and gaps, to see what a phone can hold.
+- DS controller default at full size: the D-pad and X/Y/A/B at 100%, the menu button centred above them, Select and Start centred at the bottom; landscape puts the menu at the top centre. The shared DS controller layout is reset once so the new default appears; DS screen size and per-game layouts are kept.
+- Full screen stays full screen: the status bar and navigation bar are hidden again after rotating, after the in-game menu or a dialog, after the notification shade or recents, and when coming back from another app. The in-game menu opens without bringing them back.
+- `versionName 1.3.0`, `versionCode 463`.
+
 ## Retra v1.2.5 — DraStic-style DS controller, HD by default
 
 - New Nintendo DS controller in the style of DraStic: a grey cross D-pad, grey round X, Y, A and B in a diamond (X top, Y left, A right, B bottom), small rectangular Start and Select, and a round menu button. GB, GBC and GBA games keep the Retra controller.
