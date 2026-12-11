@@ -14,17 +14,42 @@ Retra's native emulator integration is built around the mGBA emulator core.
 
 When building or redistributing Retra with mGBA, retain the mGBA license and notices from the exact source revision used for the build. Retra does not claim ownership of mGBA.
 
+## PokeDaisy (Nintendo DS backend)
+
+Retra's Nintendo DS backend (`app/src/main/cpp/nds/`: the session, the melonDS and DSperate frontends, the OpenGL ES compositor, the battery-save writer, `dsperate.cmake` and `dsperate_android.h`) and the melonDS patches in `third_party/patches/melonds-pokedaisy*.patch` are derived from PokeDaisy.
+
+- Project: PokeDaisy
+- Upstream: https://pokedaisy.com — source: https://gitlab.com/pokedaisy/pokedaisy (Retra ported from commit `645a000e`)
+- Copyright: (C) 2026 Lidor Itzhari
+- License: GNU General Public License version 3, with an additional term under section 7(b): the attribution below must be preserved in the NOTICE file, in the README and on any credits / About screen.
+
+> Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
+
+Retra keeps it in `NOTICE`, `README.md` and both About screens.
+
 ## melonDS (Nintendo DS core)
 
-Retra's Nintendo DS support is built on the melonDS emulator core, compiled into `libemulator.so` for arm64-v8a and x86_64.
+Retra's main Nintendo DS core is melonDS, compiled into `libemulator.so` for arm64-v8a and x86_64 (where it has a JIT recompiler), with PokeDaisy's patches applied (`tools/prepare_melonds.py`): its OpenGL renderer ported to OpenGL ES 3.2, frame skipping for frames nobody sees, ROMs as owned buffers, a plain `NDS::Current` and a savestate fix.
 
 - Project: melonDS
 - Upstream: https://github.com/melonDS-emu/melonDS
 - Copyright: the melonDS team (Arisotura and contributors)
 - License: GNU General Public License v3.0 or later (GPL-3.0-or-later)
-- Retra pinned revision: tag 1.1, `b86390e4428bf38ce4c1ce0e9ca446d6d25955e8` (see `third_party/melonDS.lock`; fetch with `tools/prepare_melonds.py`)
+- Retra pinned revision: tag 1.1, `b86390e4428bf38ce4c1ce0e9ca446d6d25955e8` (see `third_party/melonDS.lock`; fetch and patch with `tools/prepare_melonds.py`)
+- Built with its bundled FatFs (ChaN, FatFs license), Teakra (MIT), xxHash (BSD-2-Clause), tiny-AES-c (The Unlicense), SHA-1 by Steve Reid (public domain) and Dolphin's ARM64 emitter (GPL-2.0-or-later). Its recorded microphone "blow" sample (`src/frontend/mic_blow.h`) is used for the DS microphone button.
 
 melonDS is GPL-3.0. A Retra build that includes it is a combined work that must be distributed under GPL-3.0 terms (Retra's MPL-2.0 code permits this as a "Larger Work"), including offering the complete corresponding source. Retra does not claim ownership of melonDS.
+
+## DSperate (lightweight Nintendo DS core)
+
+Retra's second Nintendo DS core, for weaker devices and the one 32-bit (armeabi-v7a) phones run; built for arm64-v8a, armeabi-v7a and x86_64 (its core library only, never its frontends).
+
+- Project: DSperate
+- Upstream: https://github.com/beebono/DSperate
+- Copyright: (C) 2026 DSperate contributors
+- License: GNU General Public License v3.0 or later (GPL-3.0-or-later)
+- Retra pinned revision: `ecb27c96a80dd2c4bf31a0316f9eef9354d73e04` (see `third_party/dsperate.lock`; fetch with `tools/prepare_dsperate.py`). Built unmodified: the few fixes the NDK's clang needs are applied to copies in the build directory by `app/src/main/cpp/nds/dsperate.cmake`.
+- Bundled components: FreeBIOS, Copyright (c) 2013 Gilead Kutnick, BSD-2-Clause (`src/core/bios/LICENSE.freebios`); miniz, MIT (`src/core/cart/miniz/LICENSE`); tiny-AES-c, The Unlicense; DSi font tables with the Noto Sans (OFL-1.1) and WenQuanYi Micro Hei (GPL-3.0-or-later with font exception) notices under `src/core/io/dsi_font`.
 
 ## glslang and SPIRV-Cross (RetroArch .slang shaders)
 

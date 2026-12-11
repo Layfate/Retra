@@ -149,26 +149,51 @@ add_subdirectory(
 )
 
 # ============================================================
-# NINTENDO DS (melonDS)
+# NINTENDO DS (melonDS + DSperate)
 # ============================================================
 #
-# DS games run on melonDS (GPL-3.0), pinned in third_party/melonDS.lock and
-# fetched with tools/prepare_melonds.py. melonDS only has a JIT recompiler for
-# arm64 and x86_64; its interpreter is far too slow for phones, so the DS core
-# is built for those two ABIs only. 32-bit builds compile ds_core.cpp without
-# RETRA_DS_ENABLED (stubs only) and Retra reports DS as unsupported there.
+# Retra's DS backend (nds/, rebuilt on PokeDaisy's DS cores, GPL-3.0-or-later):
+#
+#  - melonDS (GPL-3.0), pinned in third_party/melonDS.lock, with PokeDaisy's
+#    patches (third_party/patches) applied by tools/prepare_melonds.py: its
+#    OpenGL renderer on OpenGL ES 3, frame skip for frames nobody sees, a
+#    plain NDS::Current. Built where melonDS has a JIT: arm64-v8a, x86_64.
+#  - DSperate (GPL-3.0-or-later), pinned in third_party/dsperate.lock and
+#    fetched with tools/prepare_dsperate.py: the lightweight core, with ARMv8
+#    and ARMv7 recompilers. Built for arm64-v8a, armeabi-v7a and x86_64, so
+#    32-bit phones play DS games too.
+#
+# Builds without either source compile the backend as stubs and report DS as
+# unsupported.
 set(RETRA_MELONDS_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/melonDS"
     CACHE PATH "Path to the melonDS source checkout")
-set(RETRA_DS_ENABLED OFF)
+set(RETRA_DSPERATE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/dsperate"
+    CACHE PATH "Path to the DSperate source checkout")
+set(RETRA_NDS_MELONDS OFF)
+set(RETRA_NDS_DSPERATE OFF)
 if(ANDROID_ABI STREQUAL "arm64-v8a" OR ANDROID_ABI STREQUAL "x86_64")
     if(EXISTS "${RETRA_MELONDS_SOURCE_DIR}/src/NDS.cpp")
-        set(RETRA_DS_ENABLED ON)
+        # The patched tree is required: the backend uses what the patches add.
+        file(READ "${RETRA_MELONDS_SOURCE_DIR}/src/GPU.h" RETRA_MELONDS_GPU_H)
+        string(FIND "${RETRA_MELONDS_GPU_H}" "SkipDrawNext" RETRA_MELONDS_PATCHED)
+        if(RETRA_MELONDS_PATCHED EQUAL -1)
+            message(FATAL_ERROR "third_party/melonDS is not patched for Retra. Run: python tools/prepare_melonds.py")
+        endif()
+        set(RETRA_NDS_MELONDS ON)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${RETRA_MELONDS_SOURCE_DIR}/src/GPU.h")
     else()
-        message(WARNING "melonDS source is missing; DS support is disabled. Run tools/prepare_melonds.py.")
+        message(WARNING "melonDS source is missing; the melonDS core is not built. Run tools/prepare_melonds.py.")
+    endif()
+endif()
+if(ANDROID_ABI STREQUAL "arm64-v8a" OR ANDROID_ABI STREQUAL "armeabi-v7a" OR ANDROID_ABI STREQUAL "x86_64")
+    if(EXISTS "${RETRA_DSPERATE_SOURCE_DIR}/src/core/nds.h")
+        set(RETRA_NDS_DSPERATE ON)
+    else()
+        message(WARNING "DSperate source is missing; the DSperate core is not built. Run tools/prepare_dsperate.py.")
     endif()
 endif()
 
-if(RETRA_DS_ENABLED)
+if(RETRA_NDS_MELONDS)
     include(CheckLibraryExists)
     list(APPEND CMAKE_MODULE_PATH "${RETRA_MELONDS_SOURCE_DIR}/cmake")
     if(ANDROID_ABI STREQUAL "arm64-v8a")
@@ -181,8 +206,8 @@ if(RETRA_DS_ENABLED)
     set(ENABLE_JIT ON CACHE BOOL "" FORCE)
     set(ENABLE_JIT_PROFILING OFF CACHE BOOL "" FORCE)
     # melonDS's own OpenGL switch builds the desktop GL path (glad, GL 3.2,
-    # compute renderer). Retra adds just the OpenGL 3D renderer and compositor
-    # below and builds them against OpenGL ES 3 instead.
+    # compute renderer). Retra adds just the OpenGL 3D renderer and its
+    # support code below, built against OpenGL ES 3.2 (the patch's GLES port).
     set(ENABLE_OGLRENDERER OFF CACHE BOOL "" FORCE)
     set(ENABLE_GDBSTUB OFF CACHE BOOL "" FORCE)
     set(TEAKRA_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
@@ -193,26 +218,25 @@ if(RETRA_DS_ENABLED)
             "${CMAKE_CURRENT_BINARY_DIR}/melonDS"
             EXCLUDE_FROM_ALL
     )
-    # HD (upscaled) DS 3D: melonDS's OpenGL renderer on OpenGL ES 3.
-    # retra_gles_shim.h maps the desktop-only calls, ds_gl_support.cpp
-    # replaces OpenGLSupport.cpp and translates the shaders to GLSL ES 3.00
-    # (checked on the host by tools/ds-gles-shaders). melonDS stays unmodified.
-    set(RETRA_DS_GL_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ds_gl")
     target_sources(core PRIVATE
             "${RETRA_MELONDS_SOURCE_DIR}/src/GPU_OpenGL.cpp"
             "${RETRA_MELONDS_SOURCE_DIR}/src/GPU3D_OpenGL.cpp"
-            "${RETRA_DS_GL_DIR}/ds_gl_support.cpp"
-            "${RETRA_DS_GL_DIR}/ds_gl_translate.cpp"
-            "${RETRA_DS_GL_DIR}/ds_gles_shim.cpp"
-            "${RETRA_DS_GL_DIR}/ds_hd.cpp")
-    target_include_directories(core PUBLIC "${RETRA_DS_GL_DIR}" PRIVATE "${RETRA_MELONDS_SOURCE_DIR}/src")
+            "${RETRA_MELONDS_SOURCE_DIR}/src/OpenGLSupport.cpp")
     target_compile_definitions(core PUBLIC
             OGLRENDERER_ENABLED
-            [[MELONDS_GL_HEADER="retra_gles_shim.h"]])
+            MELONDS_GLES
+            [[MELONDS_GL_HEADER=<GLES3/gl32.h>]])
     target_link_libraries(core PUBLIC GLESv3 EGL)
-    message(STATUS "Retra DS core (melonDS): enabled for ${ANDROID_ABI}")
+    message(STATUS "Retra DS core melonDS (PokeDaisy patches): enabled for ${ANDROID_ABI}")
 else()
-    message(STATUS "Retra DS core (melonDS): disabled for ${ANDROID_ABI}")
+    message(STATUS "Retra DS core melonDS: not built for ${ANDROID_ABI}")
+endif()
+
+if(RETRA_NDS_DSPERATE)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/nds/dsperate.cmake")
+    message(STATUS "Retra DS core DSperate: enabled for ${ANDROID_ABI}")
+else()
+    message(STATUS "Retra DS core DSperate: not built for ${ANDROID_ABI}")
 endif()
 
 # ============================================================
@@ -266,12 +290,23 @@ target_link_libraries(
         ${log-lib}
 )
 
-if(RETRA_DS_ENABLED)
-    target_sources(emulator PRIVATE ds_core.cpp ds_platform.cpp)
-    target_compile_definitions(emulator PRIVATE RETRA_DS_ENABLED=1)
+# The DS session and both cores' frontends (always compiled: stubs without a core).
+target_sources(emulator PRIVATE
+        nds/retra_nds.cpp
+        nds/nds_gl.cpp
+        nds/nds_melonds.cpp
+        nds/nds_melonds_platform.cpp
+        nds/nds_dsperate.cpp)
+target_link_libraries(emulator android EGL GLESv3)
+if(RETRA_NDS_MELONDS)
+    target_compile_definitions(emulator PRIVATE RETRA_NDS_MELONDS=1)
+    target_include_directories(emulator PRIVATE "${RETRA_MELONDS_SOURCE_DIR}/src")
     target_link_libraries(emulator core dl)
-else()
-    target_sources(emulator PRIVATE ds_core.cpp)
+endif()
+if(RETRA_NDS_DSPERATE)
+    target_compile_definitions(emulator PRIVATE RETRA_NDS_DSPERATE=1)
+    target_include_directories(emulator PRIVATE "${RETRA_DSPERATE_SOURCE_DIR}/src")
+    target_link_libraries(emulator dsperate_core)
 endif()
 
 # Google Play / Android 15+ native compatibility: keep the final shared object

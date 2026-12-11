@@ -2,119 +2,146 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
+const exists = p => fs.existsSync(path.join(root, p));
+const fnBody = (src, signature) => {
+  const start = src.indexOf(signature);
+  assert.ok(start >= 0, signature);
+  return src.slice(start, src.indexOf('\n}\n', start));
+};
 
-test('DS HD builds melonDS OpenGL renderer against OpenGL ES 3 without modifying melonDS', () => {
-  const cmake = read('app/src/main/cpp/CMakeLists.txt');
-  // melonDS's own switch (desktop GL + glad + compute) stays off ...
+const cmake = read('app/src/main/cpp/CMakeLists.txt');
+const nativeLib = read('app/src/main/cpp/native-lib.cpp');
+const core = read('app/src/main/cpp/nds/retra_nds.cpp');
+const melon = read('app/src/main/cpp/nds/nds_melonds.cpp');
+const dsperate = read('app/src/main/cpp/nds/nds_dsperate.cpp');
+const gl = read('app/src/main/cpp/nds/nds_gl.cpp');
+
+test('the old DS backend (shim, shader translator, readback HD) is gone', () => {
+  for (const file of ['app/src/main/cpp/ds_core.cpp', 'app/src/main/cpp/ds_core.h', 'app/src/main/cpp/ds_platform.cpp',
+    'app/src/main/cpp/ds_gl', 'app/src/main/cpp/ds_audio_dsp.h', 'tools/ds-gles-shaders']) {
+    assert.ok(!exists(file), file);
+  }
+  assert.doesNotMatch(cmake, /\bds_core\.cpp|\bds_gl\b|retra_gles_shim|RETRA_DS_ENABLED/);
+  assert.doesNotMatch(nativeLib, /retra_ds::|ds_core\.h/);
+  const workflow = read('.github/workflows/regression.yml');
+  assert.doesNotMatch(workflow, /ds-gles-shaders/);
+  assert.equal(workflow, read('regression.yml'));
+});
+
+test('melonDS is built with PokeDaisy patches: OpenGL ES 3.2 renderer, frame skip, plain NDS::Current', () => {
+  for (const patch of ['melonds-pokedaisy.patch', 'melonds-pokedaisy-mmap.patch', 'melonds-pokedaisy-metal.patch']) {
+    assert.ok(exists(`third_party/patches/${patch}`), patch);
+  }
+  const main = read('third_party/patches/melonds-pokedaisy.patch');
+  assert.match(main, /SkipDrawNext/);
+  assert.match(main, /BlitHook/);
+  const prepare = read('tools/prepare_melonds.py');
+  assert.match(prepare, /"melonds-pokedaisy\.patch",\n\s*"melonds-pokedaisy-mmap\.patch",\n\s*"melonds-pokedaisy-metal\.patch",/);
+  assert.match(prepare, /"apply", "--check"/);
+  assert.match(prepare, /"reset", "--hard", revision/);
+  // melonDS's own desktop GL switch stays off; Retra adds the renderer against GLES 3.2.
   assert.match(cmake, /set\(ENABLE_OGLRENDERER OFF CACHE BOOL "" FORCE\)/);
-  // ... Retra adds just the GL 3D renderer + compositor, the GLES shim and the shader translator.
-  for (const file of ['GPU_OpenGL.cpp', 'GPU3D_OpenGL.cpp']) {
+  for (const file of ['GPU_OpenGL.cpp', 'GPU3D_OpenGL.cpp', 'OpenGLSupport.cpp']) {
     assert.match(cmake, new RegExp(`\\$\\{RETRA_MELONDS_SOURCE_DIR\\}/src/${file.replace('.', '\\.')}`));
   }
-  const glSources = /target_sources\(core PRIVATE([\s\S]*?)\)/.exec(cmake)[1];
-  assert.doesNotMatch(glSources, /GPU3D_Compute\.cpp|OpenGLSupport\.cpp|glad/);
-  for (const file of ['ds_gl_support.cpp', 'ds_gl_translate.cpp', 'ds_gles_shim.cpp', 'ds_hd.cpp']) {
-    assert.match(cmake, new RegExp(`\\$\\{RETRA_DS_GL_DIR\\}/${file.replace('.', '\\.')}`));
-  }
-  assert.match(cmake, /MELONDS_GL_HEADER="retra_gles_shim\.h"/);
+  assert.match(cmake, /MELONDS_GLES/);
+  assert.match(cmake, /MELONDS_GL_HEADER=<GLES3\/gl32\.h>/);
   assert.match(cmake, /target_link_libraries\(core PUBLIC GLESv3 EGL\)/);
-  // prepare_melonds.py refuses a modified checkout, so the port must live in Retra's files.
-  assert.match(read('tools/prepare_melonds.py'), /tracked local modifications/);
+  // An unpatched checkout fails the configure instead of building the old renderer.
+  assert.match(cmake, /string\(FIND "\$\{RETRA_MELONDS_GPU_H\}" "SkipDrawNext" RETRA_MELONDS_PATCHED\)/);
+  assert.match(cmake, /message\(FATAL_ERROR "third_party\/melonDS is not patched for Retra/);
 });
 
-test('GLES shim maps every desktop-only call melonDS renderer makes', () => {
-  const shim = read('app/src/main/cpp/ds_gl/retra_gles_shim.h');
-  assert.match(shim, /#include <GLES3\/gl3\.h>/);
-  for (const fn of ['DepthRange', 'ClearDepth', 'DrawBuffer', 'MapBuffer', 'UnmapBuffer', 'ReadPixels',
-    'TexImage2D', 'TexSubImage2D', 'FramebufferTexture', 'ColorMaski', 'BindFragDataLocation']) {
-    assert.match(shim, new RegExp(`#define gl${fn} retra_gl::${fn}\\b`), fn);
-  }
-  const impl = read('app/src/main/cpp/ds_gl/ds_gles_shim.cpp');
-  // Indexed colour masks come from ES 3.2 or the EXT/OES extension; without them HD is unavailable.
-  // Only a name the driver reports is looked up (eglGetProcAddress may hand out stubs).
-  assert.match(impl, /if \(major > 3 \|\| \(major == 3 && minor >= 2\)\) \{\n\s*entryPoint = "glColorMaski";/);
-  assert.match(impl, /"GL_EXT_draw_buffers_indexed"\) == 0\) entryPoint = "glColorMaskiEXT"/);
-  assert.match(impl, /"GL_OES_draw_buffers_indexed"\) == 0\) entryPoint = "glColorMaskiOES"/);
-  // The DS palette (1_5_5_5_REV) is repacked as ES RGB5_A1 / 5_5_5_1 with the same normalised values.
-  assert.match(impl, /GL_UNSIGNED_SHORT_5_5_5_1/);
-  // BGRA reads become RGBA reads with a red/blue swap.
-  assert.match(impl, /::glReadPixels\(x, y, width, height, GL_RGBA, type, pixels\)/);
+test('melonDS runs its ARM64 JIT with fast memory, off only where it cannot work', () => {
+  assert.match(cmake, /set\(ENABLE_JIT ON CACHE BOOL "" FORCE\)/);
+  assert.match(melon, /args\.JIT = JITArgs\{32, true, true, options\.fastMemory && !translated\};/);
+  assert.match(melon, /__system_property_get\("ro\.product\.cpu\.abi", abi\)/);
+  assert.match(core, /bool gFastMemory = true;/);
+  const ds = read('app/src/main/java/com/retra/emulator/DsController.kt');
+  assert.match(ds, /const val FAST_MEMORY_DEFAULT = true/);
+  assert.match(ds, /set\("retra\.ds\.fastmem", if \(prefs\.getBoolean\(DsPrefs\.FAST_MEMORY, DsPrefs\.FAST_MEMORY_DEFAULT\)\) "1" else "0"\)/);
+  // Software 3D on melonDS's render thread beside the emulation.
+  assert.match(melon, /SetThreaded\(threaded3D_, nds_->GPU\)/);
 });
 
-test('shader translator targets GLSL ES 3.00 with explicit output locations and a host check', () => {
-  const translate = read('app/src/main/cpp/ds_gl/ds_gl_translate.cpp');
-  assert.match(translate, /#version 300 es\\n/);
-  assert.match(translate, /precision highp usampler2D;/);
-  assert.match(translate, /layout\(location = /);
-  const support = read('app/src/main/cpp/ds_gl/ds_gl_support.cpp');
-  assert.match(support, /TranslateShaderToGles\(vs, false, \{\}\)/);
-  assert.match(support, /TranslateShaderToGles\(fs, true, outputs\)/);
-  // CI compiles and links every translated program with glslang.
-  const workflow = read('.github/workflows/regression.yml');
-  assert.match(workflow, /bash tools\/ds-gles-shaders\/check\.sh/);
-  assert.equal(workflow, read('regression.yml'));
-  const validator = read('tools/ds-gles-shaders/validate_ds_gles_shaders.cpp');
-  for (const name of ['kClearFS', 'kRenderFS_ZO', 'kRenderFS_WSM', 'kFinalPassEdgeFS', 'kFinalPassFogFS', 'kCompositorFS_Nearest']) {
-    assert.match(validator, new RegExp(name));
-  }
-  assert.match(validator, /EEsProfile/);
+test('DSperate is the lightweight core and the one 32-bit phones run', () => {
+  assert.match(read('third_party/dsperate.lock'), /repository=https:\/\/github\.com\/beebono\/DSperate\.git/);
+  assert.ok(exists('tools/prepare_dsperate.py'));
+  assert.match(cmake, /ANDROID_ABI STREQUAL "armeabi-v7a"/);
+  assert.match(cmake, /include\("\$\{CMAKE_CURRENT_SOURCE_DIR\}\/nds\/dsperate\.cmake"\)/);
+  const glue = read('app/src/main/cpp/nds/dsperate.cmake');
+  assert.match(glue, /set\(DSPERATE_HOST_ARM32 ON\)/);
+  assert.match(glue, /dsperate_android\.h/);
+  assert.match(dsperate, /ds::jit::attach\(\*nds_, true, true\)/);
+  assert.match(dsperate, /n\.gpu\.set_frame_skip\(!drawNext\);/);
+  // A save of another size is never cut or padded and written back.
+  assert.match(dsperate, /load_save\(save\.data\(\), save\.size\(\)\)\.fitted/);
+  // The user picks the core (applies to the next game); auto = melonDS where built.
+  assert.match(core, /key == "retra\.ds\.core"/);
+  assert.match(core, /return melonDSBuilt\(\) \? CORE_MELONDS : CORE_DSPERATE;/);
+  assert.match(read('.github/workflows/regression.yml'), /python3 tools\/prepare_dsperate\.py/);
 });
 
-test('DS core picks the OpenGL renderer for 2-4x and falls back to software 3D', () => {
-  const core = read('app/src/main/cpp/ds_core.cpp');
+test('HD frames go straight from melonDS to the game view SurfaceTexture, no readback', () => {
+  // Our own EGL context, ES 3.2 first; window surface swap interval 0 so the
+  // SurfaceTexture always holds the newest frame.
+  assert.match(gl, /EGL_CONTEXT_MAJOR_VERSION_KHR|EGL_CONTEXT_CLIENT_VERSION/);
+  assert.match(gl, /eglCreateWindowSurface/);
+  assert.match(gl, /eglSwapInterval\(gl\.dpy, 0\)/);
+  assert.match(gl, /r->BlitHook = onBlit;/);
+  assert.match(gl, /bool present\(NDS& nds, const Layout& layout\)/);
+  // The facade presents, and reads back only without a visible surface.
+  const run = fnBody(core, 'FrameResult runFrame(');
+  assert.match(run, /if \(core\.presentGpu\(toLayout\(c\)\)\) \{/);
+  assert.match(run, /return FRAME_SURFACE;/);
+  assert.match(run, /core\.readbackGpu\(toLayout\(c\), reinterpret_cast<uint32_t\*>\(pixels\)\)/);
+  // JNI hands the view's Surface to the core and reports where each frame went.
+  assert.match(nativeLib, /ANativeWindow_fromSurface\(env, surface\)/);
+  assert.match(nativeLib, /Java_com_retra_emulator_DsNative_dsLastFrame/);
+  assert.match(nativeLib, /Java_com_retra_emulator_DsNative_dsCaptureFrame/);
+  // No JNI critical section is held while a frame is emulated.
+  const turbo = /Java_com_retra_emulator_MainActivity_runTurboSlice\([\s\S]*?\n\}\n/.exec(nativeLib)[0];
+  assert.doesNotMatch(turbo.slice(turbo.indexOf('retra_nds::active()'), turbo.indexOf('if (!core)')), /GetPrimitiveArrayCritical/);
+  // Kotlin: a SurfaceTexture on the GL view, copied GPU-side into the shader pipeline's input.
+  const view = read('app/src/main/java/com/retra/emulator/ShaderGameView.kt');
+  assert.match(view, /SurfaceTexture\(dsOesTexture\)/);
+  assert.match(view, /DsNative\.dsSetSurface\(surface\)/);
+  assert.match(view, /if \(reusableMailboxFrame\.external\) \{\n\s*copyDsFrame\(/);
+  assert.match(view, /samplerExternalOES/);
+  assert.match(view, /val enabled = surfaceAlive && isShown && rendererImpl\.hasDsSurface\(\)/);
+  const session = read('app/src/main/java/com/retra/emulator/EmulationSessionManager.kt');
+  assert.match(session, /framePublishResult\.external = dsFrame == DsNative\.FRAME_SURFACE/);
+  // Snapshots (state thumbnails, shader switch) read such a frame back.
+  assert.match(read('app/src/main/java/com/retra/emulator/GameplayController.kt'), /copyPresentedOrLatest\(\)\?\.withDsPixels\(\)/);
+});
+
+test('DS core picks the GPU renderer for 2-4x and falls back to software 3D', () => {
   assert.match(core, /int gRenderScale = 2;/);
   assert.match(core, /key == "retra\.ds\.resolution"/);
-  assert.match(core, /if \(scale > 1 && retra_ds_hd::ensureContext\(\)\)/);
-  assert.match(core, /GLRenderer::New\(\)/);
-  assert.match(core, /nds\.GPU\.SetRenderer3D\(std::make_unique<SoftRenderer>\(\)\)/);
-  // Threaded 3D only applies to the software renderer.
-  assert.match(core, /if \(current\.Accelerated\) return;/);
-  // HD frames are laid out at the render scale and capped so they stay cheap to stream.
+  assert.match(gl, /GLRenderer::New\(\)/);
+  assert.match(gl, /nds\.GPU\.SetRenderer3D\(std::make_unique<SoftRenderer>\(\)\)/);
+  // HD frames are laid out at the render scale and capped.
   assert.match(core, /constexpr long MAX_HD_FRAME_PIXELS = 1024L \* 1536L;/);
-  assert.match(core, /composeFor\(gLayout, gSwap, gGap, s\.gl \? s\.scale : 1\)/);
-  // Only the final frame of a fast-forward slice is composed and read back,
-  // through pixel-buffer objects: direct at first, pipelined when frames run
-  // over budget and in fast-forward.
-  assert.match(core, /void runFrame\(uint32_t keys, bool present\)/);
-  assert.match(core, /retra_ds_hd::compose\(width, height, s\.scale, top, bottom\)/);
-  assert.match(core, /const bool pipelined = s\.pipelined \|\| turbo;/);
-  assert.match(core, /retra_ds_hd::readPrevious\(/);
-  assert.match(core, /retra_ds_hd::readLatest\(/);
-  const nativeLib = read('app/src/main/cpp/native-lib.cpp');
-  assert.match(nativeLib, /retra_ds::runFrame\(heldKeys \| tappedKeys, captureVideo == JNI_TRUE && i == frames - 1\)/);
-  assert.doesNotMatch(nativeLib, /retra_ds::runFrames\(1,/);
-  // Every entry that can touch melonDS's GL objects holds the context.
-  for (const fn of ['shutdown', 'reset', 'saveState', 'loadState']) {
-    // The multi-line definition (the 32-bit stubs are one-liners).
-    const body = new RegExp(`\\n(?:bool|void) ${fn}\\([^)]*\\) \\{\\n([\\s\\S]*?)\\n\\}\\n`).exec(core);
-    assert.ok(body, fn);
-    assert.match(body[1], /retra_ds_hd::Scope gl;/, fn);
+  // Every melonDS entry that can touch its GL objects holds the context.
+  for (const fn of ['bool saveState(std::vector<uint8_t>& out)', 'bool loadState(const uint8_t* data, size_t size)', 'void reset()']) {
+    assert.match(fnBody(melon, fn), /gl::Scope scope;/, fn);
   }
-  const hd = read('app/src/main/cpp/ds_gl/ds_hd.cpp');
-  assert.match(hd, /EGL_CONTEXT_CLIENT_VERSION, 3/);
-  assert.match(hd, /eglCreatePbufferSurface/);
-  assert.match(hd, /194\.0f \/ rows/); // bottom screen starts 2 rows (x scale) below the top one
-  assert.match(hd, /GL_PIXEL_PACK_BUFFER/);
-  assert.match(hd, /glFenceSync\(GL_SYNC_GPU_COMMANDS_COMPLETE, 0\)/);
-  assert.match(hd, /glMapBufferRange\(GL_PIXEL_PACK_BUFFER/);
+  assert.match(fnBody(core, 'FrameResult runFrame('), /if \(core\.usesGl\(\) && !gSliceGl\) scope\.emplace\(\);/);
 });
 
 test('DS touch never takes the core lock; rewind and cheats work on DS', () => {
-  const core = read('app/src/main/cpp/ds_core.cpp');
-  const nativeLib = read('app/src/main/cpp/native-lib.cpp');
   const touchJni = /Java_com_retra_emulator_DsNative_dsTouch\([\s\S]*?\n\}/.exec(nativeLib)[0];
   assert.doesNotMatch(touchJni, /lock_guard/);
-  assert.match(core, /void applyPendingTouch\(Session& s\)/);
+  assert.match(core, /void takeTouch\(Session& s\)/);
   assert.match(core, /gTouchPress\.exchange\(0/); // a tap shorter than a frame still lands
   // Rewind: DS snapshots once a second, routed by the shared JNI entry points.
   assert.match(core, /constexpr int64_t REWIND_INTERVAL_MS = 1000;/);
   assert.match(core, /captureRewind\(s\);/);
-  assert.match(nativeLib, /if \(retra_ds::active\(\)\) return static_cast<jint>\(retra_ds::rewindAvailableSeconds\(\)\);/);
-  assert.match(nativeLib, /retra_ds::rewindBySeconds\(static_cast<int>\(seconds\)\)/);
+  assert.match(nativeLib, /if \(retra_nds::active\(\)\) return static_cast<jint>\(retra_nds::rewindAvailableSeconds\(\)\);/);
+  assert.match(nativeLib, /retra_nds::rewindBySeconds\(static_cast<int>\(seconds\)\)/);
   // Action Replay DS accepts 16-digit pairs and label lines.
   assert.match(core, /if \(longestHexRun >= 8\) return false;/);
   // GB/GBA-only Link rows are hidden for DS games.
@@ -125,6 +152,45 @@ test('DS touch never takes the core lock; rewind and cheats work on DS', () => {
   assert.match(cheats, /listOf\("Rename", "Edit code", "Delete"\)/);
 });
 
+test('DS audio reads never wait for the core lock', () => {
+  for (const fn of ['readAudioSamples(', 'readAudioSamplesAtSpeed(']) {
+    const body = new RegExp(`Java_com_retra_emulator_MainActivity_${fn.replace('(', '\\(')}[\\s\\S]*?\\n\\}\\n`).exec(nativeLib)[0];
+    const ds = body.indexOf('if (retra_nds::active()) return readDsAudio(');
+    const lock = body.indexOf('std::lock_guard<std::mutex> lock(coreMutex);');
+    assert.ok(ds > 0 && lock > ds, fn);
+  }
+  assert.match(nativeLib, /gDsAudioOutputRate\.store\(requestedAudioOutputRateLocked\(\)/);
+});
+
+test('battery saves are written off the emulation thread, whole, and survive state loads', () => {
+  const save = read('app/src/main/cpp/nds/nds_save.h');
+  assert.match(save, /mkstemp/);
+  assert.match(save, /fsync\(fd\)/);
+  assert.match(save, /std::rename\(temporary\.c_str\(\), destination\.c_str\(\)\)/);
+  assert.match(core, /class SaveWriter/);
+  assert.match(core, /constexpr int SAVE_QUIET_FRAMES = 30;/);
+  // A game closed mid-save gets a moment to finish writing it.
+  assert.match(fnBody(core, 'void shutdown()'), /SAVE_FINISH_FRAMES/);
+  // Loading a state or rewinding keeps the player's newest battery save.
+  const keep = fnBody(core, 'bool loadKeepingSave(');
+  assert.match(keep, /std::vector<uint8_t> save = s\.core->saveData\(\);/);
+  assert.match(keep, /s\.core->restoreSave\(save\);/);
+});
+
+test('save states name their core and cart; old melonDS states still load safely', () => {
+  assert.match(core, /constexpr uint32_t STATE_MAGIC = 0x53444E52u;/);
+  assert.match(core, /constexpr uint32_t MELONDS_RAW_MAGIC = 0x4E4C454Du;/);
+  const load = fnBody(core, 'bool loadState(const char* path)');
+  assert.match(load, /if \(h\.core != s\.core->id\(\)\) \{/);
+  assert.match(load, /if \(h\.gameCode != s\.core->gameCode\(\) \|\| h\.headerCrc != s\.core->headerCrc\(\)\) \{/);
+  assert.match(load, /magic == MELONDS_RAW_MAGIC && s\.core->id\(\) == CORE_MELONDS/);
+  // melonDS puts the machine back when a state does not load.
+  const melonLoad = fnBody(melon, 'bool loadState(const uint8_t* data, size_t size)');
+  assert.match(melonLoad, /backup->Rewind\(false\);/);
+  // DSperate loads into a fresh machine and swaps it in only on success.
+  assert.match(fnBody(dsperate, 'bool loadState(const uint8_t* data, size_t size)'), /auto next = boot\(\);/);
+});
+
 test('DS always renders in 2x HD: no resolution setting anywhere', () => {
   const ds = read('app/src/main/java/com/retra/emulator/DsController.kt');
   assert.match(ds, /const val HD_SCALE = 2/);
@@ -133,12 +199,19 @@ test('DS always renders in 2x HD: no resolution setting anywhere', () => {
   // The scale is part of the layout key, so syncDsLayout re-lays the frame out at it.
   assert.match(ds, /\$\{prefs\.getInt\(DsPrefs\.SCREEN_GAP, 0\)\}\/\$\{dsRequestedScale\(\)\}"/);
   assert.match(ds, /@JvmStatic external fun dsRenderScale\(\): Int/);
-  assert.match(read('app/src/main/cpp/native-lib.cpp'), /Java_com_retra_emulator_DsNative_dsRenderScale/);
+  assert.match(nativeLib, /Java_com_retra_emulator_DsNative_dsRenderScale/);
   // No picker: not in the in-game menu, Settings or the Display page.
   assert.doesNotMatch(ds, /"Resolution"|autoDsScale|RESOLUTION_AUTO|"dsResolution"/);
   const html = read('app/src/main/assets/retra/index.html');
   assert.doesNotMatch(html, /dsResolution|displayDsResolutionBtn/);
   assert.doesNotMatch(read('app/src/main/assets/retra/ds-settings-ui.js'), /dsResolution|3× HD|4× HD/);
   // The core defaults to 2x as well.
-  assert.match(read('app/src/main/cpp/ds_core.cpp'), /int gRenderScale = 2;/);
+  assert.match(core, /int gRenderScale = 2;/);
+});
+
+test('PokeDaisy attribution is kept where its license requires it', () => {
+  const line = 'Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com';
+  assert.ok(read('THIRD_PARTY_NOTICES.md').includes(line));
+  assert.ok(read('README.md').includes(line));
+  assert.ok(read('app/src/main/assets/retra/index.html').includes(line));
 });

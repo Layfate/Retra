@@ -21,8 +21,28 @@ internal val DS_EXTENSIONS = setOf("nds", "dsi", "srl")
 
 /** JNI entry points that only exist for the DS core (see native-lib.cpp). */
 internal object DsNative {
-    /** True when this build includes melonDS (arm64-v8a / x86_64 only). */
+    /** True when this build has a DS core (melonDS: arm64-v8a / x86_64; DSperate: also armeabi-v7a). */
     @JvmStatic external fun isDsCoreAvailable(): Boolean
+    /** Cores in this build: bit 0 melonDS, bit 1 DSperate. */
+    @JvmStatic external fun dsBuiltCores(): Int
+    /** Core running the current game: 0 melonDS, 1 DSperate, -1 none. Lock-free. */
+    @JvmStatic external fun dsRunningCore(): Int
+    /**
+     * Where the last shown DS frame went (lock-free): [FRAME_NONE] nothing new,
+     * [FRAME_PIXELS] into the frame array, [FRAME_SURFACE] straight into the
+     * game view's SurfaceTexture (HD on the GPU, no copy through Java).
+     */
+    @JvmStatic external fun dsLastFrame(): Int
+    /** The game view's SurfaceTexture surface for HD frames, or null. */
+    @JvmStatic external fun dsSetSurface(surface: android.view.Surface?)
+    /** Whether that surface is on screen now (frames are read back otherwise). */
+    @JvmStatic external fun dsSetSurfaceEnabled(enabled: Boolean)
+    /** The current DS frame as ARGB_8888 (snapshots); false when none. */
+    @JvmStatic external fun dsCaptureFrame(pixels: IntArray): Boolean
+
+    const val FRAME_NONE = 0
+    const val FRAME_PIXELS = 1
+    const val FRAME_SURFACE = 2
     /** Touch at composed-frame pixel coordinates; true when it hit the touch screen. */
     @JvmStatic external fun dsTouch(frameX: Float, frameY: Float, down: Boolean): Boolean
     /**
@@ -32,6 +52,16 @@ internal object DsNative {
      */
     @JvmStatic external fun dsRenderScale(): Int
 }
+
+/**
+ * A mailbox frame with its pixels: a DS HD frame drawn straight into the game
+ * view's SurfaceTexture is read back from the core (snapshots only: it takes
+ * the core lock). Null when there is no picture to give.
+ */
+internal fun GameplayFrameMailbox.Frame.withDsPixels(): GameplayFrameMailbox.Frame? =
+    if (!external) this
+    else if (runCatching { DsNative.dsCaptureFrame(pixels) }.getOrDefault(false)) this
+    else null
 
 /** Per-session DS state kept on MainActivity. */
 internal class DsSessionState {
@@ -67,6 +97,15 @@ internal object DsPrefs {
     const val THREADED_3D = "ds_threaded_3d_v1"
     const val JIT = "ds_jit_v1"
     const val FAST_MEMORY = "ds_fast_memory_v1"
+    /** "auto" (melonDS, or DSperate where melonDS is not built), "melonds" or "dsperate". */
+    const val CORE = "ds_core_v1"
+    val CORE_VALUES = listOf("auto", "melonds", "dsperate")
+    /**
+     * JIT fast memory: on by default. The rebuilt core (PokeDaisy's melonDS
+     * patches) turns it off by itself where it cannot work (16 KB pages, x86
+     * translation).
+     */
+    const val FAST_MEMORY_DEFAULT = true
     const val AUDIO_INTERPOLATION = "ds_audio_interpolation_v1"
     /** Speed Mode sound: false = faster and higher (resampled), true = keep pitch (time stretch). */
     const val KEEP_PITCH = "ds_keep_pitch_v1"
@@ -104,6 +143,7 @@ internal object DsPrefs {
             "dsThreaded3d" -> editor.putBoolean(THREADED_3D, value.toBoolean())
             "dsJit" -> editor.putBoolean(JIT, value.toBoolean())
             "dsFastMemory" -> editor.putBoolean(FAST_MEMORY, value.toBoolean())
+            "dsCore" -> editor.putString(CORE, value.takeIf { it in CORE_VALUES } ?: "auto")
             "dsAudioInterpolation" -> editor.putInt(AUDIO_INTERPOLATION, value.toIntOrNull()?.coerceIn(0, 4) ?: 0)
             "dsSpeedSound" -> editor.putBoolean(KEEP_PITCH, value == "1")
             "dsPerfOverlay" -> editor.putBoolean(PERF_OVERLAY, value.toBoolean())
@@ -154,11 +194,17 @@ internal fun MainActivity.putDsSettingsState(state: org.json.JSONObject) {
     state.put("dsScreenGap", prefs.getInt(DsPrefs.SCREEN_GAP, 0).toString())
     state.put("dsThreaded3d", prefs.getBoolean(DsPrefs.THREADED_3D, true))
     state.put("dsJit", prefs.getBoolean(DsPrefs.JIT, true))
-    state.put("dsFastMemory", prefs.getBoolean(DsPrefs.FAST_MEMORY, false))
+    state.put("dsFastMemory", prefs.getBoolean(DsPrefs.FAST_MEMORY, DsPrefs.FAST_MEMORY_DEFAULT))
+    state.put("dsCore", dsCoreChoice())
+    state.put("dsBuiltCores", runCatching { DsNative.dsBuiltCores() }.getOrDefault(0))
+    state.put("dsRunningCore", if (isDsSession()) runCatching { DsNative.dsRunningCore() }.getOrDefault(-1) else -1)
     state.put("dsAudioInterpolation", prefs.getInt(DsPrefs.AUDIO_INTERPOLATION, 0).toString())
     state.put("dsSpeedSound", if (prefs.getBoolean(DsPrefs.KEEP_PITCH, false)) "1" else "0")
     state.put("dsPerfOverlay", prefs.getBoolean(DsPrefs.PERF_OVERLAY, false))
 }
+
+internal fun MainActivity.dsCoreChoice(): String =
+    prefs.getString(DsPrefs.CORE, "auto")?.takeIf { it in DsPrefs.CORE_VALUES } ?: "auto"
 
 private fun MainActivity.dsOrientationPortrait(): Boolean =
     if (hasBinding()) currentNativePortrait()
@@ -170,7 +216,8 @@ internal fun MainActivity.applyDsCoreOptions() {
     set("retra.ds.localDir", filesDir.resolve("ds").apply { mkdirs() }.absolutePath)
     set("retra.ds.threaded3d", if (prefs.getBoolean(DsPrefs.THREADED_3D, true)) "1" else "0")
     set("retra.ds.jit", if (prefs.getBoolean(DsPrefs.JIT, true)) "1" else "0")
-    set("retra.ds.fastmem", if (prefs.getBoolean(DsPrefs.FAST_MEMORY, false)) "1" else "0")
+    set("retra.ds.fastmem", if (prefs.getBoolean(DsPrefs.FAST_MEMORY, DsPrefs.FAST_MEMORY_DEFAULT)) "1" else "0")
+    set("retra.ds.core", dsCoreChoice())
     set("retra.ds.interpolation", prefs.getInt(DsPrefs.AUDIO_INTERPOLATION, 0).toString())
     set("retra.ds.keeppitch", if (prefs.getBoolean(DsPrefs.KEEP_PITCH, false)) "1" else "0")
     if (!isDsSession()) {
@@ -269,9 +316,11 @@ private fun MainActivity.ensureSeparatedXyButtons() {
 }
 
 /**
- * Places X/Y from the Screen Editor's DS layout, the same way as A/B: the
- * grouped "xy" control, or separate "buttonX" / "buttonY" controls when the
- * group was removed. Without a saved position the group sits above A/B.
+ * Places X/Y for a DS game. A/B/X/Y are one diamond: while the A/B group is
+ * shown, X/Y always sits one diamond step up and to the left of it, wherever
+ * and at whatever size A/B was put. Only when the A/B group was removed in the
+ * Screen Editor do the saved "xy" group or separate "buttonX" / "buttonY"
+ * controls apply.
  */
 internal fun MainActivity.applySavedXyControls(portrait: Boolean) {
     if (!hasBinding()) return
@@ -284,7 +333,9 @@ internal fun MainActivity.applySavedXyControls(portrait: Boolean) {
     val controls = runCatching { if (raw.isNullOrBlank()) null else org.json.JSONObject(raw) }
         .getOrNull()?.optJSONObject("controls")
     val grouped = controls?.optJSONObject("xy")
-    if (grouped == null) {
+    val abGroupShown = binding.buttonA.parent === binding.abContainer &&
+        binding.abContainer.visibility == View.VISIBLE
+    if (grouped == null || abGroupShown) {
         binding.xyContainer.visibility = View.VISIBLE
         placeDsFaceButtons()
         return

@@ -1,0 +1,4 @@
+# Retra DSperate source lock (lightweight Nintendo DS core, GPL-3.0-or-later)
+# Fetch with: python3 tools/prepare_dsperate.py
+repository=https://github.com/beebono/DSperate.git
+revision=ecb27c96a80dd2c4bf31a0316f9eef9354d73e04

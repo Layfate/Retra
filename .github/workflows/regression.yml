@@ -41,7 +41,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          g++ -std=c++17 -O2 -Wall -Wextra -I app/src/main/cpp tools/ds-audio-dsp-test/dsp_test.cpp -o /tmp/ds_dsp_test
+          g++ -std=c++17 -O2 -Wall -Wextra -I app/src/main/cpp/nds tools/ds-audio-dsp-test/dsp_test.cpp -o /tmp/ds_dsp_test
           /tmp/ds_dsp_test
 
       - name: Release structure validation
@@ -108,19 +108,26 @@ jobs:
           test -f third_party/mgba/CMakeLists.txt
           echo "Locked mGBA source is ready for Gradle/CMake."
 
-      - name: Prepare locked melonDS source (Nintendo DS core)
+      - name: Prepare locked melonDS source with PokeDaisy patches (Nintendo DS core)
         shell: bash
         run: |
           set -euo pipefail
           python3 tools/prepare_melonds.py
           test -f third_party/melonDS/src/NDS.cpp
+          grep -q SkipDrawNext third_party/melonDS/src/GPU.h
 
-      - name: Check DS HD renderer shaders (GLSL ES 3.00)
+      - name: Prepare locked DSperate source (lightweight Nintendo DS core)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/prepare_dsperate.py
+          test -f third_party/dsperate/src/core/nds.h
+
+      - name: Prepare locked shader tools (RetroArch .slang shaders)
         shell: bash
         run: |
           set -euo pipefail
           python3 tools/prepare_shader_tools.py
-          bash tools/ds-gles-shaders/check.sh
 
       - name: Print build tool versions
         shell: bash

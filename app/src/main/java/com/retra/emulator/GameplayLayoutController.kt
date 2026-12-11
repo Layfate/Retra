@@ -1,7 +1,6 @@
 package com.retra.emulator
 
 import android.app.AlertDialog
-import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
@@ -45,6 +44,7 @@ import com.retra.emulator.MainActivity.Companion.PLATFORM_GBA
  * GameplayLayoutRepository; this module only coordinates Android views.
  */
 internal fun MainActivity.enterEmulatorPresentation() {
+    gameplayOrientationActive = true
     preferredOrientationValue = prefs.getString(ORIENTATION_PREF, preferredOrientationValue) ?: preferredOrientationValue
     applyPreferredOrientation(preferredOrientationValue)
 
@@ -139,6 +139,7 @@ internal fun MainActivity.leaveEmulatorPresentation() {
     } else {
         webUiInsetsManager.activateForWebUi()
     }
+    gameplayOrientationActive = false
     applyPreferredOrientation(preferredOrientationValue)
 }
 
@@ -153,21 +154,7 @@ internal fun MainActivity.setScreenEditorPresentation(active: Boolean) {
     } else {
         webUiInsetsManager.activateForWebUi()
     }
-}
-
-internal fun MainActivity.applyPreferredOrientation(value: String) {
-    requestedOrientation = when (value) {
-        // Sensor mode is Retra's explicit auto-rotate option. It follows the
-        // physical device orientation instead of pinning the Activity.
-        "Auto rotate" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
-        "Landscape" -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        "Reverse landscape" -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
-        "Portrait" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        // Let Android/windowing decide when the user explicitly requests the
-        // system default (important for tablets, foldables and desktop modes).
-        "System default" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    }
+    applyPreferredOrientation(preferredOrientationValue)
 }
 
 internal fun MainActivity.applyNativeEmulatorLayout() {

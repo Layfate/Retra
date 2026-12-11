@@ -1,13 +1,13 @@
 // Host tests for app/src/main/cpp/ds_audio_dsp.h (Retra's DS audio DSP).
 //
 // Build and run (any C++17 compiler; on Windows `zig c++` works):
-//   zig c++ -std=c++17 -O2 -I app/src/main/cpp tools/ds-audio-dsp-test/dsp_test.cpp -o dsp_test.exe
+//   zig c++ -std=c++17 -O2 -I app/src/main/cpp/nds tools/ds-audio-dsp-test/dsp_test.cpp -o dsp_test.exe
 //   ./dsp_test.exe
 // Exits non-zero when a check fails. "before" figures reproduce the paths the
 // DS used until v1.2.5 (Kotlin linear interpolation for slow motion, box
 // average for fast-forward) so the improvement is measured, not asserted.
 
-#include "ds_audio_dsp.h"
+#include "nds_audio_dsp.h"
 
 #include <chrono>
 #include <cmath>

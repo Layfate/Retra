@@ -108,6 +108,15 @@ class SaveDataRepository(
         }
     }
 
+    /**
+     * Keeps a copy of the battery save in Backups before a new version of the
+     * game takes it over, in case the new version cannot read the old save.
+     */
+    fun backupBeforeVersionUpdate(romId: String) {
+        if (romId.isBlank()) return
+        synchronized(saveLockFor(romId)) { runCatching { backupBatterySaveIfChanged(romId) } }
+    }
+
     fun migrateLegacyBatteryData(romId: String, launchFile: File?) {
         if (romId.isBlank() || launchFile == null) return
         if (prefs.getBoolean(dataDeletedKey(romId), false)) return

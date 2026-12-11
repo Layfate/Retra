@@ -24,7 +24,17 @@ internal data class NativeLibraryItem(
     val legacyIdentityHash: String? = null,
     val importTransactionId: String? = null,
     val reusedExisting: Boolean = false,
-    val restoredArchived: Boolean = false
+    val restoredArchived: Boolean = false,
+    /** Set when this import is a new version of a library game and took over its romId. */
+    val replacedVersion: ReplacedVersion? = null
+)
+
+/** The library copy a new version replaced: its save and data now belong to the new version. */
+internal data class ReplacedVersion(
+    val previousTitle: String,
+    val previousFileName: String,
+    val previousLaunchPath: String?,
+    val previousPatchPath: String?
 )
 
 internal data class PendingPatchLaunch(

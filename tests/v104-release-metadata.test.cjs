@@ -6,17 +6,17 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('v1.3.0 Android release metadata and user-facing fallbacks stay aligned', () => {
+test('v1.3.5 Android release metadata and user-facing fallbacks stay aligned', () => {
   const gradle = read('app/build.gradle.kts');
   const settings = read('app/src/main/assets/retra/settings-ui.js');
   const html = read('app/src/main/assets/retra/index.html');
   const readme = read('README.md');
 
-  assert.match(gradle, /versionCode = 463/);
-  assert.match(gradle, /versionName = "1.3.0"/);
-  assert.match(settings, /Retra v1.3.0/);
-  assert.match(settings, /let versionName = '1.3.0'/);
-  assert.match(html, /Retra v1.3.0/);
-  assert.match(html, /Stable 1.3.0/);
-  assert.match(readme, /img\.shields\.io\/badge\/version-v1\.3\.0-/);
+  assert.match(gradle, /versionCode = 464/);
+  assert.match(gradle, /versionName = "1.3.5"/);
+  assert.match(settings, /Retra v1.3.5/);
+  assert.match(settings, /let versionName = '1.3.5'/);
+  assert.match(html, /Retra v1.3.5/);
+  assert.match(html, /Stable 1.3.5/);
+  assert.match(readme, /img\.shields\.io\/badge\/version-v1\.3\.5-/);
 });

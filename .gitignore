@@ -31,6 +31,7 @@ captures/
 /third_party/mgba/
 /third_party/shader-tools/
 /third_party/melonDS/
+/third_party/dsperate/
 
 # Signing material and local secrets
 *.jks

@@ -274,9 +274,6 @@ internal fun MainActivity.importUri(
             throw IllegalArgumentException("Selected file does not match this ROM")
         }
 
-        val resolvedRecord = if (forcedId == null) existingByHash else forcedRecord
-        val resolvedId = forcedId ?: resolvedRecord?.romId ?: UUID.randomUUID().toString()
-
         // ZIP/.mgba bundles used to discard the inner ROM filename and keep only
         // the archive name (for example, "Harvest Moon.zip"). Automatic artwork
         // lookup is exact-title based, so that prevented Retra from trying the
@@ -290,9 +287,23 @@ internal fun MainActivity.importUri(
             ?.trim()
             ?.takeIf { it.isNotBlank() }
             ?: displayName
+
+        // A new version of a library game ("Radical Red v4.1" after "v4.0")
+        // takes over the old entry's romId, so its save, states, playtime,
+        // favorites and cover carry over and the old ROM file is replaced.
+        val olderVersion = if (forcedId == null && existingByHash == null) {
+            findOlderLibraryVersion(system, contentHash, listOf(gameFileName, displayName), stagedLaunch)
+        } else null
+        val resolvedRecord = if (forcedId == null) existingByHash ?: olderVersion else forcedRecord
+        val resolvedId = forcedId ?: resolvedRecord?.romId ?: UUID.randomUUID().toString()
+
+        val automaticTitle = gameFileName.substringBeforeLast('.').ifBlank { "ROM" }
         val title = forcedTitle
+            ?: olderVersion?.takeIf {
+                RomVersionMatcher.isAutomaticTitle(it.displayName, listOf(it.fileName, gameFileName, displayName))
+            }?.let { automaticTitle }
             ?: resolvedRecord?.displayName?.takeIf { it.isNotBlank() }
-            ?: gameFileName.substringBeforeLast('.').ifBlank { "ROM" }
+            ?: automaticTitle
         val restoredArchived = resolvedRecord?.archived == true
         val reusedExisting = resolvedRecord != null
 
@@ -332,6 +343,7 @@ internal fun MainActivity.importUri(
             lastModified = sourceLastModified
         )
 
+        if (olderVersion != null) saveData.backupBeforeVersionUpdate(resolvedId)
         if (stagedLaunch != null && launchTarget != null) fileOps.atomicCopyVerified(stagedLaunch, launchTarget)
         if (stagedPatch != null && patchTarget != null) fileOps.atomicCopyVerified(stagedPatch, patchTarget)
 
@@ -354,7 +366,10 @@ internal fun MainActivity.importUri(
             legacyIdentityHash = legacyIdentityHash,
             importTransactionId = journal.transactionId,
             reusedExisting = reusedExisting,
-            restoredArchived = restoredArchived
+            restoredArchived = restoredArchived,
+            replacedVersion = olderVersion?.let {
+                ReplacedVersion(it.displayName, it.fileName, it.launchPath, it.patchPath)
+            }
         )
     } catch (error: Exception) {
         // Synchronous failures can be discarded immediately; process/device
@@ -547,8 +562,11 @@ internal fun MainActivity.persistNativeItem(item: NativeLibraryItem) {
             favorite = previous?.favorite ?: false,
             categoriesJson = previous?.categoriesJson ?: "[]",
             playtimeMs = previous?.playtimeMs ?: statistics.storedPlaytimeMs(item.id),
-            finalContentHash = if (item.launchPath != null && item.patchPath != null) item.contentHash else previous?.finalContentHash,
-            legacyIdentityHash = item.legacyIdentityHash ?: previous?.legacyIdentityHash,
+            // A new version's patched identity is worked out again on its first launch.
+            finalContentHash = if (item.launchPath != null && item.patchPath != null) item.contentHash
+                else previous?.finalContentHash?.takeIf { item.replacedVersion == null },
+            legacyIdentityHash = item.legacyIdentityHash
+                ?: previous?.legacyIdentityHash?.takeIf { item.replacedVersion == null },
             createdAt = previous?.createdAt ?: now,
             updatedAt = now
         )
@@ -565,6 +583,7 @@ internal fun MainActivity.persistNativeItem(item: NativeLibraryItem) {
             importJournal.finish(committed)
         }
     }
+    item.replacedVersion?.let { removeReplacedVersionFiles(item, it) }
 }
 
 internal fun MainActivity.notifyWebImported(item: NativeLibraryItem, replaceExisting: Boolean = false) {
@@ -587,4 +606,11 @@ internal fun MainActivity.notifyWebImported(item: NativeLibraryItem, replaceExis
         null
     )
     browseController.notifyImported(item.id)
+    item.replacedVersion?.let {
+        RetraNotice.makeText(
+            this,
+            "Updated ${it.previousTitle} to ${item.title}. Your save carried over.",
+            RetraNotice.LENGTH_LONG
+        ).show()
+    }
 }

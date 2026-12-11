@@ -5,6 +5,15 @@
 // resolution choice here.
 (function () {
   const choices = {
+    dsCore: {
+      title: 'DS core',
+      options: [
+        ['auto', 'Automatic', 'melonDS, or DSperate on phones melonDS cannot run on'],
+        ['melonds', 'melonDS', 'Main core: full features and accurate emulation'],
+        ['dsperate', 'DSperate', 'Lightweight core for weaker devices. Applies on next game start']
+      ],
+      fallback: 'auto'
+    },
     dsLayoutPortrait: {
       title: 'Portrait screens',
       options: [['0', 'Stacked'], ['1', 'Side by side'], ['2', 'One screen'], ['3', 'Large + small']],
@@ -38,7 +47,7 @@
     dsSwapScreens: ['dsSwapToggle', false],
     dsThreaded3d: ['dsThreaded3dToggle', true],
     dsJit: ['dsJitToggle', true],
-    dsFastMemory: ['dsFastMemToggle', false],
+    dsFastMemory: ['dsFastMemToggle', true],
     dsPerfOverlay: ['dsPerfOverlayToggle', false]
   };
   const values = {};
@@ -132,7 +141,7 @@
   });
 
   // DS frame geometry for the Screen Editor preview. Mirrors composeFor() in
-  // cpp/ds_core.cpp: sizes are DS pixels, `touch` marks the touch screen.
+  // cpp/nds/retra_nds.cpp: sizes are DS pixels, `touch` marks the touch screen.
   window.retraDsComposition = function (orientation) {
     const key = orientation === 'portrait' ? 'dsLayoutPortrait' : 'dsLayoutLandscape';
     const layout = Number(values[key] ?? choices[key].fallback);

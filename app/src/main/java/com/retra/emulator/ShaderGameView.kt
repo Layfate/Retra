@@ -2,12 +2,16 @@ package com.retra.emulator
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.SurfaceTexture
+import android.opengl.GLES11Ext
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.GLUtils
 import android.os.Build
 import android.view.Surface
 import android.util.AttributeSet
+import android.view.SurfaceHolder
+import android.view.View
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -30,7 +34,7 @@ class ShaderGameView @JvmOverloads constructor(
     /** OpenGL ES 3 is needed for RetroArch .slang shaders; ES 2 shaders keep working in an ES 3 context. */
     internal val supportsEs3: Boolean = (context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)
         ?.deviceConfigurationInfo?.reqGlEsVersion?.let { it >= 0x30000 } == true
-    private val rendererImpl = GameRenderer(supportsEs3)
+    private val rendererImpl = GameRenderer(supportsEs3) { post { updateDsSurfaceEnabled() } }
 
     init {
         setEGLContextClientVersion(if (supportsEs3) 3 else 2)
@@ -41,6 +45,47 @@ class ShaderGameView @JvmOverloads constructor(
 
     internal fun attachFrameMailbox(mailbox: GameplayFrameMailbox) {
         rendererImpl.attachFrameMailbox(mailbox)
+    }
+
+    // DS HD frames: the core draws them into this view's SurfaceTexture, and
+    // only while the view is on screen with a live surface (otherwise the core
+    // reads them back into the frame array instead).
+    @Volatile private var surfaceAlive = false
+
+    private fun updateDsSurfaceEnabled() {
+        val enabled = surfaceAlive && isShown && rendererImpl.hasDsSurface()
+        runCatching { DsNative.dsSetSurfaceEnabled(enabled) }
+    }
+
+    override fun surfaceCreated(holder: SurfaceHolder) {
+        super.surfaceCreated(holder)
+        surfaceAlive = true
+        updateDsSurfaceEnabled()
+    }
+
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        surfaceAlive = false
+        updateDsSurfaceEnabled()
+        super.surfaceDestroyed(holder)
+    }
+
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        updateDsSurfaceEnabled()
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        updateDsSurfaceEnabled()
+    }
+
+    override fun onDetachedFromWindow() {
+        surfaceAlive = false
+        runCatching {
+            DsNative.dsSetSurfaceEnabled(false)
+            DsNative.dsSetSurface(null)
+        }
+        super.onDetachedFromWindow()
     }
 
     /** Schedule one GL draw; the render thread will consume only the newest frame. */
@@ -104,7 +149,11 @@ class ShaderGameView @JvmOverloads constructor(
         requestRender()
     }
 
-    private class GameRenderer(private val es3: Boolean) : GLSurfaceView.Renderer {
+    private class GameRenderer(
+        private val es3: Boolean,
+        /** Called on the GL thread after a new DS surface was handed to the core. */
+        private val onDsSurface: () -> Unit
+    ) : GLSurfaceView.Renderer {
         @Volatile
         private var frameMailbox: GameplayFrameMailbox? = null
         private val reusableMailboxFrame = GameplayFrameMailbox.RenderFrame()
@@ -152,6 +201,24 @@ class ShaderGameView @JvmOverloads constructor(
         private val vertexBuffer: FloatBuffer = ByteBuffer.allocateDirect(vertexData.size * 4)
             .order(ByteOrder.nativeOrder())
             .asFloatBuffer()
+
+        // DS HD: the core's GL context draws whole frames into dsSurfaceTexture
+        // (an external OES texture); each one is copied GPU-side into textureId,
+        // the same input the passthrough and RetroArch pipelines sample.
+        private var dsOesTexture = 0
+        private var dsSurfaceTexture: SurfaceTexture? = null
+        @Volatile private var dsSurface: Surface? = null
+        private var dsBlitProgram = 0
+        private var dsBlitPosition = -1
+        private var dsBlitTransform = -1
+        private var dsFramebuffer = 0
+        private val dsTransform = FloatArray(16)
+        private val dsQuad: FloatBuffer = ByteBuffer.allocateDirect(8 * 4)
+            .order(ByteOrder.nativeOrder())
+            .asFloatBuffer()
+            .apply { put(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)); position(0) }
+
+        fun hasDsSurface(): Boolean = dsSurface != null
 
         internal fun attachFrameMailbox(mailbox: GameplayFrameMailbox) {
             frameMailbox = mailbox
@@ -216,6 +283,82 @@ class ShaderGameView @JvmOverloads constructor(
                 RetroArchShaderRenderer(pipeline, es3).takeIf { it.init() == null }
             }
             if (pipelineRenderer == null) activePipeline = null
+            createDsSurface()
+        }
+
+        /** A new EGL context: a new SurfaceTexture for the DS core (the old one died with it). */
+        private fun createDsSurface() {
+            if (!es3) return
+            val available = runCatching { DsNative.isDsCoreAvailable() }.getOrDefault(false)
+            if (!available) return
+            dsSurface?.release()
+            dsSurfaceTexture?.release()
+            dsSurface = null
+            dsSurfaceTexture = null
+            dsBlitProgram = 0
+            dsFramebuffer = 0
+            val ids = IntArray(1)
+            GLES20.glGenTextures(1, ids, 0)
+            dsOesTexture = ids[0]
+            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, dsOesTexture)
+            GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_NEAREST)
+            GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_NEAREST)
+            GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, 0)
+            val texture = SurfaceTexture(dsOesTexture)
+            val surface = Surface(texture)
+            dsSurfaceTexture = texture
+            dsSurface = surface
+            val program = buildProgram(DS_BLIT_VERTEX, DS_BLIT_FRAGMENT).first
+            if (program != 0) {
+                dsBlitProgram = program
+                dsBlitPosition = GLES20.glGetAttribLocation(program, "aPosition")
+                dsBlitTransform = GLES20.glGetUniformLocation(program, "uTransform")
+                val fbo = IntArray(1)
+                GLES20.glGenFramebuffers(1, fbo, 0)
+                dsFramebuffer = fbo[0]
+            }
+            runCatching { DsNative.dsSetSurface(surface) }
+            onDsSurface()
+        }
+
+        /** Latches the newest DS frame and copies it into textureId at [width] x [height]. */
+        private fun copyDsFrame(width: Int, height: Int): Boolean {
+            val texture = dsSurfaceTexture ?: return false
+            if (dsBlitProgram == 0 || dsFramebuffer == 0 || width <= 0 || height <= 0) return false
+            try {
+                texture.updateTexImage()
+            } catch (_: RuntimeException) {
+                return false
+            }
+            texture.getTransformMatrix(dsTransform)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId)
+            if (textureWidth != width || textureHeight != height) {
+                GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, width, height, 0,
+                    GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null)
+                textureWidth = width
+                textureHeight = height
+            }
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, dsFramebuffer)
+            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0,
+                GLES20.GL_TEXTURE_2D, textureId, 0)
+            GLES20.glViewport(0, 0, width, height)
+            GLES20.glUseProgram(dsBlitProgram)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, dsOesTexture)
+            GLES20.glUniformMatrix4fv(dsBlitTransform, 1, false, dsTransform, 0)
+            dsQuad.position(0)
+            GLES20.glEnableVertexAttribArray(dsBlitPosition)
+            GLES20.glVertexAttribPointer(dsBlitPosition, 2, GLES20.GL_FLOAT, false, 0, dsQuad)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GLES20.glDisableVertexAttribArray(dsBlitPosition)
+            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, 0)
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+            GLES20.glViewport(0, 0, viewportWidth, viewportHeight)
+            frameWidth = width
+            frameHeight = height
+            return true
         }
 
         override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -230,9 +373,9 @@ class ShaderGameView @JvmOverloads constructor(
             if (program == 0 || textureId == 0) return
 
             uploadLatestFrameIfNeeded()
-            val bitmap = frameBitmap ?: return
+            if (textureWidth <= 0 || textureHeight <= 0) return
             pipelineRenderer?.let { pipeline ->
-                drawPipeline(pipeline, bitmap)
+                drawPipeline(pipeline, textureWidth, textureHeight)
                 return
             }
 
@@ -252,7 +395,7 @@ class ShaderGameView @JvmOverloads constructor(
                 xScale = 1f
                 yScale = 1f
             } else {
-                val sourceAspect = bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1).toFloat()
+                val sourceAspect = textureWidth.toFloat() / textureHeight.coerceAtLeast(1).toFloat()
                 val outputAspect = viewportWidth.toFloat() / viewportHeight.coerceAtLeast(1).toFloat()
                 if (outputAspect > sourceAspect) {
                     xScale = sourceAspect / outputAspect
@@ -282,7 +425,7 @@ class ShaderGameView @JvmOverloads constructor(
 
             if (textureLocation >= 0) GLES20.glUniform1i(textureLocation, 0)
             if (textureSizeLocation >= 0) {
-                GLES20.glUniform2f(textureSizeLocation, bitmap.width.toFloat(), bitmap.height.toFloat())
+                GLES20.glUniform2f(textureSizeLocation, textureWidth.toFloat(), textureHeight.toFloat())
             }
             if (outputSizeLocation >= 0) {
                 GLES20.glUniform2f(outputSizeLocation, viewportWidth.toFloat(), viewportHeight.toFloat())
@@ -302,16 +445,16 @@ class ShaderGameView @JvmOverloads constructor(
             GLES20.glDisableVertexAttribArray(tex)
         }
 
-        private fun drawPipeline(pipeline: RetroArchShaderRenderer, bitmap: Bitmap) {
+        private fun drawPipeline(pipeline: RetroArchShaderRenderer, sourceWidth: Int, sourceHeight: Int) {
             var width = viewportWidth
             var height = viewportHeight
             if (!stretch) {
-                val sourceAspect = bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1).toFloat()
+                val sourceAspect = sourceWidth.toFloat() / sourceHeight.coerceAtLeast(1).toFloat()
                 val outputAspect = viewportWidth.toFloat() / viewportHeight.toFloat()
                 if (outputAspect > sourceAspect) width = (viewportHeight * sourceAspect).toInt().coerceAtLeast(1)
                 else height = (viewportWidth / sourceAspect).toInt().coerceAtLeast(1)
             }
-            pipeline.draw(textureId, bitmap.width, bitmap.height, (viewportWidth - width) / 2, (viewportHeight - height) / 2,
+            pipeline.draw(textureId, sourceWidth, sourceHeight, (viewportWidth - width) / 2, (viewportHeight - height) / 2,
                 width, height, viewportWidth, viewportHeight, linearFiltering)
             // The pipeline changes the input texture's sampling; re-apply ours next time.
             appliedTextureFilter = -1
@@ -482,6 +625,10 @@ class ShaderGameView @JvmOverloads constructor(
             // backlog of stale turbo frames can form.
             val mailbox = frameMailbox
             if (mailbox != null && mailbox.acquireLatestForRender(reusableMailboxFrame)) {
+                if (reusableMailboxFrame.external) {
+                    copyDsFrame(reusableMailboxFrame.width, reusableMailboxFrame.height)
+                    return
+                }
                 uploadPixels(
                     reusableMailboxFrame.pixels,
                     reusableMailboxFrame.width,
@@ -602,6 +749,25 @@ class ShaderGameView @JvmOverloads constructor(
                 uniform vec2 uTextureSize;
                 uniform vec2 uOutputSize;
                 uniform float uTime;
+                varying vec2 vTexCoord;
+                void main() { gl_FragColor = texture2D(uTexture, vTexCoord); }
+            """
+            // Copies the DS SurfaceTexture into the pipeline's input texture with
+            // the image's top row at row 0, as a Bitmap upload leaves it.
+            private const val DS_BLIT_VERTEX = """
+                attribute vec2 aPosition;
+                uniform mat4 uTransform;
+                varying vec2 vTexCoord;
+                void main() {
+                    vec2 uv = aPosition * 0.5 + 0.5;
+                    vTexCoord = (uTransform * vec4(uv.x, 1.0 - uv.y, 0.0, 1.0)).xy;
+                    gl_Position = vec4(aPosition, 0.0, 1.0);
+                }
+            """
+            private const val DS_BLIT_FRAGMENT = """
+                #extension GL_OES_EGL_image_external : require
+                precision mediump float;
+                uniform samplerExternalOES uTexture;
                 varying vec2 vTexCoord;
                 void main() { gl_FragColor = texture2D(uTexture, vTexCoord); }
             """

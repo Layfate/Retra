@@ -734,6 +734,8 @@ internal fun MainActivity.presentLatestGameplayFrame() {
 
     // OEM compatibility fallback if the GLSurfaceView could not be created.
     val frame = gameplayFrameMailbox.acquireLatestForRender() ?: return
+    // A DS HD frame is only in the GL view's SurfaceTexture, which this fallback cannot show.
+    if (frame.external) return
     val targetBitmap = bitmap ?: return
     if (targetBitmap.isRecycled) return
     targetBitmap.setPixels(

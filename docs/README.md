@@ -77,7 +77,8 @@ Requirements: Android Studio, JDK 17, the project's SDK/NDK/CMake versions, and 
 ```bash
 python3 tools/prepare_mgba.py          # fetch the mGBA revision pinned in third_party/mgba.lock
 node --test tests/*.test.cjs           # web, contract and architecture tests
-bash tools/ds-gles-shaders/check.sh    # DS HD shaders compile as GLSL ES 3.00 (needs tools/prepare_melonds.py + prepare_shader_tools.py)
+python3 tools/prepare_melonds.py       # melonDS (DS) at third_party/melonDS.lock, with PokeDaisy's patches applied
+python3 tools/prepare_dsperate.py      # DSperate (lightweight DS core) at third_party/dsperate.lock
 python3 tools/release_gate.py          # syntax checks, tests and release-file checks
 ./gradlew :app:testDebugUnitTest       # Kotlin unit tests
 ./gradlew :app:connectedDebugAndroidTest   # instrumentation tests on a device
@@ -97,6 +98,7 @@ CI (`.github/workflows/regression.yml`) runs the tests, Kotlin compile and lint 
 
 | Version | Highlights |
 |---|---|
+| v1.3.5 | Rebuilt DS backend on PokeDaisy (patched melonDS, GPU frames to screen, lock-free DS sound) plus the lightweight DSperate core (32-bit phones), ROM hack updates keep the save, import progress cards, auto-rotate only in games, one A/B/X/Y diamond |
 | v1.3.0 | Display-locked DS frame pacing on 60/120 Hz, faster touch and frame response, DS audio rate control and one resampler (optional keep-pitch Speed Mode), DS performance overlay, 100% DS controller default, reliable full screen |
 | v1.2.5 | DraStic-style DS controller (cross D-pad, X/Y/A/B diamond) in portrait and landscape, DS always in 2× HD (no resolution setting), steadier DS frame timing |
 | v1.2.0 | Clean DS sound (output-clock fix, catch-up pacing, 16-bit, band-limited fast-forward audio), DS Speed Mode at the speed the phone holds, silent buttons |

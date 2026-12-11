@@ -5,8 +5,8 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
-const core = read('app/src/main/cpp/ds_core.cpp');
-const dsp = read('app/src/main/cpp/ds_audio_dsp.h');
+const core = read('app/src/main/cpp/nds/retra_nds.cpp');
+const dsp = read('app/src/main/cpp/nds/nds_audio_dsp.h');
 const audio = read('app/src/main/java/com/retra/emulator/AudioController.kt');
 const rate = read('app/src/main/java/com/retra/emulator/AudioRateControl.kt');
 const session = read('app/src/main/java/com/retra/emulator/EmulationSessionManager.kt');
@@ -29,8 +29,8 @@ test('DS audio has dynamic rate control bounded to 0.5%', () => {
 });
 
 test('DS native read accepts slow motion, 1x with rate control and fast-forward', () => {
-  const readAudio = /size_t readAudio\(int16_t\* output, size_t maxFrames, double speed, unsigned outputRate\) \{[\s\S]*?\n}\n/.exec(core)[0];
-  assert.match(readAudio, /std::max\(retra_dsp::SincResampler::MIN_RATIO/);
+  const readAudio = /size_t readAudio\(int16_t\* output, size_t maxFrames, double speed, unsigned outputRate\)\s*\{[\s\S]*?\n}\n/.exec(core)[0];
+  assert.match(readAudio, /std::clamp\(speed, retra_dsp::SincResampler::MIN_RATIO/);
   assert.doesNotMatch(readAudio, /speed <= 1\.0001/); // no bypass: 1x goes through rate control
   assert.match(dsp, /static constexpr double MIN_RATIO = 0\.1;/);
   // Phase-interpolated kernel (PHASES + 1 rows).
@@ -39,7 +39,7 @@ test('DS native read accepts slow motion, 1x with rate control and fast-forward'
 
 test('Keep pitch time-stretches DS Speed Mode and slow motion (WSOLA)', () => {
   assert.match(dsp, /class TimeStretch/);
-  assert.match(core, /gKeepPitch && std::abs\(speed - 1\.0\) > 0\.04 \? AUDIO_ENGINE_STRETCH : AUDIO_ENGINE_RESAMPLE/);
+  assert.match(core, /gKeepPitch\.load\(std::memory_order_relaxed\) && std::abs\(speed - 1\.0\) > 0\.04\n\s*\? ENGINE_STRETCH : ENGINE_RESAMPLE/);
   assert.match(core, /key == "retra\.ds\.keeppitch"/);
   assert.match(ds, /set\("retra\.ds\.keeppitch", if \(prefs\.getBoolean\(DsPrefs\.KEEP_PITCH, false\)\) "1" else "0"\)/);
   const ui = read('app/src/main/assets/retra/ds-settings-ui.js');
@@ -72,7 +72,7 @@ test('DS performance overlay measures without allocating on the emulation thread
 
 test('the DS DSP has host tests', () => {
   const host = read('tools/ds-audio-dsp-test/dsp_test.cpp');
-  assert.match(host, /#include "ds_audio_dsp\.h"/);
+  assert.match(host, /#include "nds_audio_dsp\.h"/);
   assert.match(host, /oldSlowLinear|oldBoxAverage/);
   assert.ok(fs.existsSync(path.join(root, 'app/src/test/java/com/retra/emulator/AudioRateControlTest.kt')));
 });

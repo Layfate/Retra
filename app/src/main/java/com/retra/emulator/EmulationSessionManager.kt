@@ -354,7 +354,11 @@ internal fun MainActivity.startEmulation() {
             if (successful) {
                 // Producer -> latest-frame mailbox. Stale pending video is recycled;
                 // the renderer never receives a queue of old fast-forward frames.
-                if (!hiddenCatchUpFrame) {
+                // DS: where the frame went. HD frames on the GPU are already in the
+                // game view's SurfaceTexture; a frame the core skipped is not shown.
+                val dsFrame = if (currentPlatform == PLATFORM_DS) DsNative.dsLastFrame() else DsNative.FRAME_PIXELS
+                if (!hiddenCatchUpFrame && dsFrame != DsNative.FRAME_NONE) {
+                    framePublishResult.external = dsFrame == DsNative.FRAME_SURFACE
                     gameplayFrameMailbox.publishLatest(framePixels, framePublishResult)
                     framePixels = framePublishResult.producerBuffer
                     // Display-locked DS frames go straight to the GL thread once their

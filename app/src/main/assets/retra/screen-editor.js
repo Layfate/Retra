@@ -358,7 +358,8 @@ function renderRestoreDefaultControlsSection(){
   if (!addControlList) return;
   addControlList.querySelector('.restore-default-controls')?.remove();
   const hiddenBaseIds = Object.entries(previewLayoutState.controls)
-    .filter(([controlId, state]) => state?.base && state.hidden === true && previewControlCatalog[controlId]?.isBase)
+    .filter(([controlId, state]) => state?.base && state.hidden === true && previewControlCatalog[controlId]?.isBase &&
+      dsLinkedControlId(controlId) === controlId)
     .map(([controlId]) => controlId);
   if (!hiddenBaseIds.length) {
     refreshAddControlAvailability();
@@ -383,6 +384,7 @@ function renderRestoreDefaultControlsSection(){
   refreshAddControlAvailability();
 }
 function restorePreviewBaseControl(controlId){
+  controlId = dsLinkedControlId(controlId);
   if (!ensurePreviewLayoutInitialized()) return;
   const state = previewLayoutState.controls[controlId];
   const element = previewControlElements.get(controlId);
@@ -434,6 +436,7 @@ function positionControlRemoveMenu(controlId){
   controlRemoveMenu.style.top = `${top}px`;
 }
 function openControlRemoveMenu(controlId){
+  controlId = dsLinkedControlId(controlId);
   if (!ensurePreviewLayoutInitialized()) return;
   const state = previewLayoutState.controls[controlId];
   if (!state || state.hidden) return;
@@ -461,6 +464,7 @@ function beginPreviewControlLongPress(controlId, event){
   }, 480);
 }
 function removePreviewControl(controlId){
+  controlId = dsLinkedControlId(controlId);
   if (!ensurePreviewLayoutInitialized()) return;
   const state = previewLayoutState.controls[controlId];
   const element = previewControlElements.get(controlId);
@@ -476,6 +480,7 @@ function removePreviewControl(controlId){
     delete previewLayoutState.controls[controlId];
   }
   if (previewLayoutState.selectedId === controlId) previewLayoutState.selectedId = null;
+  refreshDsDiamond(controlId);
   previewScaleHandle?.classList.remove('visible');
   previewScaleValue?.classList.remove('visible');
   hideControlRemoveMenu();
@@ -853,6 +858,7 @@ function buildPreviewLayoutPayload(orientation = previewLayoutInitializedOrienta
 }
 function persistPreviewLayoutState(orientation = previewLayoutInitializedOrientation || currentEditorOrientation()){
   if (!previewLayoutInitialized) return;
+  syncDsDiamond();
   if (orientation !== 'portrait' && orientation !== 'landscape') return;
   // The live editor state belongs to exactly one orientation. Refuse any write
   // to a different key even if a late resize/orientation event asks for it.
@@ -1041,12 +1047,13 @@ function clearPreviewSelection(){
   persistPreviewLayoutState();
 }
 function selectPreviewControl(controlId){
+  controlId = dsLinkedControlId(controlId);
   if (!ensurePreviewLayoutInitialized()) return;
   clearScreenFrameSelection();
   if (!previewLayoutState.controls[controlId] || previewLayoutState.controls[controlId].hidden) return;
   previewLayoutState.selectedId = controlId;
   previewControlElements.forEach((element, id) => {
-    element.classList.toggle('is-selected', id === controlId);
+    element.classList.toggle('is-selected', previewControlSelected(id, controlId));
   });
   updateScaleHandle();
   persistPreviewLayoutState();
@@ -1058,6 +1065,7 @@ function applyPreviewLayoutControls(){
   const previewWidth = emulatorPreview.clientWidth;
   const previewHeight = emulatorPreview.clientHeight;
   if (!previewWidth || !previewHeight) return;
+  syncDsDiamond();
   Object.entries(previewLayoutState.controls).forEach(([controlId, state]) => {
     const element = previewControlElements.get(controlId);
     if (!element) return;
@@ -1068,15 +1076,16 @@ function applyPreviewLayoutControls(){
     const baseHeight = Number(element.dataset.baseHeight) || element.offsetHeight || 44;
     const scaledWidth = baseWidth * scale;
     const scaledHeight = baseHeight * scale;
+    const minOffset = previewMinOffset(controlId, scale);
     const left = clampPreviewValue(
       (typeof state.x === 'number' ? state.x : 0.5) * previewWidth,
-      0,
-      Math.max(0, previewWidth - scaledWidth)
+      minOffset,
+      Math.max(minOffset, previewWidth - scaledWidth)
     );
     const top = clampPreviewValue(
       (typeof state.y === 'number' ? state.y : 0.5) * previewHeight,
-      0,
-      Math.max(0, previewHeight - scaledHeight)
+      minOffset,
+      Math.max(minOffset, previewHeight - scaledHeight)
     );
     // Keep the saved state orientation-local. These values are only updated by
     // explicit user interaction in this orientation; rendering must not convert
@@ -1092,7 +1101,7 @@ function applyPreviewLayoutControls(){
   if (previewLayoutState.selectedId && previewLayoutState.controls[previewLayoutState.selectedId] && !previewLayoutState.controls[previewLayoutState.selectedId].hidden) {
     // Repaint only; persistence on every pointermove can stall WebView dragging.
     previewControlElements.forEach((element, id) => {
-      element.classList.toggle('is-selected', id === previewLayoutState.selectedId);
+      element.classList.toggle('is-selected', previewControlSelected(id, previewLayoutState.selectedId));
     });
     updateScaleHandle();
   } else {
@@ -1122,6 +1131,7 @@ function stopPreviewDrag(event){
     drag.element.style.setProperty('transform', `scale(${drag.scale})`, 'important');
   }
   activePreviewDrag = null;
+  refreshDsDiamond(drag.controlId);
   drag.element?.classList.remove('is-dragging');
   emulatorPreview?.classList.remove('editor-drag-active');
   try { if (drag.element?.hasPointerCapture?.(drag.pointerId)) drag.element.releasePointerCapture(drag.pointerId); } catch (_) {}
@@ -1156,15 +1166,16 @@ function applyPreviewDragMove(event){
   const state = previewLayoutState.controls[drag.controlId];
   const element = drag.element || previewControlElements.get(drag.controlId);
   if (!state || !element) return;
+  const minOffset = previewMinOffset(drag.controlId, drag.scale);
   const nextLeft = clampPreviewValue(
     drag.startLeft + (event.clientX - drag.startX),
-    0,
-    Math.max(0, drag.previewWidth - drag.scaledWidth)
+    minOffset,
+    Math.max(minOffset, drag.previewWidth - drag.scaledWidth)
   );
   const nextTop = clampPreviewValue(
     drag.startTop + (event.clientY - drag.startY),
-    0,
-    Math.max(0, drag.previewHeight - drag.scaledHeight)
+    minOffset,
+    Math.max(minOffset, drag.previewHeight - drag.scaledHeight)
   );
   drag.lastLeft = nextLeft;
   drag.lastTop = nextTop;
@@ -1173,8 +1184,10 @@ function applyPreviewDragMove(event){
   const translateY = nextTop - drag.startTop;
   element.style.setProperty('transform',
     `translate3d(${translateX}px, ${translateY}px, 0) scale(${drag.scale})`, 'important');
+  followDsDiamondDrag(drag.controlId, `translate3d(${translateX}px, ${translateY}px, 0) scale(${drag.scale})`);
 }
 function beginPreviewControlDrag(controlId, event){
+  controlId = dsLinkedControlId(controlId);
   if (!ensurePreviewLayoutInitialized() || !emulatorPreview) return;
   const state = previewLayoutState.controls[controlId];
   const element = previewControlElements.get(controlId);
@@ -1267,8 +1280,9 @@ function applyPreviewScaleMove(event){
   if (activePreviewScale.yDirection < 0) {
     nextTop += activePreviewScale.startHeight - scaledHeight;
   }
-  nextLeft = clampPreviewValue(nextLeft, 0, Math.max(0, activePreviewScale.previewWidth - scaledWidth));
-  nextTop = clampPreviewValue(nextTop, 0, Math.max(0, activePreviewScale.previewHeight - scaledHeight));
+  const minOffset = previewMinOffset(activePreviewScale.controlId, nextScale);
+  nextLeft = clampPreviewValue(nextLeft, minOffset, Math.max(minOffset, activePreviewScale.previewWidth - scaledWidth));
+  nextTop = clampPreviewValue(nextTop, minOffset, Math.max(minOffset, activePreviewScale.previewHeight - scaledHeight));
   state.scale = nextScale;
   state.x = nextLeft / Math.max(1, activePreviewScale.previewWidth);
   state.y = nextTop / Math.max(1, activePreviewScale.previewHeight);
@@ -1280,6 +1294,7 @@ function applyPreviewScaleMove(event){
     element.style.setProperty('bottom', 'auto', 'important');
     element.style.setProperty('transform', `scale(${nextScale})`, 'important');
   }
+  if (refreshDsDiamond(activePreviewScale.controlId)) return;
   updateScaleHandle();
 }
 function beginPreviewScale(event){

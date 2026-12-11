@@ -14,7 +14,7 @@ test('screen orientation UI no longer shows the misleading may-not-be-honored wa
 });
 
 test('Auto rotate uses Android sensor orientation and unknown values fail safe', () => {
-  const src = read('app/src/main/java/com/retra/emulator/GameplayLayoutController.kt');
+  const src = read('app/src/main/java/com/retra/emulator/ScreenOrientationController.kt');
   assert.match(src, /"Auto rotate"\s*->\s*ActivityInfo\.SCREEN_ORIENTATION_SENSOR/);
   assert.match(src, /"System default"\s*->\s*ActivityInfo\.SCREEN_ORIENTATION_UNSPECIFIED/);
   assert.match(src, /else\s*->\s*ActivityInfo\.SCREEN_ORIENTATION_UNSPECIFIED/);
@@ -25,4 +25,12 @@ test('orientation changes apply immediately and persisted choice is restored at 
   assert.match(src, /runOnUiThread\s*\{\s*applyPreferredOrientation\(value\)\s*\}/);
   assert.match(src, /preferredOrientationValue\s*=\s*prefs\.getString\(ORIENTATION_PREF,\s*"Auto rotate"\)/);
   assert.match(src, /applyPreferredOrientation\(preferredOrientationValue\)/);
+});
+
+test('the orientation setting applies only in games; Home and Library stay portrait', () => {
+  const src = read('app/src/main/java/com/retra/emulator/ScreenOrientationController.kt');
+  assert.match(src, /if \(gameplayOrientationActive \|\| screenEditorPresentationActive\)\s*\{\s*gameplayOrientationFor\(value\)\s*\}\s*else\s*\{\s*ActivityInfo\.SCREEN_ORIENTATION_PORTRAIT/);
+  const layout = read('app/src/main/java/com/retra/emulator/GameplayLayoutController.kt');
+  assert.match(layout, /fun MainActivity\.enterEmulatorPresentation\(\) \{\s*gameplayOrientationActive = true/);
+  assert.match(layout, /gameplayOrientationActive = false\s*applyPreferredOrientation\(preferredOrientationValue\)/);
 });

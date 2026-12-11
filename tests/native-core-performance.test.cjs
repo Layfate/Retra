@@ -27,7 +27,9 @@ test('static mGBA symbols stay internal to libemulator.so', () => {
 
 test('audio JNI paths stage PCM natively and copy back only produced samples', () => {
   assert.doesNotMatch(native, /env->GetShortArrayElements\(/);
-  // Two mGBA paths plus the two Nintendo DS (melonDS) paths.
-  assert.equal((native.match(/audioStagingLocked\(maxFrames \* 2\)/g) || []).length, 4);
-  assert.equal((native.match(/env->SetShortArrayRegion\(\s*output, 0, static_cast<jsize>\(produced \* 2\)/g) || []).length, 4);
+  // Two mGBA paths (coreMutex staging) plus the Nintendo DS path, which has its
+  // own per-thread staging because it never takes coreMutex.
+  assert.equal((native.match(/audioStagingLocked\(maxFrames \* 2\)/g) || []).length, 2);
+  assert.match(native, /thread_local std::vector<int16_t> staging;/);
+  assert.equal((native.match(/env->SetShortArrayRegion\(\s*output, 0, static_cast<jsize>\(produced \* 2\)/g) || []).length, 3);
 });

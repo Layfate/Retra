@@ -299,7 +299,7 @@ class MainActivity : AppCompatActivity() {
             shaderView = binding.shaderGameScreen,
             onSettingsChanged = { notifyWebSettingsState() },
             latestFrame = {
-                gameplayFrameMailbox.copyPresentedOrLatest()?.let { frame ->
+                gameplayFrameMailbox.copyPresentedOrLatest()?.withDsPixels()?.let { frame ->
                     ShaderController.FrameSnapshot(frame.pixels, frame.width, frame.height)
                 }
             },
@@ -397,7 +397,7 @@ class MainActivity : AppCompatActivity() {
 
                 uris.forEach { uri ->
                     try {
-                        val item = importUri(uri)
+                        val item = importUriShowingProgress(uri)
                         persistNativeItem(item)
                         runOnUiThread { notifyWebImported(item) }
                         imported++

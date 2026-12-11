@@ -1,2 +1,5 @@
 # Catalog package checksums must match the published bytes on every platform.
 extensions/** -text
+
+# melonDS patches must keep their exact bytes (some patched files are CRLF).
+third_party/patches/*.patch -text

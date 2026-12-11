@@ -502,7 +502,7 @@ internal fun MainActivity.loadStateFromSlot(
 
 internal fun MainActivity.snapshotCurrentFrame(): Bitmap? {
     if (!romLoaded || videoWidth <= 0 || videoHeight <= 0) return null
-    val frame = gameplayFrameMailbox.copyPresentedOrLatest() ?: return null
+    val frame = gameplayFrameMailbox.copyPresentedOrLatest()?.withDsPixels() ?: return null
     return try {
         Bitmap.createBitmap(frame.pixels, frame.width, frame.height, Bitmap.Config.ARGB_8888)
     } catch (_: Throwable) {

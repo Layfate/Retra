@@ -537,6 +537,7 @@ function renderLibraryFromStorage({ force = false } = {}){
   renderedLibraryCards.clear();
   orderedLibraryRoms().forEach(rom => fragment.appendChild(createRomCard(rom)));
   libraryGrid.replaceChildren(fragment);
+  window.retraRestoreImportCards?.();
   lastLibraryRenderSignature = signature;
   libraryRenderInitialized = true;
 
@@ -1345,7 +1346,8 @@ function filterCards(){
     if (show) visible++;
   });
 
-  const noVisibleRoms = visible === 0;
+  // A ROM still being imported (library-import-progress.js) counts as content.
+  const noVisibleRoms = visible === 0 && !document.querySelector('#libraryGrid .import-pending-card');
   emptyState.classList.toggle('show', noVisibleRoms);
   if (noVisibleRoms) {
     const title = emptyState.querySelector('h3');

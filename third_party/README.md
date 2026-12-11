@@ -45,12 +45,26 @@ include it.
 
 # melonDS (Nintendo DS core)
 
-DS games run on melonDS, pinned in `third_party/melonDS.lock` (tag 1.1) and fetched with:
+DS games run on melonDS, pinned in `third_party/melonDS.lock` (tag 1.1), with PokeDaisy's patches
+from `third_party/patches/` applied. Fetch and patch it with:
 
 ```bash
 python3 tools/prepare_melonds.py
 ```
 
-CMake builds it only for arm64-v8a and x86_64, where melonDS has a JIT recompiler; 32-bit ABIs
-build without DS support. Without the checkout, CMake prints a warning and DS is disabled.
-melonDS is GPL-3.0; see the repository-root `THIRD_PARTY_NOTICES.md`.
+The script resets the checkout to the locked revision and applies the patches again, so it is safe
+to re-run. CMake refuses an unpatched checkout. It builds melonDS only for arm64-v8a and x86_64,
+where melonDS has a JIT recompiler. melonDS is GPL-3.0; see the repository-root
+`THIRD_PARTY_NOTICES.md` and `NOTICE`.
+
+# DSperate (lightweight Nintendo DS core)
+
+DSperate is pinned in `third_party/dsperate.lock` and fetched with:
+
+```bash
+python3 tools/prepare_dsperate.py
+```
+
+CMake builds it for arm64-v8a, armeabi-v7a and x86_64 (`app/src/main/cpp/nds/dsperate.cmake`), so
+32-bit phones play DS games on it. Without the checkout, CMake prints a warning and the core is not
+built. DSperate is GPL-3.0-or-later.

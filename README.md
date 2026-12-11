@@ -16,7 +16,7 @@ Accurate emulation on the [mGBA](https://mgba.io/) and [melonDS](https://melonds
 
 ## Download
 
-<a href="https://github.com/Layfate/Retra/releases/latest"><img src="https://img.shields.io/badge/version-v1.3.0-E0457B?style=for-the-badge&amp;label=Stable&amp;labelColor=27303D" height="24" alt="Retra Stable v1.3.0" /></a>
+<a href="https://github.com/Layfate/Retra/releases/latest"><img src="https://img.shields.io/badge/version-v1.3.5-E0457B?style=for-the-badge&amp;label=Stable&amp;labelColor=27303D" height="24" alt="Retra Stable v1.3.5" /></a>
 
 *Requires Android 8.0 or higher.*
 
@@ -88,7 +88,13 @@ Pull requests are welcome. For larger changes, please open an issue first. Befor
 
 ## Credits
 
-Retra is built on the [mGBA](https://mgba.io/) emulator core by endrift and contributors, and runs Nintendo DS games on [melonDS](https://melonds.kuribo64.net/) by Arisotura and contributors (GPL-3.0). See [Third-party notices](THIRD_PARTY_NOTICES.md).
+Retra is built on the [mGBA](https://mgba.io/) emulator core by endrift and contributors, and runs Nintendo DS games on [melonDS](https://melonds.kuribo64.net/) by Arisotura and contributors (GPL-3.0) and on [DSperate](https://github.com/beebono/DSperate) by its contributors (GPL-3.0-or-later), the lightweight core for weaker and 32-bit devices.
+
+Retra's Nintendo DS backend (execution, rendering, audio and timing) is rebuilt on PokeDaisy's DS cores:
+
+> Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
+
+See [NOTICE](NOTICE) and [Third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Disclaimer
 
@@ -103,5 +109,6 @@ This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
 file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-The mGBA and melonDS cores retain their own copyright and license notices.
+The mGBA, melonDS and DSperate cores and the PokeDaisy-derived DS backend
+retain their own copyright and license notices (see NOTICE).
 ```

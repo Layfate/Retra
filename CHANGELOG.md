@@ -1,3 +1,19 @@
+## Retra v1.3.5 — Rebuilt Nintendo DS, ROM hack updates that keep your save
+
+- **Rebuilt Nintendo DS backend**, based on PokeDaisy's DS cores (Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com). The old DS code is gone; emulation, rendering, sound and timing are new:
+  - melonDS with PokeDaisy's patches: OpenGL ES 3.2 renderer, the ARM64 JIT with fast memory on by default (turned off by itself where it cannot work), and frames nobody sees (Speed Mode, catch-up) run the full game but skip drawing.
+  - HD frames go straight from the DS core to the screen on the GPU instead of being copied back through the app every frame. Shaders still apply.
+  - The sound thread never waits for a DS frame to finish, which removes a cause of stutter and crackle.
+  - New lightweight core, **DSperate**, for weaker phones; 32-bit (armeabi-v7a) phones can now play DS games on it. Choose it in Settings > Advanced > Nintendo DS > **DS core** (Automatic, melonDS or DSperate).
+  - In-game saves are written in the background in one safe step, and a game closed while saving gets a moment to finish. Loading a state or rewinding keeps your newest in-game save.
+  - Save states record which core and game made them, so a mismatched state is refused instead of breaking the game. Save states from older Retra versions still load on melonDS.
+- **ROM hack updates keep your save**: adding a newer version of a game already in the library (for example *Pokemon Radical Red v4.1* after *v4.0*) replaces the old version and keeps its save, save states, playtime, favorites, categories and cover. Versions are recognized by name (version tags removed) and the ROM header, so different hacks of the same base game stay separate, and an older version is never put over a newer one. The previous save is copied to Backups first.
+- **Importing shows progress**: a card with a spinner appears in the Library while a ROM is copied and checked, so large DS games no longer seem to be missing until they finish.
+- **Auto-rotate only in games**: the Home page, Library and Settings stay in portrait; the Screen orientation setting applies while a game (or the Screen Editor) is on screen.
+- **DS buttons are one diamond**: in the Screen Editor, A/B and X/Y move, resize, hide and come back together, and in games X/Y always sits beside A/B.
+- Credits for melonDS, DSperate and PokeDaisy on the About screens, in `NOTICE` and in `THIRD_PARTY_NOTICES.md`.
+- `versionName 1.3.5`, `versionCode 464`.
+
 ## Retra v1.3.0 — Smooth, responsive DS with clean sound
 
 - Smoother Nintendo DS on 60 Hz and 120 Hz screens: at normal speed each DS frame now starts on a screen refresh, so every frame stays on screen for exactly the same time. The small hitch about every 6 seconds (the DS's 59.83 fps drifting against a 60 Hz screen) is gone. The game runs 0.29% faster (60 fps), which cannot be seen, and its sound is played 0.29% faster to match. 90 and 144 Hz screens and Speed Mode keep the DS's own clock.

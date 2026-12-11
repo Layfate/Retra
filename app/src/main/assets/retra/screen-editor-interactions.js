@@ -44,6 +44,7 @@ function flushPendingPreviewScale(){
 }
 
 function nudgePreviewControl(controlId, deltaX, deltaY){
+  controlId = dsLinkedControlId(controlId);
   if (!ensurePreviewLayoutInitialized() || !emulatorPreview) return;
   const state = previewLayoutState.controls[controlId];
   const element = previewControlElements.get(controlId);
@@ -70,6 +71,7 @@ function nudgePreviewControl(controlId, deltaX, deltaY){
 }
 
 function resizePreviewControlFromKeyboard(controlId, deltaScale){
+  controlId = dsLinkedControlId(controlId);
   if (!ensurePreviewLayoutInitialized() || !emulatorPreview) return;
   const state = previewLayoutState.controls[controlId];
   const element = previewControlElements.get(controlId);
@@ -408,4 +410,51 @@ if (typeof ResizeObserver !== 'undefined' && emulatorPreview) {
     });
   });
   editorCanvasObserver.observe(emulatorPreview);
+}
+
+// DS: A/B/X/Y are one diamond. X/Y has no place of its own: it follows A/B one
+// diamond step up and to the left, and every gesture on X/Y moves, resizes,
+// removes or restores the whole diamond through A/B.
+function dsLinkedControlId(controlId){
+  return screenEditorIsDs() && controlId === 'xy' ? 'ab' : controlId;
+}
+// A/B keeps room above and to the left for X/Y, so the diamond stays whole.
+function previewMinOffset(controlId, scale){
+  return screenEditorIsDs() && controlId === 'ab' ? DS_DIAMOND_STEP * scale : 0;
+}
+function syncDsDiamond(){
+  if (!screenEditorIsDs()) return;
+  const ab = previewLayoutState.controls.ab;
+  const xy = previewLayoutState.controls.xy;
+  if (!ab || !xy) return;
+  const width = Math.max(1, emulatorPreview?.clientWidth || 0);
+  const height = Math.max(1, emulatorPreview?.clientHeight || 0);
+  const scale = clampPreviewValue(Number(ab.scale) || 1, 0.65, 1.7);
+  const step = DS_DIAMOND_STEP * scale;
+  xy.hidden = ab.hidden === true;
+  xy.scale = scale;
+  if (typeof ab.x === 'number') {
+    ab.x = Math.max(ab.x, step / width);
+    xy.x = ab.x - step / width;
+  }
+  if (typeof ab.y === 'number') {
+    ab.y = Math.max(ab.y, step / height);
+    xy.y = ab.y - step / height;
+  }
+}
+// After A/B moved, resized, was removed or restored: X/Y follows. True for DS A/B.
+function refreshDsDiamond(controlId){
+  if (controlId !== 'ab' || !screenEditorIsDs()) return false;
+  syncDsDiamond();
+  applyPreviewLayoutControls();
+  return true;
+}
+// While A/B is dragged, X/Y moves with it (compositor-only, like A/B).
+function followDsDiamondDrag(controlId, transform){
+  if (controlId !== 'ab' || !screenEditorIsDs()) return;
+  previewControlElements.get('xy')?.style.setProperty('transform', transform, 'important');
+}
+// The DS diamond is selected as one: X/Y lights up with A/B.
+function previewControlSelected(id, selectedId){
+  return Boolean(selectedId) && (id === selectedId || dsLinkedControlId(id) === selectedId);
 }

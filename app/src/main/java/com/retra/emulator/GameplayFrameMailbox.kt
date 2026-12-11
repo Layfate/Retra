@@ -21,13 +21,20 @@ internal class GameplayFrameMailbox {
         val width: Int,
         val height: Int,
         val generation: Long,
-        val publishedAtNs: Long
+        val publishedAtNs: Long,
+        /** The picture is in the game view's SurfaceTexture, not in [pixels] (DS HD on the GPU). */
+        val external: Boolean = false
     )
 
     /** Mutable producer result intended to be allocated once and reused by the emulation thread. */
     class PublishResult internal constructor(
         var producerBuffer: IntArray = EMPTY_PIXELS,
-        var generation: Long = 0L
+        var generation: Long = 0L,
+        /**
+         * Set by the producer before publishing: the frame's picture is already in
+         * the game view's SurfaceTexture (DS HD on the GPU), not in the pixels.
+         */
+        var external: Boolean = false
     )
 
     /** Mutable render result intended to be allocated once and reused by the GL thread. */
@@ -36,7 +43,8 @@ internal class GameplayFrameMailbox {
         var width: Int = 1,
         var height: Int = 1,
         var generation: Long = 0L,
-        var publishedAtNs: Long = 0L
+        var publishedAtNs: Long = 0L,
+        var external: Boolean = false
     )
 
     private val lock = Any()
@@ -51,6 +59,8 @@ internal class GameplayFrameMailbox {
     private var renderedGeneration = 0L
     private var pendingPublishedAtNs = 0L
     private var renderingPublishedAtNs = 0L
+    private var pendingExternal = false
+    private var renderingExternal = false
 
     /** Rebuild the four-buffer pool for a new native video size and return the producer buffer. */
     fun configure(width: Int, height: Int): IntArray = synchronized(lock) {
@@ -63,6 +73,8 @@ internal class GameplayFrameMailbox {
         renderedGeneration = 0L
         pendingPublishedAtNs = 0L
         renderingPublishedAtNs = 0L
+        pendingExternal = false
+        renderingExternal = false
         freeBuffers.clear()
 
         val producer = IntArray(pixelCount)
@@ -107,6 +119,7 @@ internal class GameplayFrameMailbox {
 
         pending = completed
         pendingPublishedAtNs = publishedAtNs
+        pendingExternal = out.external
         generation++
         out.producerBuffer = nextProducer
         out.generation = generation
@@ -133,6 +146,7 @@ internal class GameplayFrameMailbox {
         }
         rendering = newest
         renderingPublishedAtNs = pendingPublishedAtNs
+        renderingExternal = pendingExternal
         renderedGeneration = generation
 
         out.pixels = newest
@@ -140,6 +154,7 @@ internal class GameplayFrameMailbox {
         out.height = height
         out.generation = renderedGeneration
         out.publishedAtNs = renderingPublishedAtNs
+        out.external = renderingExternal
         true
     }
 
@@ -152,7 +167,8 @@ internal class GameplayFrameMailbox {
             reusable.width,
             reusable.height,
             reusable.generation,
-            reusable.publishedAtNs
+            reusable.publishedAtNs,
+            reusable.external
         )
     }
 
@@ -165,7 +181,8 @@ internal class GameplayFrameMailbox {
         val fromRendering = source === rendering
         val sourceGeneration = if (fromRendering) renderedGeneration else generation
         val sourcePublishedAtNs = if (fromRendering) renderingPublishedAtNs else pendingPublishedAtNs
-        Frame(source.copyOf(), width, height, sourceGeneration, sourcePublishedAtNs)
+        val sourceExternal = if (fromRendering) renderingExternal else pendingExternal
+        Frame(source.copyOf(), width, height, sourceGeneration, sourcePublishedAtNs, sourceExternal)
     }
 
     fun hasPendingFrame(): Boolean = synchronized(lock) { pending != null }
@@ -178,6 +195,8 @@ internal class GameplayFrameMailbox {
         renderedGeneration = 0L
         pendingPublishedAtNs = 0L
         renderingPublishedAtNs = 0L
+        pendingExternal = false
+        renderingExternal = false
     }
 
     companion object {

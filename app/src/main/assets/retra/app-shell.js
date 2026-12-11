@@ -591,7 +591,7 @@ function inferGenreChips(data){
 }
 
 function getLibraryCards(){
-  return [...document.querySelectorAll('#libraryGrid .cover-card')];
+  return [...document.querySelectorAll('#libraryGrid .cover-card:not(.import-pending-card)')];
 }
 
 const romLibraryStorageKey = 'retraLibraryRomsV1';

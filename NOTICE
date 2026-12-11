@@ -1,0 +1,23 @@
+Retra
+Copyright (C) 2026 Zense and Retra contributors
+https://github.com/Layfate/Retra
+
+Retra's own code is under the Mozilla Public License 2.0 (see LICENSE). Builds
+that include its Nintendo DS cores are combined works distributed under the
+GNU GPL version 3 (melonDS, DSperate and the PokeDaisy-derived DS backend), and
+the complete corresponding source is this repository plus the pinned sources
+named in third_party/*.lock and the patches in third_party/patches.
+
+ATTRIBUTION (GNU GPL version 3, section 7(b), required by PokeDaisy)
+
+Retra's Nintendo DS backend (app/src/main/cpp/nds/ and
+third_party/patches/melonds-pokedaisy*.patch) is derived from PokeDaisy,
+Copyright (C) 2026 Lidor Itzhari, https://pokedaisy.com - source:
+https://gitlab.com/pokedaisy/pokedaisy. Its additional term requires anyone
+conveying this work to preserve the following attribution:
+
+    Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
+
+It appears in this NOTICE file, in README.md and on Retra's About screens.
+
+See THIRD_PARTY_NOTICES.md for every third-party component and its license.
