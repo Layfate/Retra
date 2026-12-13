@@ -149,11 +149,15 @@
     heart:'<path d="m12 20-6-6a4.5 4.5 0 0 1 6-6 4.5 4.5 0 0 1 6 6l-6 6Z"></path>',
     importRom:'<path d="M12 16V4M7 9l5-5 5 5"></path><path d="M5 20h14"></path>',
     download:'<path d="M12 4v12M7 11l5 5 5-5"></path><path d="M5 20h14"></path>',
-    play:'<path d="M8 6v12l10-6z"></path>',
+    play:'<path d="M8 6v12l10-6z" fill="currentColor"></path>',
+    grid:'<rect height="7" rx="1" width="7" x="3" y="3"></rect><rect height="7" rx="1" width="7" x="14" y="3"></rect><rect height="7" rx="1" width="7" x="14" y="14"></rect><rect height="7" rx="1" width="7" x="3" y="14"></rect>',
+    list:'<rect height="7" rx="1" width="7" x="3" y="3"></rect><rect height="7" rx="1" width="7" x="3" y="14"></rect><path d="M14 4h7m-7 5h7m-7 6h7m-7 5h7"></path>',
+    chevron:'<path d="m9 18 6-6-6-6"></path>',
     remove:'<path d="M5 7h14M10 11v6M14 11v6"></path><path d="M6 7l1 13h10l1-13M9 7V4h6v3"></path>'
   };
   const msIcon = path => `<svg class="ms" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"></path></svg>`;
-  const strokeIcon = markup => `<svg viewBox="0 0 24 24" aria-hidden="true">${markup}</svg>`;
+  // Lucide-style line icons: sized by .ic, drawn with the text colour.
+  const strokeIcon = (markup, className = 'ic') => `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${markup}</svg>`;
   function element(tag, className, text){
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -591,7 +595,7 @@
     grid.classList.toggle('library-display-list', list); grid.classList.toggle('library-display-compact', !list);
     $('catalogView').setAttribute('aria-label', list ? 'Switch to grid view' : 'Switch to list view');
     $('catalogView').setAttribute('aria-pressed', String(list));
-    $('catalogView').innerHTML = msIcon(list ? icons.grid : icons.list);
+    $('catalogView').innerHTML = strokeIcon(list ? strokeIcons.grid : strokeIcons.list);
     storage.set('retraBrowseList', String(list));
   }
   // Pinned source header: it pulls up over main's top padding (which varies with orientation and
@@ -797,7 +801,7 @@
       link.href = game.website; link.rel = 'noopener noreferrer';
       link.addEventListener('click', event => { event.preventDefault(); run(() => request('website', detailArgs())); });
       const copy = element('div'); copy.append(element('strong', '', 'Website'), element('span', '', game.website));
-      link.append(copy); link.insertAdjacentHTML('beforeend', '<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>');
+      link.append(copy); link.insertAdjacentHTML('beforeend', strokeIcon(strokeIcons.chevron, 'ic chevron'));
       info.append(link);
     }
     container.append(info);
