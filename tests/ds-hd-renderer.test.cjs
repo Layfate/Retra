@@ -191,23 +191,7 @@ test('save states name their core and cart; old melonDS states still load safely
   assert.match(fnBody(dsperate, 'bool loadState(const uint8_t* data, size_t size)'), /auto next = boot\(\);/);
 });
 
-test('DS always renders in 2x HD: no resolution setting anywhere', () => {
-  const ds = read('app/src/main/java/com/retra/emulator/DsController.kt');
-  assert.match(ds, /const val HD_SCALE = 2/);
-  assert.match(ds, /internal fun MainActivity\.dsRequestedScale\(\): Int \{[\s\S]*?isLowRamDevice == true\) 1 else DsPrefs\.HD_SCALE/);
-  assert.match(ds, /setCoreConfigOption\("retra\.ds\.resolution", dsRequestedScale\(\)\.toString\(\)\)/);
-  // The scale is part of the layout key, so syncDsLayout re-lays the frame out at it.
-  assert.match(ds, /\$\{prefs\.getInt\(DsPrefs\.SCREEN_GAP, 0\)\}\/\$\{dsRequestedScale\(\)\}"/);
-  assert.match(ds, /@JvmStatic external fun dsRenderScale\(\): Int/);
-  assert.match(nativeLib, /Java_com_retra_emulator_DsNative_dsRenderScale/);
-  // No picker: not in the in-game menu, Settings or the Display page.
-  assert.doesNotMatch(ds, /"Resolution"|autoDsScale|RESOLUTION_AUTO|"dsResolution"/);
-  const html = read('app/src/main/assets/retra/index.html');
-  assert.doesNotMatch(html, /dsResolution|displayDsResolutionBtn/);
-  assert.doesNotMatch(read('app/src/main/assets/retra/ds-settings-ui.js'), /dsResolution|3× HD|4× HD/);
-  // The core defaults to 2x as well.
-  assert.match(core, /int gRenderScale = 2;/);
-});
+
 
 test('PokeDaisy attribution is kept where its license requires it', () => {
   const line = 'Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com';

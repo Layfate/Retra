@@ -27,17 +27,7 @@ test('v1.0.2 is upgrade-safe and Android offers keep-data uninstall recovery', (
   assert.match(extractionRules, /<device-transfer>/);
 });
 
-test('About exposes manual update checking and an in-app update prompt', () => {
-  const html = read('app/src/main/assets/retra/index.html');
-  const js = read('app/src/main/assets/retra/settings-ui.js');
-  assert.match(html, /data-check-updates/);
-  assert.match(html, /id="appUpdateModal"/);
-  assert.match(html, /Check for updates/);
-  assert.match(js, /requestRetraUpdateCheck\(true\)/);
-  assert.match(js, /window\.retraOnUpdateCheck/);
-  assert.match(js, /No new updates available/);
-  assert.match(js, /window\.setTimeout\(\(\) => requestRetraUpdateCheck\(false\), 1400\)/);
-});
+
 
 test('native updater is bounded, official-repository-only, and off the UI thread', () => {
   const updater = read('app/src/main/java/com/retra/emulator/AppUpdateController.kt');

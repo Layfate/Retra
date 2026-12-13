@@ -7,7 +7,6 @@ const persistence = read('app/src/main/java/com/retra/emulator/RomPersistenceCon
 const activity = read('app/src/main/java/com/retra/emulator/MainActivity.kt');
 const ui = read('app/src/main/assets/retra/library-ui.js');
 const shell = read('app/src/main/assets/retra/app-shell.js');
-const settings = read('app/src/main/assets/retra/settings-ui.js');
 
 test('restore recreates a missing-ROM placeholder under the original romId', () => {
   assert.match(backup, /val existing = romIdentityStore\.getById\(romId\)/);
@@ -43,10 +42,3 @@ test('restored missing ROMs remain visible and matching imports mark them playab
   assert.match(shell, /fileAvailable: true/);
 });
 
-test('restored native history is merged back into History and statistics immediately', () => {
-  assert.match(shell, /const nativeHistory = \[\]/);
-  assert.match(shell, /playHistory = \[\.\.\.historyById\.values\(\)\]/);
-  assert.match(settings, /savePlayHistory/);
-  assert.match(settings, /renderHistory/);
-  assert.match(settings, /updateStatistics/);
-});

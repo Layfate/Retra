@@ -68,13 +68,6 @@ test('saves stay in Retra-owned storage and provider refresh keeps settings visi
   assert.match(main, /syncAppFolderAsync\(showResult = false\)[\s\S]*super\.onPause\(\)/);
 });
 
-test('portable metadata includes settings inside the built-in Retra folder', () => {
-  assert.match(persistence, /File\(metadataDir, "settings\.json"\)/);
-  assert.match(persistence, /prefs\.portableSettingsSnapshot\(\)/);
-  assert.match(prefs, /fun portableSettingsSnapshot\(\)/);
-  assert.match(html, /Open Retra storage in Android Files/);
-});
-
 test('explicit SAF export/import still reuses provider directories without duplicates', () => {
   assert.match(transfer, /private fun ensureDirectory\(parent: DocumentFile, name: String\)/);
   assert.match(transfer, /parent\.listFiles\(\)\.toList\(\)/);

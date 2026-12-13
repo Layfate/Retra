@@ -67,12 +67,15 @@ Retain both projects' license files when redistributing builds that include `lib
 
 Retra can import shaders written for RetroArch (for example from https://github.com/libretro/slang-shaders and https://github.com/libretro/glsl-shaders). Retra does not bundle them; imported shaders keep their authors' licenses, which are stated in each shader file.
 
-## Material Symbols (controller icons)
+## Lucide icons (app interface)
 
-The Quick save, Quick load and Fast forward controller glyphs are Material Symbols Rounded icons (`save-rounded`, `folder-open-rounded`, `fast-forward-rounded`), taken from the Iconify collection browsed at https://icones.js.org.
+The interface icons are from Lucide (https://lucide.dev), fetched through the Iconify API (https://iconify.design) by `tools/ui/build_icons.py` and stored in `app/src/main/assets/retra/icons.js`.
 
-- Project: Material Symbols (Google) — https://github.com/google/material-design-icons
-- License: Apache License 2.0
+- License: ISC. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+## On-screen controller design
+
+Retra's on-screen controller (`TouchPadView.kt`: one touch surface for every control, layout presets, button looks, fade when idle, misses passed to the DS touch screen, the in-place layout editor) follows the design of PokeDaisy's touch controls (see PokeDaisy above, GPL-3.0).
 
 ## Android / Jetpack / Material dependencies
 

@@ -1,11 +1,14 @@
 <resources>
+    <!-- Retra's warm neutral theme. Light: #F8F7F4 / terracotta #C96442.
+         Dark: #1D1C1A / #D97757. Settings → Appearance can override the
+         system choice at runtime (MainActivity.applyUiTheme). -->
     <style name="Theme.Retra" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowBackground">#0B0C14</item>
-        <item name="android:colorAccent">#E4AE6B</item>
-        <item name="android:statusBarColor">#0B0C14</item>
-        <item name="android:navigationBarColor">#0B0C14</item>
+        <item name="android:windowBackground">#1D1C1A</item>
+        <item name="android:colorAccent">#D97757</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
     </style>

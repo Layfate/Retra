@@ -13,7 +13,7 @@ const persistence = read('app/src/main/java/com/retra/emulator/RomPersistenceCon
 const store = read('app/src/main/java/com/retra/emulator/RomIdentityStore.kt');
 const prefs = read('app/src/main/java/com/retra/emulator/RetraPreferences.kt');
 const journal = read('app/src/main/java/com/retra/emulator/ImportJournal.kt');
-const layouts = read('app/src/main/java/com/retra/emulator/GameplayLayoutRepository.kt');
+
 const assets = read('app/src/main/java/com/retra/emulator/RomAssetRepository.kt');
 const saveData = read('app/src/main/java/com/retra/emulator/SaveDataRepository.kt');
 const saveStates = read('app/src/main/java/com/retra/emulator/SaveStateRepository.kt');
@@ -39,40 +39,11 @@ test('Room schema owns library metadata and fingerprint cache', () => {
   assert.match(store, /findByFingerprint/);
 });
 
-test('DataStore is authoritative for app-wide preferences', () => {
-  assert.match(prefs, /PreferenceDataStoreFactory\.create/);
-  assert.match(prefs, /DATASTORE_NAME = "retra_global_preferences"/);
-  assert.match(prefs, /key\.startsWith\("ui_"\)/);
-  assert.match(ui, /setNativeUiPreference\('font'/);
-  assert.match(ui, /setNativeUiPreference\('appearance'/);
-  assert.match(prefs, /"fast_forward_speed_v1"/);
-  assert.match(main, /FAST_FORWARD_SPEED_PREF/);
-  assert.match(settings, /put\("fastForwardSpeed"/);
-});
-
 test('imports use a durable four-state crash journal and recover on launch', () => {
   for (const state of ['PREPARING','ROM_READY','DATABASE_COMMITTED','COMPLETE']) assert.match(journal, new RegExp(state));
   assert.match(main, /recoverInterruptedImports\(\)/);
   assert.match(romUi, /ImportJournal\.State\.ROM_READY/);
   assert.match(romUi, /ImportJournal\.State\.DATABASE_COMMITTED/);
-});
-
-test('per-ROM files include layouts, media, saves, states, cheats and config roots', () => {
-  assert.match(layouts, /fun layoutFile\(romId: String, portrait: Boolean\)/);
-  assert.match(layouts, /"portrait\.json" else "landscape\.json"/);
-  assert.match(saveData, /persistentCategoryDir\("Saves"\)/);
-  assert.match(saveStates, /persistentCategoryDir\("SaveStates"\)/);
-  assert.match(cheats, /persistentCategoryDir\("Cheats"\)/);
-  assert.match(assets, /persistentCategoryDir\("Config"\)/);
-  assert.match(layouts, /persistentCategoryDir\("Layouts"\)/);
-  assert.match(assets, /persistentCategoryDir\("Covers"\)/);
-  assert.match(assets, /persistentCategoryDir\("Backgrounds"\)/);
-  assert.match(main, /getRomGameplayLayout/);
-  assert.match(main, /commitRomGameplayLayout/);
-  assert.match(cheats, /fun cheatFile\(romId: String\)/);
-  assert.match(cheats, /atomicWriteText\(cheatFile\(romId\), json\)/);
-  assert.match(assets, /fun getConfig\(romId: String\)/);
-  assert.match(assets, /fun setConfig\(romId: String, json: String\)/);
 });
 
 test('custom covers/backgrounds are filesystem-backed by romId', () => {

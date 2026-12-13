@@ -2,7 +2,6 @@ package com.retra.emulator
 
 import android.graphics.Color
 import android.os.Process
-import android.view.View
 import java.io.File
 import java.util.Locale
 import com.retra.emulator.MainActivity.Companion.AUTO_SAVE_LOAD_PREF
@@ -161,9 +160,7 @@ internal fun MainActivity.loadRomFile(file: File, requestedTitle: String, patchF
     binding.systemLabel.text = if (patchFile != null) "$system • Patched" else system
 
     val gbaShoulders = platform == PLATFORM_GBA || platform == PLATFORM_DS
-    updateDsControlsVisibility()
-    binding.buttonL.visibility = if (gbaShoulders) View.VISIBLE else View.INVISIBLE
-    binding.buttonR.visibility = if (gbaShoulders) View.VISIBLE else View.INVISIBLE
+    applyTouchPadConfig()
 
     showEmulatorUiKeepingWebWarm()
     // Built-in shaders are selected in Settings but compiled only after the

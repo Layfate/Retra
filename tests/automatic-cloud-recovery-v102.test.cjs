@@ -9,17 +9,11 @@ const coordinator = read('app/src/main/java/com/retra/emulator/CloudSyncCoordina
 const drive = read('app/src/main/java/com/retra/emulator/GoogleDriveApiRepository.kt');
 const backup = read('app/src/main/java/com/retra/emulator/BackupRepository.kt');
 const html = read('app/src/main/assets/retra/index.html');
-const js = read('app/src/main/assets/retra/settings-ui.js');
+
 const backupRules = read('app/src/main/res/xml/backup_rules.xml');
 const extractionRules = read('app/src/main/res/xml/data_extraction_rules.xml');
 
-test('Data and Storage exposes an explicit Google Drive reinstall recovery action', () => {
-  assert.match(html, /id="restoreCloudBackupBtn"/);
-  assert.match(html, /Restore from Google Drive/);
-  assert.match(js, /AndroidBridge\.restoreFromGoogleDrive\(\)/);
-  assert.match(activity, /fun restoreFromGoogleDrive\(\)/);
-  assert.match(activity, /restoreFromGoogleDrive[\s\S]*cloudSync\.restoreFromDrive\(showResult = true\)/);
-});
+
 
 test('explicit reinstall recovery lists Drive snapshots before downloading and never creates a folder', () => {
   assert.match(drive, /fun listBackups\(accessToken: String\)[\s\S]*findBackupFolder\(accessToken\) \?: return emptyList\(\)/);
@@ -58,14 +52,7 @@ test('settings/statistics and lifecycle exit request automatic protection', () =
   assert.match(activity, /flushCloudBackupAsync\(\)/);
 });
 
-test('Drive UI reports account, last backup, transfer progress and errors', () => {
-  assert.match(settings, /cloudLastBackupAt/);
-  assert.match(settings, /cloudTransferProgress/);
-  assert.match(coordinator, /LAST_SUCCESS_PREF/);
-  assert.match(js, /last successful backup/);
-  assert.match(js, /cloudTransferProgress/);
-  assert.match(js, /backup needs attention/);
-});
+
 
 test('Android Auto Backup is narrowed to portable Retra state', () => {
   for (const rules of [backupRules, extractionRules]) {

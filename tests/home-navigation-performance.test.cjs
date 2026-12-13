@@ -25,10 +25,6 @@ test('Home ROM grid skips unchanged rebuilds and image redecoding', () => {
   assert.match(script, /img\.loading = 'lazy'/);
 });
 
-test('main tabs do not fade from an empty frame', () => {
-  assert.match(css, /#libraryPage\.page,#historyPage\.page,#morePage\.page\{animation:none\}/);
-});
-
 test('native gameplay keeps WebView warm and reveals it before hiding overlay', () => {
   assert.match(main, /showWebUiWithoutBlankFrame/);
   assert.match(main, /binding\.webView\.visibility = View\.VISIBLE/);

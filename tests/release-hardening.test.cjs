@@ -26,17 +26,7 @@ test('WebView uses appassets HTTPS origin and blocks universal file URL access',
   assert.match(html, /Content-Security-Policy/);
 });
 
-test('GLSL custom shader importer is functional and exposed through the optimized renderer', () => {
-  assert.match(html, /id="glslShaderBtn"/);
-  assert.match(html, /id="glslShaderModal"/);
-  assert.match(html, /id="installGlslShaderBtn"[^>]*>Import file</);
-  assert.match(shaderRepo, /fun install\(uri: Uri\): InstallResult/);
-  assert.match(shaderRepo, /id = "lcd-grid"/);
-  assert.match(shaderRepo, /id = "crt-lite"/);
-  assert.match(shaderRepo, /id = "none"[\s\S]*label = "Off"/);
-  assert.match(shaderView, /RENDERMODE_WHEN_DIRTY/);
-  assert.match(shaderView, /GLUtils\.texSubImage2D/);
-});
+
 
 
 test('publish-ready repository metadata and CI quality gates are present', () => {

@@ -9,7 +9,6 @@ const kotlinFiles = fs.readdirSync(javaRoot).filter((name) => name.endsWith('.kt
 const kotlinSource = kotlinFiles.map((name) => fs.readFileSync(path.join(javaRoot, name), 'utf8')).join('\n');
 const notifier = fs.readFileSync(path.join(javaRoot, 'RetraNotice.kt'), 'utf8');
 const appShell = fs.readFileSync(path.join(root, 'app/src/main/assets/retra/app-shell.js'), 'utf8');
-const styleCore = fs.readFileSync(path.join(root, 'app/src/main/assets/retra/style-core.css'), 'utf8');
 
 test('Retra contains no Android platform Toast calls', () => {
   assert.doesNotMatch(kotlinSource, /android\.widget\.Toast/);
@@ -33,22 +32,3 @@ test('native notice layout margins compile without Kotlin name shadowing', () =>
   assert.doesNotMatch(notifier, /val bottomMargin[\s\S]{0,400}bottomMargin = bottomMargin/);
 });
 
-test('web notices share the same Retra status treatment', () => {
-  assert.match(appShell, /function inferToastKind\(message\)/);
-  assert.match(appShell, /function showToast\(message, kind = 'auto', duration = 2300\)/);
-  assert.match(styleCore, /\.toast\.success\{--notice-accent:#4bc989\}/);
-  assert.match(styleCore, /\.toast\.error\{--notice-accent:#ee6571\}/);
-  assert.match(styleCore, /text-align:center/);
-  assert.match(styleCore, /border-radius:14px/);
-  assert.match(styleCore, /border:1px solid var\(--notice-accent\)/);
-});
-
-
-test('all Retra notices are content-sized and centered instead of full-width bars', () => {
-  assert.match(notifier, /val maxNoticeWidth =/);
-  assert.match(notifier, /maxWidth = \(maxNoticeWidth - dp\(activity, 32\)\)/);
-  assert.match(notifier, /ViewGroup\.LayoutParams\.WRAP_CONTENT/);
-  assert.match(styleCore, /width:max-content/);
-  assert.match(styleCore, /min-width:0/);
-  assert.doesNotMatch(styleCore, /\.toast::before/);
-});

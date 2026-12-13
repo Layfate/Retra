@@ -23,7 +23,7 @@ internal var MainActivity.gameplayOrientationActive: Boolean
  * there never rotates them.
  */
 internal fun MainActivity.applyPreferredOrientation(value: String) {
-    requestedOrientation = if (gameplayOrientationActive || screenEditorPresentationActive) {
+    requestedOrientation = if (gameplayOrientationActive) {
         gameplayOrientationFor(value)
     } else {
         ActivityInfo.SCREEN_ORIENTATION_PORTRAIT

@@ -21,8 +21,8 @@ internal fun MainActivity.addRewindGameplayAction(parent: LinearLayout, dialog: 
 }
 
 internal fun MainActivity.addLayoutAndImportGameplayActions(parent: LinearLayout, dialog: Dialog) {
-    addMenuAction(parent, "Edit layout", "Adjust the current controller layout") {
-        openInGameLayoutEditor(dialog)
+    addMenuAction(parent, "Edit layout", "Move and resize the buttons on the game screen") {
+        openPadLayoutEditor(dialog)
     }
     addMenuAction(
         parent,
@@ -64,15 +64,4 @@ internal fun MainActivity.renderRewindScreen(dialog: Dialog) {
 
     dialog.setContentView(panel)
     if (dialog.isShowing) sizeGameplayDialog(dialog)
-}
-
-internal fun MainActivity.openInGameLayoutEditor(dialog: Dialog) {
-    inGameSettingsActive = true
-    dialog.dismiss()
-    leaveEmulatorPresentation()
-    showWebUiWithoutBlankFrame()
-    binding.webView.evaluateJavascript(
-        "window.retraOpenInGameLayoutEditor && window.retraOpenInGameLayoutEditor()",
-        null
-    )
 }
