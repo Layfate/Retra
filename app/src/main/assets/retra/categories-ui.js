@@ -35,30 +35,8 @@ function updateDeviceSafeInsets(){
   window.dispatchEvent(new Event('retra:insets'));
 }
 
-previewScaleHandle?.addEventListener('pointerdown', event => {
-  if (screenFrameSelected) beginScreenScale(event);
-  else beginPreviewScale(event);
-});
-
-applyScreenSizePreview();
 updateDeviceSafeInsets();
-
-if ('ResizeObserver' in window && emulatorPreview) {
-  const previewResizeObserver = new ResizeObserver(() => {
-    if (screenEditorOrientationSwitchInProgress) return;
-    if (previewLayoutInitialized && previewLayoutInitializedOrientation !== currentEditorOrientation()) return;
-    updateResponsiveScreenFrame();
-    applyPreviewLayoutControls();
-  });
-  previewResizeObserver.observe(emulatorPreview);
-}
-window.addEventListener('resize', () => requestAnimationFrame(() => {
-  updateDeviceSafeInsets();
-  if (screenEditorOrientationSwitchInProgress) return;
-  if (previewLayoutInitialized && previewLayoutInitializedOrientation !== currentEditorOrientation()) return;
-  updateResponsiveScreenFrame();
-  applyPreviewLayoutControls();
-}));
+window.addEventListener('resize', () => requestAnimationFrame(updateDeviceSafeInsets));
 window.addEventListener('orientationchange', () => setTimeout(() => {
   // Safe-area values can update immediately, but controller/screen geometry is
   // restored only by the debounced orientation dataset swap above.
@@ -70,25 +48,7 @@ if (window.visualViewport){
   window.visualViewport.addEventListener('scroll', updateDeviceSafeInsets);
 }
 
-const biosFileRow = document.getElementById('biosFileRow');
 
-if (biosToggle && biosFileRow){
-  const syncBiosFileRow = () => {
-    const enabled = biosToggle.checked;
-    biosFileRow.classList.toggle('disabled-row', !enabled);
-    biosFileRow.disabled = !enabled;
-  };
-  biosToggle.addEventListener('change', syncBiosFileRow);
-  syncBiosFileRow();
-}
-biosFileRow?.addEventListener('click', () => {
-  if (biosFileRow.disabled) return;
-  if (window.AndroidBridge && typeof window.AndroidBridge.selectBiosFile === 'function') {
-    window.AndroidBridge.selectBiosFile();
-  } else {
-    showToast('BIOS file selection is available in the Android app');
-  }
-});
 
 function readFileAsDataUrl(file){
   return new Promise((resolve, reject) => {
@@ -359,7 +319,6 @@ async function resumeCurrentRom(){
 }
 
 resumeAction.addEventListener('click', resumeCurrentRom);
-bigResumeBtn?.addEventListener('click', resumeCurrentRom);
 
 // ROM detail "In library" toggle: tapping it asks before removing, using the
 // same archive-only removal as the card menu, then returns to the Library.
@@ -918,14 +877,6 @@ closeRomCardActions?.addEventListener('click', closeLibraryRomActions);
 romCardActionsModal?.addEventListener('click', event => {
   if (event.target === romCardActionsModal) closeLibraryRomActions();
 });
-
-if (incognitoHistoryToggle) {
-  incognitoHistoryToggle.checked = localStorage.getItem(incognitoHistoryStorageKey) === 'true';
-  incognitoHistoryToggle.addEventListener('change', () => {
-    localStorage.setItem(incognitoHistoryStorageKey, incognitoHistoryToggle.checked ? 'true' : 'false');
-    showToast(incognitoHistoryToggle.checked ? 'Playing history paused' : 'Playing history resumed');
-  });
-}
 
 renderHistory();
 renderLibraryFromStorage();
