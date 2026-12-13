@@ -20,6 +20,13 @@ An open-source emulator for Game Boy, Game Boy Color and Game Boy Advance on [mG
 
 *Requires Android 8.0 or higher.*
 
+## Screenshots
+
+<img src="docs/images/screenshots/library-dark.webp" width="22%" alt="Library with cover art (dark)" />
+<img src="docs/images/screenshots/extensions-dark.webp" width="22%" alt="Browse extensions (dark)" />
+<img src="docs/images/screenshots/extensions-light.webp" width="22%" alt="Browse extensions (light)" />
+<img src="docs/images/screenshots/settings-light.webp" width="22%" alt="Settings (light)" />
+
 </div>
 
 ## Features
