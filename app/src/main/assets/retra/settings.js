@@ -19,7 +19,7 @@
 
   const DEFAULTS = {
     enableCheats: true, romPatching: true, autoSaveLoad: true, confirmCloseReset: true,
-    controllerHaptics: true, controllerHapticStrength: 30, immersiveFullscreen: true, linearFiltering: false,
+    immersiveFullscreen: true, linearFiltering: false,
     enableSound: true, volume: 100, muteFastForward: false, cartridgeSaveType: 'Automatic', useBios: false,
     bootBios: false, fastForwardButtonMode: 'Press to toggle', fastForwardSpeed: '4x', colorStyle: 'classic',
     glslShader: 'none', screenOrientation: 'Auto rotate', buttonsOpacity: 70, automaticArtwork: true,
@@ -28,9 +28,9 @@
     padEightWay: true, padShowSpeed: true, padShowQuickSave: false, padShowQuickLoad: false,
     padShowScreenshot: false, dsCore: 'auto', dsLayoutPortrait: '0', dsLayoutLandscape: '3', dsSwapScreens: false,
     dsScreenGap: '0', dsJit: true, dsFastMemory: true, dsThreaded3d: true, dsAudioInterpolation: '0',
-    dsSpeedSound: '0', dsPerfOverlay: false
+    dsSpeedSound: '0', dsPerfOverlay: false, dsRenderer: '2'
   };
-  const RANGE_KEYS = new Set(['buttonsOpacity', 'volume', 'controllerHapticStrength']);
+  const RANGE_KEYS = new Set(['buttonsOpacity', 'volume']);
   let state = {};
 
   function readState() {
@@ -182,12 +182,6 @@
         onOff('padShowQuickSave', 'Quick save button', 'save'),
         onOff('padShowQuickLoad', 'Quick load button', 'folder-input'),
         onOff('padShowScreenshot', 'Screenshot button', 'camera'),
-        { type: 'heading', label: 'Feel' },
-        onOff('controllerHaptics', 'Vibrate on press', 'vibrate'),
-        {
-          type: 'range', key: 'controllerHapticStrength', label: 'Vibration strength', icon: 'audio-lines',
-          min: 10, max: 100, step: 5, unit: '%', visible: () => value('controllerHaptics')
-        },
         {
           type: 'action', label: 'Reset layout', icon: 'rotate-ccw', danger: true,
           desc: 'Put every button back where the layout puts it',
@@ -253,6 +247,15 @@
             opt('auto', 'Automatic', 'melonDS, or DSperate on phones melonDS cannot run on'),
             opt('melonds', 'melonDS', 'Full features and accurate emulation'),
             opt('dsperate', 'DSperate', 'Lightweight, for weaker phones. Applies on the next game start')
+          ]
+        },
+        {
+          type: 'choice', key: 'dsRenderer', label: 'Renderer for this game', icon: 'layers',
+          visible: () => inGame() && state.dsRunningCore === 0,
+          desc: () => state.dsRenderScale >= 2 ? 'Running in HD with OpenGL' : 'Running at native resolution with software rendering',
+          options: [
+            opt('2', 'HD 2× OpenGL', 'Sharper 3D graphics'),
+            opt('1', 'Native 1× software', 'Original DS resolution')
           ]
         },
         { type: 'choice', key: 'dsLayoutPortrait', label: 'Screens upright', icon: 'smartphone', options: DS_SCREENS },

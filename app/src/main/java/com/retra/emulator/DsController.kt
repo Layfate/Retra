@@ -47,6 +47,14 @@ internal object DsNative {
      * usable OpenGL ES 3.
      */
     @JvmStatic external fun dsRenderScale(): Int
+    /** Frame timing is collected and drained on the emulation thread. */
+    @JvmStatic external fun dsStartFrameTiming()
+    @JvmStatic external fun dsDrainFrameTiming(stages: LongArray)
+    /** Display-present timestamp for a previously drawn frame, on the game view GL thread. */
+    @JvmStatic external fun dsSamplePresentationTime(): Long
+    @JvmStatic external fun dsStopPresentationTiming()
+    /** When the last rewind capture ran (System.nanoTime base), 0 = none yet. Lock-free. */
+    @JvmStatic external fun dsLastRewindCaptureNs(): Long
 }
 
 /**
@@ -72,6 +80,7 @@ internal class DsSessionState {
     @Volatile var resyncRequested = false
     /** Latest performance window (see DsPerfMonitor). */
     val perf = DsPerfSnapshot()
+    var glDrawTiming: DsGlDrawTiming? = null
     var overlayView: android.widget.TextView? = null
     var overlayTicker: Runnable? = null
 }
@@ -82,6 +91,11 @@ internal const val DS_FRAME_TIME_NS = 16_715_141L
 internal const val DS_CATCH_UP_FRAMES = 6L
 // ...drawing at least every third frame while it does.
 internal const val DS_MAX_HIDDEN_IN_A_ROW = 2
+
+/** DS Speed Mode draws at most this many frames a second (see turboSliceHz in the emulation loop). */
+internal const val DS_TURBO_SLICE_HZ = 60.0
+/** ...and this many while the phone cannot reach the selected speed. */
+internal const val DS_TURBO_LIMITED_SLICE_HZ = 30.0
 // The largest retail DS cartridges are 512 MiB.
 internal const val MAX_DS_ROM_BYTES = 512L * 1024L * 1024L
 
@@ -108,13 +122,10 @@ internal object DsPrefs {
     /** Performance overlay (speed, frame times, audio buffer, underruns) in DS games. */
     const val PERF_OVERLAY = "ds_perf_overlay_v1"
 
-    /**
-     * DS games always render in HD: 3D at 2x (512x384 per screen) on the GPU.
-     * It is sharp on every phone screen and leaves the CPU and GPU headroom
-     * for a steady 60 fps and clean audio; 3x/4x cost far more for little
-     * visible gain on a phone, so there is no resolution setting.
-     */
+    const val NATIVE_SCALE = 1
     const val HD_SCALE = 2
+
+    fun rendererKey(romId: String): String = "ds_renderer_v1_$romId"
 
     const val LAYOUT_STACKED = 0
     const val LAYOUT_SIDE_BY_SIDE = 1
@@ -167,15 +178,26 @@ internal fun MainActivity.dsLayoutFor(portrait: Boolean): Int =
     if (portrait) prefs.getInt(DsPrefs.LAYOUT_PORTRAIT, DsPrefs.DEFAULT_PORTRAIT_LAYOUT).coerceIn(0, 3)
     else prefs.getInt(DsPrefs.LAYOUT_LANDSCAPE, DsPrefs.DEFAULT_LANDSCAPE_LAYOUT).coerceIn(0, 3)
 
-/**
- * The scale sent to the core: always [DsPrefs.HD_SCALE]. Only Android Go
- * (low-RAM) phones render native, where HD would cost smoothness. A phone
- * without OpenGL ES 3 also falls back to native in the core.
- */
-internal fun MainActivity.dsRequestedScale(): Int {
-    val activityManager = getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
-    return if (activityManager?.isLowRamDevice == true) 1 else DsPrefs.HD_SCALE
+private fun MainActivity.dsRendererChoice(romId: String): Int =
+    prefs.getInt(DsPrefs.rendererKey(romId), DsPrefs.HD_SCALE)
+        .coerceIn(DsPrefs.NATIVE_SCALE, DsPrefs.HD_SCALE)
+
+internal fun MainActivity.storeDsRenderer(value: String): Boolean {
+    if (!isDsSession() || currentRomId.isBlank() || DsNative.dsRunningCore() != 0) return false
+    val scale = value.toIntOrNull()?.takeIf { it == DsPrefs.NATIVE_SCALE || it == DsPrefs.HD_SCALE }
+        ?: return false
+    val romId = currentRomId
+    runOnUiThread {
+        prefs.edit().putInt(DsPrefs.rendererKey(romId), scale).apply()
+        if (isDsSession() && currentRomId == romId && syncDsLayout()) scheduleNativeEmulatorLayout(0L)
+        notifyWebSettingsState()
+    }
+    return true
 }
+
+private fun MainActivity.dsRequestedScale(romId: String): Int =
+    if (getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == true) DsPrefs.NATIVE_SCALE
+    else dsRendererChoice(romId)
 
 /** Scale the running DS game renders at, or 0 when no DS game runs. */
 internal fun MainActivity.dsRunningScale(): Int =
@@ -184,6 +206,7 @@ internal fun MainActivity.dsRunningScale(): Int =
 internal fun MainActivity.putDsSettingsState(state: org.json.JSONObject) {
     state.put("dsAvailable", runCatching { DsNative.isDsCoreAvailable() }.getOrDefault(false))
     state.put("dsRenderScale", dsRunningScale())
+    state.put("dsRenderer", dsRendererChoice(currentRomId).toString())
     state.put("dsLayoutPortrait", dsLayoutFor(true).toString())
     state.put("dsLayoutLandscape", dsLayoutFor(false).toString())
     state.put("dsSwapScreens", prefs.getBoolean(DsPrefs.SWAP_SCREENS, false))
@@ -218,20 +241,23 @@ internal fun MainActivity.applyDsCoreOptions() {
     set("retra.ds.keeppitch", if (prefs.getBoolean(DsPrefs.KEEP_PITCH, false)) "1" else "0")
     if (!isDsSession()) {
         // No DS game running: the frame size can change freely.
-        applyDsLayoutOptions(dsOrientationPortrait())
+        applyDsLayoutOptions(dsOrientationPortrait(), dsRequestedScale(""))
     }
 }
 
-private fun MainActivity.dsLayoutKey(portrait: Boolean): String =
-    "${dsLayoutFor(portrait)}/${prefs.getBoolean(DsPrefs.SWAP_SCREENS, false)}/${prefs.getInt(DsPrefs.SCREEN_GAP, 0)}/${dsRequestedScale()}"
+private fun MainActivity.dsLayoutKey(portrait: Boolean, scale: Int): String =
+    "${dsLayoutFor(portrait)}/${prefs.getBoolean(DsPrefs.SWAP_SCREENS, false)}/${prefs.getInt(DsPrefs.SCREEN_GAP, 0)}/$scale"
 
-private fun MainActivity.applyDsLayoutOptions(portrait: Boolean) {
+internal fun MainActivity.prepareDsVideoForLaunch(romId: String) =
+    applyDsLayoutOptions(dsOrientationPortrait(), dsRequestedScale(romId))
+
+private fun MainActivity.applyDsLayoutOptions(portrait: Boolean, scale: Int) {
     // Resolution first: the layout options then lay the frame out at that scale.
-    runCatching { setCoreConfigOption("retra.ds.resolution", dsRequestedScale().toString()) }
+    runCatching { setCoreConfigOption("retra.ds.resolution", scale.toString()) }
     runCatching { setCoreConfigOption("retra.ds.layout", dsLayoutFor(portrait).toString()) }
     runCatching { setCoreConfigOption("retra.ds.swap", if (prefs.getBoolean(DsPrefs.SWAP_SCREENS, false)) "1" else "0") }
     runCatching { setCoreConfigOption("retra.ds.gap", prefs.getInt(DsPrefs.SCREEN_GAP, 0).toString()) }
-    dsState.appliedLayoutKey = dsLayoutKey(portrait)
+    dsState.appliedLayoutKey = dsLayoutKey(portrait, scale)
 }
 
 /**
@@ -241,10 +267,11 @@ private fun MainActivity.applyDsLayoutOptions(portrait: Boolean) {
  */
 internal fun MainActivity.syncDsLayout(portrait: Boolean = dsOrientationPortrait()): Boolean {
     if (!isDsSession()) return false
-    if (dsState.appliedLayoutKey == dsLayoutKey(portrait)) return false
+    val scale = dsRequestedScale(currentRomId)
+    if (dsState.appliedLayoutKey == dsLayoutKey(portrait, scale)) return false
     val wasRunning = emulatorRunning
     if (wasRunning) stopEmulation()
-    applyDsLayoutOptions(portrait)
+    applyDsLayoutOptions(portrait, scale)
     val width = runCatching { getVideoWidth() }.getOrDefault(videoWidth)
     val height = runCatching { getVideoHeight() }.getOrDefault(videoHeight)
     val changed = width != videoWidth || height != videoHeight
@@ -258,27 +285,15 @@ internal fun MainActivity.addDsGameplayActions(parent: LinearLayout, dialog: Dia
     if (!isDsSession()) return
     val portrait = dsOrientationPortrait()
     val orientationName = if (portrait) "Portrait" else "Landscape"
-    addMenuAction(parent, "Screen layout", "$orientationName: ${DsPrefs.LAYOUT_NAMES[dsLayoutFor(portrait)]}") {
+    addMenuAction(parent, "Screen layout", "$orientationName: ${DsPrefs.LAYOUT_NAMES[dsLayoutFor(portrait)]}", R.drawable.ic_menu_columns_2) {
         renderDsLayoutScreen(dialog)
     }
     val swapped = prefs.getBoolean(DsPrefs.SWAP_SCREENS, false)
-    addMenuAction(parent, "Swap screens", if (swapped) "Touch screen is in the top position" else "Top screen is in the top position") {
+    addMenuAction(parent, "Swap screens", if (swapped) "Touch screen is in the top position" else "Top screen is in the top position", R.drawable.ic_menu_arrow_up_down) {
         prefs.edit().putBoolean(DsPrefs.SWAP_SCREENS, !swapped).apply()
         syncDsLayout()
         scheduleNativeEmulatorLayout(0L)
         dialog.dismiss()
-    }
-    addMenuAction(parent, if (dsState.lidClosed) "Open lid" else "Close lid", "Some games react to closing the DS") {
-        dsState.lidClosed = !dsState.lidClosed
-        runCatching { setCoreConfigOption("retra.ds.lid", if (dsState.lidClosed) "1" else "0") }
-        dialog.dismiss()
-    }
-    addMenuAction(parent, "Blow into microphone", "Sends a short breath to the game") {
-        dialog.dismiss()
-        runCatching { setCoreConfigOption("retra.ds.mic", "1") }
-        binding.emulatorViewport.postDelayed({
-            runCatching { setCoreConfigOption("retra.ds.mic", "0") }
-        }, 1500L)
     }
 }
 
@@ -295,7 +310,7 @@ internal fun MainActivity.renderDsLayoutScreen(dialog: Dialog) {
             DsPrefs.LAYOUT_SINGLE -> "One screen; Swap screens picks which"
             else -> "One large screen with the other beside it"
         }
-        addMenuAction(content, if (index == current) "✓  $name" else name, hint) {
+        addMenuAction(content, name, hint, if (index == current) R.drawable.ic_menu_check else R.drawable.ic_menu_columns_2) {
             prefs.edit().putInt(if (portrait) DsPrefs.LAYOUT_PORTRAIT else DsPrefs.LAYOUT_LANDSCAPE, index).apply()
             syncDsLayout(portrait)
             scheduleNativeEmulatorLayout(0L)

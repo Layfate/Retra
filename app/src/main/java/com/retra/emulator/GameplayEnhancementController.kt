@@ -4,14 +4,10 @@ import android.app.Dialog
 import android.widget.LinearLayout
 
 /** Gameplay-menu features that are intentionally kept out of the core menu module. */
-internal fun MainActivity.addRewindGameplayAction(parent: LinearLayout, dialog: Dialog) {
+/** The Rewind tile of the in-game menu (5, 10 or 15 seconds on the next screen). */
+internal fun MainActivity.rewindMenuTile(dialog: Dialog): MenuTile {
     val linked = localLinkActive || remoteTransport.isActive
-    val available = if (linked) 0 else runCatching { getRewindAvailableSeconds() }.getOrDefault(0)
-    addMenuAction(
-        parent,
-        "Rewind",
-        if (linked) "Unavailable while linked" else if (available > 0) "Up to ${available.coerceAtMost(15)} sec available" else "5 sec • 10 sec • 15 sec"
-    ) {
+    return MenuTile("Rewind", R.drawable.ic_menu_rewind, enabled = !linked) {
         if (linked) {
             RetraNotice.makeText(this, "Rewind is disabled while linked", RetraNotice.LENGTH_SHORT).show()
         } else {
@@ -21,13 +17,14 @@ internal fun MainActivity.addRewindGameplayAction(parent: LinearLayout, dialog: 
 }
 
 internal fun MainActivity.addLayoutAndImportGameplayActions(parent: LinearLayout, dialog: Dialog) {
-    addMenuAction(parent, "Edit layout", "Move and resize the buttons on the game screen") {
+    addMenuAction(parent, "Edit layout", "Move and resize the buttons on the game screen", R.drawable.ic_menu_move) {
         openPadLayoutEditor(dialog)
     }
     addMenuAction(
         parent,
         "Import save",
-        if (localLinkActive || remoteTransport.isActive) "Unavailable while linked" else ".sav / .srm for $currentRomTitle"
+        if (localLinkActive || remoteTransport.isActive) "Unavailable while linked" else ".sav / .srm for $currentRomTitle",
+        R.drawable.ic_menu_file_down
     ) {
         beginGameplaySaveImport(dialog)
     }
@@ -43,7 +40,8 @@ internal fun MainActivity.renderRewindScreen(dialog: Dialog) {
         addMenuAction(
             content,
             "$seconds seconds",
-            if (available >= seconds) "Rewind gameplay by $seconds seconds" else "Not enough history yet"
+            if (available >= seconds) "Rewind gameplay by $seconds seconds" else "Not enough history yet",
+            R.drawable.ic_menu_rewind
         ) {
             if (localLinkActive || remoteTransport.isActive) {
                 RetraNotice.makeText(this, "Rewind is disabled while linked", RetraNotice.LENGTH_SHORT).show()

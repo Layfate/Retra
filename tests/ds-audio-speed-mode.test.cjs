@@ -16,7 +16,7 @@ const session = read('app/src/main/java/com/retra/emulator/EmulationSessionManag
 const audio = read('app/src/main/java/com/retra/emulator/AudioController.kt');
 
 test('DS audio is collected after every frame so turbo slices cannot overflow melonDS FIFO', () => {
-  assert.match(core, /core\.runFrame\(in\);\n\s*collectAudio\(s\);/);
+  assert.match(core, /core\.runFrame\(in\);\n\s*\}\n\s*collectAudio\(s\);/);
   assert.match(melon, /nds\.RunFrame\(\);[\s\S]*?collectAudio\(\);/);
   assert.match(melon, /spu\.ReadOutput\(audio_\.data\(\) \+ old, available\)/);
   // Each frame's audio goes into a lock-free ring; readAudio reads the ring,
@@ -57,7 +57,7 @@ test('DS output is full 16-bit and audio state resets with the machine', () => {
 test('DS Speed Mode runs at the speed the phone can hold and paces audio by it', () => {
   assert.match(session, /val dsSpeed = if \(currentPlatform == PLATFORM_DS\) DsSpeedController\(frameTimeNs\) else null/);
   assert.match(session, /pacedSpeed = if \(turbo && dsSpeed != null\) dsSpeed\.begin\(speed\) else speed/);
-  assert.match(session, /dsSpeed\.onSlice\(speed, framesThisSlice, totalWorkNs\)[\s\S]*turboSlicePlanner\.reset\(pacedSpeed, frameTimeNs, turboPresentationHz\)/);
+  assert.match(session, /dsSpeed\.onSlice\(speed, framesThisSlice, totalWorkNs\)[\s\S]*turboSlicePlanner\.reset\(pacedSpeed, frameTimeNs, turboSliceHz\(speed\)\)/);
   assert.match(session, /turboAudioSpeed = if \(turbo\) dsSpeed\?\.audioSpeed else null/);
   assert.match(session, /dsSpeed\?\.onNormalFrame\(totalWorkNs\)/);
   assert.match(audio, /turboAudioSpeed\?\.coerceIn\(1\.0, normalizedSpeed\) \?: normalizedSpeed/);

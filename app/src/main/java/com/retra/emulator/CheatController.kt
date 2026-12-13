@@ -97,8 +97,8 @@ internal fun MainActivity.renderCheatsScreen(dialog: Dialog) {
                 renderCheatEditor(dialog, cheat)
             }
             // Touch and hold: rename, edit or delete without opening the editor.
+            row.isHapticFeedbackEnabled = false
             row.setOnLongClickListener {
-                it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
                 showCheatActions(dialog, cheat)
                 true
             }

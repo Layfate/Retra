@@ -141,6 +141,7 @@ class AudioRateControlTest {
         }
         assertEquals(1.0, snapshot.speed, 0.01)
         assertEquals(4.0, snapshot.avgWorkMs, 0.01)
+        assertEquals(4.0, snapshot.p95WorkMs, 0.01)
         assertEquals(1, snapshot.hiddenFrames)
         assertEquals(2L, snapshot.reanchors)
         // A phone holding 3.2x in a 4-frame-per-slice Speed Mode.
@@ -150,5 +151,21 @@ class AudioRateControlTest {
         }
         assertEquals(3.2, snapshot.speed, 0.05)
         assertEquals(3.0, snapshot.worstWorkMs, 0.01)
+    }
+
+    @Test
+    fun perfMonitorReportsVsyncWaitSeparatelyAndKeepsOutliersOutOfP95() {
+        var now = 1_000L
+        val snapshot = DsPerfSnapshot()
+        val monitor = DsPerfMonitor(DS_FRAME_TIME_NS, snapshot) { now }
+        monitor.reset()
+        repeat(30) { i ->
+            now += DS_FRAME_TIME_NS
+            val work = if (i == 0) 19_000_000L else 5_000_000L
+            monitor.onSlice(1, work, hiddenFrame = false, reanchors = 0L, waitNs = 7_000_000L)
+        }
+        assertEquals(5.5, snapshot.p95WorkMs, 0.01)
+        assertEquals(19.0, snapshot.worstWorkMs, 0.01)
+        assertEquals(7.0, snapshot.vsyncWaitMs, 0.01)
     }
 }

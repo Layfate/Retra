@@ -58,7 +58,17 @@ internal fun MainActivity.uiText(english: String): String {
         "Load state" to "Tải state",
         "Not enough history yet" to "Chưa có đủ lịch sử",
         "Performance" to "Hiệu năng",
-        "Compatibility" to "Tương thích"
+        "Compatibility" to "Tương thích",
+        "Paused" to "Tạm dừng",
+        "Resume" to "Tiếp tục",
+        "Speed" to "Tốc độ",
+        "Game" to "Trò chơi",
+        "Link" to "Liên kết",
+        "Close game" to "Đóng trò chơi",
+        "Controls, display and sound for this game" to "Điều khiển, hiển thị và âm thanh cho trò chơi này",
+        "Move and resize the buttons on the game screen" to "Di chuyển và đổi cỡ nút trên màn hình trò chơi",
+        "Play with a friend over the internet" to "Chơi với bạn bè qua internet",
+        "Two games on this phone" to "Hai trò chơi trên điện thoại này"
     )
     val id = mapOf(
         "Menu" to "Menu",
@@ -87,7 +97,17 @@ internal fun MainActivity.uiText(english: String): String {
         "Load state" to "Muat state",
         "Not enough history yet" to "Riwayat belum cukup",
         "Performance" to "Performa",
-        "Compatibility" to "Kompatibilitas"
+        "Compatibility" to "Kompatibilitas",
+        "Paused" to "Dijeda",
+        "Resume" to "Lanjutkan",
+        "Speed" to "Kecepatan",
+        "Game" to "Game",
+        "Link" to "Link",
+        "Close game" to "Tutup game",
+        "Controls, display and sound for this game" to "Kontrol, tampilan, dan suara untuk game ini",
+        "Move and resize the buttons on the game screen" to "Pindahkan dan ubah ukuran tombol di layar game",
+        "Play with a friend over the internet" to "Main bersama teman lewat internet",
+        "Two games on this phone" to "Dua game di ponsel ini"
     )
     return when (language) {
         "vi" -> vi[english] ?: english

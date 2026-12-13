@@ -8,7 +8,7 @@ import com.retra.emulator.MainActivity.Companion.STRETCH_TO_FIT_PREF
 
 /**
  * Connects [TouchPadView] (the on-screen controller) to the running game:
- * keys, haptics, the menu and extra buttons, DS touches and saved layouts.
+ * keys, the menu and extra buttons, DS touches and saved layouts.
  */
 internal object PadPrefs {
     const val PRESET = "pad_preset_v1"
@@ -40,9 +40,6 @@ internal fun MainActivity.installTouchPad() {
     pad.host = object : TouchPadView.Host {
         override fun padKey(key: Int, held: Boolean) = setGameplayKeyHeld(key, held)
 
-        override fun padDpadChanged(previousMask: Int, nextMask: Int) =
-            controllerFeedback.performDpad(pad, previousMask, nextMask)
-
         override fun padAction(control: TouchPadView.Control, down: Boolean, inside: Boolean) =
             onPadAction(control, down, inside)
 
@@ -58,7 +55,6 @@ internal fun MainActivity.installTouchPad() {
         FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
     ))
     touchPad = pad
-    controllerFeedback.prepare()
 }
 
 /** Reads the settings into the pad. Cheap: an unchanged config does nothing. */
@@ -150,6 +146,7 @@ private fun MainActivity.padTouchToDs(x: Float, y: Float, down: Boolean): Boolea
     val fx = (localX / contentW * videoWidth).coerceIn(0f, videoWidth - 1f)
     val fy = (localY / contentH * videoHeight).coerceIn(0f, videoHeight - 1f)
     val taken = runCatching { DsNative.dsTouch(fx, fy, down) }.getOrDefault(false)
+    if (taken || dsTouchActive) DsInputProbe.mark()
     dsTouchActive = down && taken
     return taken
 }

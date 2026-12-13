@@ -24,8 +24,6 @@ import com.retra.emulator.MainActivity.Companion.CLOUD_SYNC_ENABLED_PREF
 import com.retra.emulator.MainActivity.Companion.CLOUD_SYNC_URI_PREF
 import com.retra.emulator.MainActivity.Companion.COLOR_STYLE_PREF
 import com.retra.emulator.MainActivity.Companion.CONFIRM_CLOSE_RESET_PREF
-import com.retra.emulator.MainActivity.Companion.CONTROLLER_HAPTICS_PREF
-import com.retra.emulator.MainActivity.Companion.CONTROLLER_HAPTIC_STRENGTH_PREF
 import com.retra.emulator.MainActivity.Companion.ENABLE_CHEATS_PREF
 import com.retra.emulator.MainActivity.Companion.ENABLE_SOUND_PREF
 import com.retra.emulator.MainActivity.Companion.FAST_FORWARD_BUTTON_MODE_PREF
@@ -94,12 +92,6 @@ internal fun MainActivity.settingsStateJson(): String = JSONObject().apply {
     put("romPatching", prefs.getBoolean(ROM_PATCHING_PREF, true))
     put("autoSaveLoad", prefs.getBoolean(AUTO_SAVE_LOAD_PREF, true))
     put("confirmCloseReset", prefs.getBoolean(CONFIRM_CLOSE_RESET_PREF, true))
-    put("controllerHaptics", prefs.getBoolean(CONTROLLER_HAPTICS_PREF, true))
-    put(
-        "controllerHapticStrength",
-        prefs.getInt(CONTROLLER_HAPTIC_STRENGTH_PREF, ControllerFeedbackManager.HAPTIC_STRENGTH_DEFAULT)
-            .coerceIn(ControllerFeedbackManager.HAPTIC_STRENGTH_MIN, ControllerFeedbackManager.HAPTIC_STRENGTH_MAX)
-    )
     // One modern toggle hides both system bars during play (formerly "Full screen" + "Immersive").
     put("immersiveFullscreen", prefs.getBoolean(FULLSCREEN_PREF, true) && prefs.getBoolean(IMMERSIVE_PREF, true))
     put("stretchToFit", prefs.getBoolean(STRETCH_TO_FIT_PREF, false))
@@ -206,6 +198,7 @@ internal fun MainActivity.applyGameplayVisualSettings() {
 }
 
 internal fun MainActivity.updateSetting(key: String, value: String): Boolean {
+    if (key == "dsRenderer") return storeDsRenderer(value)
     if (key == "cloudWifiOnly") {
         // Device-local (not a portable setting): each phone decides whether to use mobile data.
         cloudSync.setWifiOnly(value.toBoolean())
@@ -225,7 +218,6 @@ internal fun MainActivity.updateSetting(key: String, value: String): Boolean {
         "romPatching" -> editor.putBoolean(ROM_PATCHING_PREF, value.toBoolean())
         "autoSaveLoad" -> editor.putBoolean(AUTO_SAVE_LOAD_PREF, value.toBoolean())
         "confirmCloseReset" -> editor.putBoolean(CONFIRM_CLOSE_RESET_PREF, value.toBoolean())
-        "controllerHaptics" -> editor.putBoolean(CONTROLLER_HAPTICS_PREF, value.toBoolean())
         "immersiveFullscreen" -> editor.putBoolean(FULLSCREEN_PREF, value.toBoolean()).putBoolean(IMMERSIVE_PREF, value.toBoolean())
         "stretchToFit" -> editor.putBoolean(STRETCH_TO_FIT_PREF, value.toBoolean())
         "linearFiltering" -> editor.putBoolean(LINEAR_FILTERING_PREF, value.toBoolean())
@@ -306,10 +298,6 @@ internal fun MainActivity.updateRangeSetting(key: String, rawValue: Int, commit:
     val value = when (key) {
         "buttonsOpacity" -> rawValue.coerceIn(25, 100)
         "volume" -> rawValue.coerceIn(0, 100)
-        "controllerHapticStrength" -> rawValue.coerceIn(
-            ControllerFeedbackManager.HAPTIC_STRENGTH_MIN,
-            ControllerFeedbackManager.HAPTIC_STRENGTH_MAX
-        )
         else -> return false
     }
 
@@ -321,7 +309,6 @@ internal fun MainActivity.updateRangeSetting(key: String, rawValue: Int, commit:
         when (key) {
             "buttonsOpacity" -> prefs.edit().putInt(BUTTON_OPACITY_PREF, value).apply()
             "volume" -> prefs.edit().putInt(VOLUME_PREF, value).apply()
-            "controllerHapticStrength" -> prefs.edit().putInt(CONTROLLER_HAPTIC_STRENGTH_PREF, value).apply()
         }
     }
 
@@ -332,8 +319,6 @@ internal fun MainActivity.updateRangeSetting(key: String, rawValue: Int, commit:
                 applyTouchPadConfig()
             }
             "volume" -> audioController.setVolume(value / 100f)
-            // A sample tick at the slider's value, so the strength can be felt while dragging.
-            "controllerHapticStrength" -> controllerFeedback.previewHaptic(binding.webView, value)
         }
     }
 

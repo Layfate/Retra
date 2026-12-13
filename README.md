@@ -8,7 +8,7 @@
 
 ### Game Boy, Game Boy Color, Game Boy Advance and Nintendo DS on Android
 
-Accurate emulation on the [mGBA](https://mgba.io/) and [melonDS](https://melonds.kuribo64.net/) cores, a cover-art library, customizable controls and built-in source browsing.
+An open-source emulator for Game Boy, Game Boy Color and Game Boy Advance on [mGBA](https://mgba.io/), and Nintendo DS on [melonDS](https://melonds.kuribo64.net/) (HD 3D on the GPU) or the lightweight [DSperate](https://github.com/beebono/DSperate) core. A cover-art library, an editable on-screen controller and built-in source browsing.
 
 <a href="https://github.com/Layfate/Retra/releases"><img src="docs/badges/downloads.svg" height="24" alt="GitHub downloads" /></a>
 <a href="https://github.com/Layfate/Retra/actions/workflows/regression.yml"><img src="https://img.shields.io/github/actions/workflow/status/Layfate/Retra/regression.yml?branch=main&amp;style=for-the-badge&amp;label=Retra%20regression%20checks&amp;labelColor=27303D&amp;logo=github&amp;logoColor=white" height="24" alt="Retra regression checks" /></a>
@@ -16,34 +16,28 @@ Accurate emulation on the [mGBA](https://mgba.io/) and [melonDS](https://melonds
 
 ## Download
 
-<a href="https://github.com/Layfate/Retra/releases/latest"><img src="https://img.shields.io/badge/version-v1.3.5-E0457B?style=for-the-badge&amp;label=Stable&amp;labelColor=27303D" height="24" alt="Retra Stable v1.3.5" /></a>
+<a href="https://github.com/Layfate/Retra/releases/latest"><img src="https://img.shields.io/badge/version-v1.4.0-E0457B?style=for-the-badge&amp;label=Stable&amp;labelColor=27303D" height="24" alt="Retra Stable v1.4.0" /></a>
 
 *Requires Android 8.0 or higher.*
-
-## Screenshots
-
-<img src="docs/images/screenshots/library-dark.webp" alt="Library with cover art, dark theme" width="200"/>
-<img src="docs/images/screenshots/extensions-dark.webp" alt="Browse extensions, dark theme" width="200"/>
-<img src="docs/images/screenshots/extensions-light.webp" alt="Browse extensions, light theme" width="200"/>
-<img src="docs/images/screenshots/catalog-light.webp" alt="Source catalog, light theme" width="200"/>
 
 </div>
 
 ## Features
 
-- **Emulation:** GB, GBC and GBA games, plus Nintendo DS on 64-bit phones, with fast-forward up to 16×, slow motion, cheats, ROM patches and RetroArch shaders.
+- **Emulation:** GB, GBC and GBA games with fast-forward up to 16×, slow motion, cheats, ROM patches and RetroArch shaders.
+- **Nintendo DS:** melonDS with its ARM64 JIT and 2× HD 3D on the GPU (or native 1×), and DSperate for 32-bit and weaker phones. Display-locked 60 fps pacing, Speed Mode, rewind, save states, screen layouts and a performance overlay.
 - **Library:** cover art, categories, search, sorting, history and playtime statistics.
 - **Browse:** source extensions in the style of [Mihon](https://github.com/mihonapp/mihon). Search catalogs, view game details and download straight into your library.
 - **Saves:** battery saves, save states, auto-resume, `.sav` / `.srm` import, portable `.retra` backups and optional Google Drive backup.
-- **Controls:** a fully editable on-screen controller with separate portrait and landscape layouts, its own Nintendo DS layout, layout styles and RetroArch overlay import.
+- **Controls:** one on-screen controller that tracks every finger (slide between buttons; touches that miss go to the DS touch screen), with layout presets, button styles, size, opacity and in-place layout editing for portrait and landscape.
 - **Multiplayer:** Local Link, Single-Pak / Multiboot, and Remote Link over Wi-Fi or Bluetooth.
-- **Design:** a responsive Material interface with light, dark and translucent themes.
+- **Design:** a warm light and dark interface with one searchable Settings page.
 
 ## Performance
 
 | | |
 |---|---|
-| **Accurate timing** | Games run at the console's native 59.73 fps, with even frame pacing on every display. |
+| **Accurate timing** | Games run at the console's native rate (59.73 fps GB/GBA, 59.83 fps DS), with even frame pacing on every display. |
 | **Exact speeds** | 0.2×, 0.5×, 2×, 4×, 8× and 16× are each held precisely. At high speeds Retra skips drawing frames, never game logic. |
 | **Clean audio** | A band-limited resampler with an adaptive buffer prevents crackle, and audio stays in sync when the speed changes. |
 | **GPU shaders** | RetroArch `.slang` and `.glsl` shaders are compiled on the device and run on the GPU. |

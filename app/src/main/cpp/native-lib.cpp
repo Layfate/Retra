@@ -1,4 +1,6 @@
 #include <jni.h>
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
 #include <string>
 #include <atomic>
 #include <mutex>
@@ -2972,6 +2974,96 @@ Java_com_retra_emulator_DsNative_dsRenderScale(
         jclass) {
     std::lock_guard<std::mutex> lock(coreMutex);
     return static_cast<jint>(retra_nds::renderScale());
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_com_retra_emulator_DsNative_dsStartFrameTiming(JNIEnv*, jclass) {
+    retra_nds::startFrameTiming();
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_com_retra_emulator_DsNative_dsDrainFrameTiming(JNIEnv* env, jclass, jlongArray stages) {
+    const auto timing = retra_nds::drainFrameTiming();
+    const jlong values[] = {
+        timing.core.totalNs, timing.core.samples,
+        timing.video.totalNs, timing.video.samples,
+        timing.rewind.worstNs, timing.rewind.samples,
+    };
+    constexpr jsize count = sizeof(values) / sizeof(values[0]);
+    if (stages && env->GetArrayLength(stages) >= count) {
+        env->SetLongArrayRegion(stages, 0, count, values);
+    }
+}
+
+namespace {
+
+// This runs on the game view's GL thread. The frame ID belongs to its next
+// swap, so sample a few draws later when the display-present fence can be read.
+struct DsPresentTiming {
+    EGLSurface surface = EGL_NO_SURFACE;
+    PFNEGLGETNEXTFRAMEIDANDROIDPROC nextFrame = nullptr;
+    PFNEGLGETFRAMETIMESTAMPSANDROIDPROC readTime = nullptr;
+    std::array<EGLuint64KHR, 4> frameIds{};
+    unsigned frames = 0;
+};
+
+thread_local DsPresentTiming dsPresentTiming;
+constexpr EGLint DS_PRESENT_TIME = EGL_DISPLAY_PRESENT_TIME_ANDROID;
+
+} // namespace
+
+extern "C"
+JNIEXPORT jlong JNICALL
+Java_com_retra_emulator_DsNative_dsSamplePresentationTime(JNIEnv*, jclass) {
+    const EGLDisplay display = eglGetCurrentDisplay();
+    const EGLSurface surface = eglGetCurrentSurface(EGL_DRAW);
+    if (display == EGL_NO_DISPLAY || surface == EGL_NO_SURFACE) return 0;
+    auto& timing = dsPresentTiming;
+    if (surface != timing.surface) {
+        timing = {};
+        timing.surface = surface;
+        const auto supported = reinterpret_cast<PFNEGLGETFRAMETIMESTAMPSUPPORTEDANDROIDPROC>(
+            eglGetProcAddress("eglGetFrameTimestampSupportedANDROID"));
+        if (!supported || !supported(display, surface, DS_PRESENT_TIME)) return 0;
+        const auto next = reinterpret_cast<PFNEGLGETNEXTFRAMEIDANDROIDPROC>(
+            eglGetProcAddress("eglGetNextFrameIdANDROID"));
+        const auto read = reinterpret_cast<PFNEGLGETFRAMETIMESTAMPSANDROIDPROC>(
+            eglGetProcAddress("eglGetFrameTimestampsANDROID"));
+        if (!next || !read || !eglSurfaceAttrib(display, surface, EGL_TIMESTAMPS_ANDROID, EGL_TRUE)) return 0;
+        timing.nextFrame = next;
+        timing.readTime = read;
+    }
+    if (!timing.readTime) return 0;
+    EGLuint64KHR id = 0;
+    if (!timing.nextFrame(display, surface, &id)) return 0;
+    const auto slot = timing.frames % timing.frameIds.size();
+    EGLnsecsANDROID presented = 0;
+    if (timing.frames >= timing.frameIds.size()) {
+        if (!timing.readTime(display, surface, timing.frameIds[slot], 1, &DS_PRESENT_TIME, &presented)) {
+            presented = 0;
+        }
+    }
+    timing.frameIds[slot] = id;
+    ++timing.frames;
+    return presented > 0 ? static_cast<jlong>(presented) : 0;
+}
+
+extern "C"
+JNIEXPORT jlong JNICALL
+Java_com_retra_emulator_DsNative_dsLastRewindCaptureNs(JNIEnv*, jclass) {
+    return static_cast<jlong>(retra_nds::lastRewindCaptureNs());
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_com_retra_emulator_DsNative_dsStopPresentationTiming(JNIEnv*, jclass) {
+    const EGLSurface surface = eglGetCurrentSurface(EGL_DRAW);
+    if (dsPresentTiming.readTime && surface == dsPresentTiming.surface) {
+        eglSurfaceAttrib(eglGetCurrentDisplay(), surface, EGL_TIMESTAMPS_ANDROID, EGL_FALSE);
+    }
+    dsPresentTiming = {};
 }
 
 extern "C"

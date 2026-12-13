@@ -89,181 +89,340 @@ internal fun MainActivity.sizeGameplayDialog(dialog: Dialog) {
     dialog.window?.setGravity(Gravity.CENTER)
 }
 
+internal const val MENU_ACCENT = 0xFFD97757.toInt()
+private val MENU_SURFACE = Color.rgb(42, 41, 38)
+private val MENU_INK = Color.rgb(243, 241, 236)
+private val MENU_INK_2 = Color.argb(166, 243, 241, 236)
+
 internal fun MainActivity.menuPanelBackground(radiusDp: Float = 28f): GradientDrawable {
     return GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = dp(radiusDp)
-        setColor(Color.argb(248, 29, 28, 26))
-        setStroke(dp(1f).roundToInt().coerceAtLeast(1), Color.argb(38, 255, 255, 255))
+        setColor(Color.argb(250, 29, 28, 26))
+        setStroke(dp(1f).roundToInt().coerceAtLeast(1), Color.argb(30, 255, 255, 255))
     }
 }
 
-internal fun MainActivity.menuRowBackground(radiusDp: Float = 16f): GradientDrawable {
-    return GradientDrawable().apply {
+internal fun MainActivity.menuRowBackground(radiusDp: Float = 18f, color: Int = MENU_SURFACE): android.graphics.drawable.Drawable {
+    val shape = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = dp(radiusDp)
-        setColor(Color.rgb(40, 39, 37))
+        setColor(color)
+    }
+    val mask = GradientDrawable().apply { cornerRadius = dp(radiusDp); setColor(Color.WHITE) }
+    return android.graphics.drawable.RippleDrawable(
+        android.content.res.ColorStateList.valueOf(Color.argb(36, 255, 255, 255)), shape, mask
+    )
+}
+
+private fun MainActivity.menuIcon(resId: Int, sizeDp: Int, tint: Int): ImageView = ImageView(this).apply {
+    setImageResource(resId)
+    imageTintList = android.content.res.ColorStateList.valueOf(tint)
+    scaleType = ImageView.ScaleType.FIT_CENTER
+    layoutParams = LinearLayout.LayoutParams(dpInt(sizeDp), dpInt(sizeDp))
+    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+}
+
+/** A round icon button for menu headers (Back, Resume). */
+private fun MainActivity.menuHeaderButton(resId: Int, description: String, mirrored: Boolean = false, onClick: () -> Unit): View {
+    return LinearLayout(this).apply {
+        gravity = Gravity.CENTER
+        background = menuRowBackground(22f)
+        contentDescription = uiText(description)
+        isClickable = true
+        isFocusable = true
+        addView(menuIcon(resId, 22, MENU_INK).apply { if (mirrored) scaleX = -1f })
+        setOnClickListener { onClick() }
     }
 }
 
-internal fun MainActivity.buildMenuShell(title: String, showBack: Boolean, trailingText: String? = null): Pair<LinearLayout, LinearLayout> {
+internal fun MainActivity.buildMenuShell(
+    title: String,
+    showBack: Boolean,
+    trailingText: String? = null,
+    eyebrow: String? = null,
+    onResume: (() -> Unit)? = null
+): Pair<LinearLayout, LinearLayout> {
     val panel = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = menuPanelBackground()
-        setPadding(dpInt(22), dpInt(18), dpInt(22), dpInt(18))
+        setPadding(dpInt(18), dpInt(16), dpInt(18), dpInt(18))
     }
 
     val header = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
+        setPadding(dpInt(4), 0, 0, dpInt(14))
     }
 
     if (showBack) {
-        val back = TextView(this).apply {
-            text = "‹"
-            textSize = 36f
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            contentDescription = uiText("Back")
-            setPadding(0, 0, dpInt(12), 0)
-            setOnClickListener { tapped ->
-                gameplayMenuBackHandler?.invoke() ?: gameplayMenuDialog?.let(::renderGameplayMainMenu)
-            }
+        val back = menuHeaderButton(R.drawable.ic_menu_chevron_right, "Back", mirrored = true) {
+            gameplayMenuBackHandler?.invoke() ?: gameplayMenuDialog?.let(::renderGameplayMainMenu)
         }
-        header.addView(back, LinearLayout.LayoutParams(dpInt(44), dpInt(48)))
+        header.addView(back, LinearLayout.LayoutParams(dpInt(44), dpInt(44)).apply { rightMargin = dpInt(12) })
     }
 
-    val heading = TextView(this).apply {
-        text = uiText(title)
-        textSize = 23f
-        setTypeface(typeface, Typeface.BOLD)
-        setTextColor(Color.WHITE)
-        gravity = Gravity.CENTER_VERTICAL
+    val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    if (!eyebrow.isNullOrBlank()) {
+        titles.addView(TextView(this).apply {
+            text = uiText(eyebrow).uppercase(Locale.getDefault())
+            textSize = 11f
+            letterSpacing = 0.12f
+            setTextColor(MENU_INK_2)
+        })
     }
-    header.addView(heading, LinearLayout.LayoutParams(0, dpInt(52), 1f))
+    titles.addView(TextView(this).apply {
+        text = uiText(title)
+        textSize = if (eyebrow.isNullOrBlank()) 21f else 19f
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setTextColor(MENU_INK)
+        maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
+    })
+    header.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
     if (!trailingText.isNullOrBlank()) {
         val trailing = TextView(this).apply {
             text = trailingText
-            textSize = 24f
+            textSize = 15f
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            setPadding(dpInt(10), 0, dpInt(2), 0)
+            setTextColor(MENU_ACCENT)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(dpInt(12), dpInt(6), dpInt(12), dpInt(6))
+            background = GradientDrawable().apply { cornerRadius = dp(16f); setColor(Color.argb(46, 217, 119, 87)) }
         }
-        header.addView(trailing, LinearLayout.LayoutParams(dpInt(48), dpInt(48)))
+        header.addView(trailing, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    if (onResume != null) {
+        val resume = menuHeaderButton(R.drawable.ic_menu_x, "Resume", onClick = onResume)
+        header.addView(resume, LinearLayout.LayoutParams(dpInt(44), dpInt(44)).apply { leftMargin = dpInt(12) })
     }
 
     panel.addView(header)
 
-    val divider = View(this).apply { setBackgroundColor(Color.argb(42, 255, 255, 255)) }
-    panel.addView(divider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpInt(1)).apply {
-        bottomMargin = dpInt(8)
-    })
-
     val scroll = ScrollView(this).apply {
         isFillViewport = true
         overScrollMode = View.OVER_SCROLL_NEVER
+        isVerticalScrollBarEnabled = false
     }
     val content = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(0, dpInt(2), 0, dpInt(4))
     }
     scroll.addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     panel.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
     return panel to content
 }
 
+/** One row of the in-game menu: an icon, a title, an optional subtitle and a chevron. */
 internal fun MainActivity.addMenuAction(
     parent: LinearLayout,
     title: String,
     subtitle: String? = null,
+    icon: Int = 0,
     onClick: () -> Unit
 ) {
     val row = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
         isClickable = true
         isFocusable = true
-        setPadding(dpInt(14), dpInt(12), dpInt(14), dpInt(12))
-        setOnClickListener { tapped ->
-            onClick()
-        }
+        background = menuRowBackground()
+        minimumHeight = dpInt(56)
+        setPadding(dpInt(16), dpInt(10), dpInt(12), dpInt(10))
+        setOnClickListener { onClick() }
     }
 
-    val label = TextView(this).apply {
+    if (icon != 0) {
+        row.addView(menuIcon(icon, 20, MENU_INK_2).apply {
+            (layoutParams as LinearLayout.LayoutParams).rightMargin = dpInt(14)
+        })
+    }
+
+    val copy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    copy.addView(TextView(this).apply {
         text = uiText(title)
-        textSize = 18f
-        setTextColor(Color.WHITE)
-        setTypeface(typeface, Typeface.BOLD.takeIf { title == "Save" || title == "Load" } ?: Typeface.NORMAL)
-    }
-    row.addView(label)
-
+        textSize = 16f
+        setTextColor(MENU_INK)
+    })
     if (!subtitle.isNullOrBlank()) {
-        val sub = TextView(this).apply {
+        copy.addView(TextView(this).apply {
             text = uiText(subtitle)
-            textSize = 13f
-            setTextColor(Color.argb(175, 255, 255, 255))
+            textSize = 12.5f
+            setTextColor(MENU_INK_2)
             setPadding(0, dpInt(2), 0, 0)
-        }
-        row.addView(sub)
+        })
     }
+    row.addView(copy, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    row.addView(menuIcon(R.drawable.ic_menu_chevron_right, 18, Color.argb(90, 243, 241, 236)).apply {
+        (layoutParams as LinearLayout.LayoutParams).leftMargin = dpInt(8)
+    })
 
-    parent.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-    val divider = View(this).apply { setBackgroundColor(Color.argb(28, 255, 255, 255)) }
-    parent.addView(divider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpInt(1)))
+    parent.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        bottomMargin = dpInt(6)
+    })
+}
+
+/** A square quick action for the top of the in-game menu. */
+internal class MenuTile(
+    val title: String,
+    val icon: Int,
+    val enabled: Boolean = true,
+    val active: Boolean = false,
+    val onClick: () -> Unit
+)
+
+/** Tiles three to a row, all the same size. */
+internal fun MainActivity.addMenuTiles(parent: LinearLayout, tiles: List<MenuTile>) {
+    val columns = 3
+    tiles.chunked(columns).forEach { chunk ->
+        val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for (i in 0 until columns) {
+            val tile = chunk.getOrNull(i)
+            val view: View = if (tile == null) View(this) else LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                contentDescription = uiText(tile.title)
+                background = menuRowBackground(
+                    20f,
+                    if (tile.active) Color.argb(56, 217, 119, 87) else MENU_SURFACE
+                )
+                alpha = if (tile.enabled) 1f else 0.45f
+                setPadding(dpInt(6), dpInt(12), dpInt(6), dpInt(10))
+                addView(menuIcon(tile.icon, 24, if (tile.active) MENU_ACCENT else MENU_INK))
+                addView(TextView(this@addMenuTiles).apply {
+                    text = uiText(tile.title)
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setTextColor(if (tile.active) MENU_ACCENT else MENU_INK)
+                    setPadding(0, dpInt(8), 0, 0)
+                })
+                setOnClickListener { tile.onClick() }
+            }
+            line.addView(view, LinearLayout.LayoutParams(0, dpInt(84), 1f).apply {
+                if (i > 0) leftMargin = dpInt(6)
+            })
+        }
+        parent.addView(line, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dpInt(6)
+        })
+    }
+}
+
+/** A small caption above a group of rows. */
+internal fun MainActivity.addMenuSection(parent: LinearLayout, title: String) {
+    parent.addView(TextView(this).apply {
+        text = uiText(title)
+        textSize = 12.5f
+        letterSpacing = 0.04f
+        setTextColor(MENU_INK_2)
+        setPadding(dpInt(6), dpInt(14), 0, dpInt(8))
+    })
+}
+
+/** A wide pill button for the bottom of the in-game menu. */
+private fun MainActivity.menuFooterButton(title: String, icon: Int, primary: Boolean, onClick: () -> Unit): View {
+    return LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+        isClickable = true
+        isFocusable = true
+        background = menuRowBackground(26f, if (primary) Color.rgb(201, 100, 66) else MENU_SURFACE)
+        addView(menuIcon(icon, 20, MENU_INK))
+        addView(TextView(this@menuFooterButton).apply {
+            text = uiText(title)
+            textSize = 15f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(MENU_INK)
+            setPadding(dpInt(10), 0, 0, 0)
+        })
+        setOnClickListener { onClick() }
+    }
 }
 
 internal fun MainActivity.renderGameplayMainMenu(dialog: Dialog) {
     gameplayMenuSubscreen = false
     gameplayMenuBackHandler = null
-    val (panel, content) = buildMenuShell("Menu", showBack = false)
+    val (panel, content) = buildMenuShell(
+        currentRomTitle.ifBlank { "Menu" },
+        showBack = false,
+        eyebrow = "Paused",
+        onResume = { dialog.dismiss() }
+    )
     // Reconcile the Activity mirror with native link state before rendering.
     val speedRestrictedByLink = isLocalLinkSpeedRestricted()
+    val normalSpeed = EmulationSpeedPolicy.isNormal(activeEmulationSpeed)
 
-    addMenuAction(
-        content,
-        "Load",
-        if (localLinkActive) "Unavailable during Local Link" else "Quick + Slot 1–10"
-    ) {
-        if (localLinkActive) showLocalLinkStateRestriction()
-        else renderStateScreen(dialog, saveMode = false)
+    addMenuTiles(content, listOf(
+        MenuTile("Save", R.drawable.ic_menu_save, enabled = !localLinkActive) {
+            if (localLinkActive) showLocalLinkStateRestriction()
+            else renderStateScreen(dialog, saveMode = true)
+        },
+        MenuTile("Load", R.drawable.ic_menu_folder_open, enabled = !localLinkActive) {
+            if (localLinkActive) showLocalLinkStateRestriction()
+            else renderStateScreen(dialog, saveMode = false)
+        },
+        rewindMenuTile(dialog),
+        MenuTile(
+            if (normalSpeed) "Speed" else EmulationSpeedPolicy.format(activeEmulationSpeed),
+            R.drawable.ic_menu_fast_forward,
+            enabled = !speedRestrictedByLink,
+            active = !normalSpeed
+        ) {
+            if (speedRestrictedByLink) {
+                RetraNotice.makeText(this, "Disabled while linked", RetraNotice.LENGTH_SHORT).show()
+            } else {
+                toggleFastForward()
+                if (!isLocalLinkSpeedRestricted()) dialog.dismiss()
+            }
+        },
+        MenuTile("Screenshot", R.drawable.ic_menu_camera) {
+            val saved = saveGameplayScreenshot()
+            RetraNotice.makeText(this, if (saved) "Screenshot saved" else "Could not save screenshot", RetraNotice.LENGTH_SHORT).show()
+            if (saved) dialog.dismiss()
+        },
+        MenuTile("Cheats", R.drawable.ic_menu_wand_sparkles, enabled = !localLinkActive) {
+            if (localLinkActive) {
+                RetraNotice.makeText(this, "Cheats are disabled during Local Link", RetraNotice.LENGTH_SHORT).show()
+            } else {
+                renderCheatsScreen(dialog)
+            }
+        },
+    ))
+    if (!normalSpeed || speedRestrictedByLink) {
+        val speedNote = if (speedRestrictedByLink) "Disabled while linked" else speedModeSummary()
+        content.addView(TextView(this).apply {
+            text = uiText(speedNote)
+            textSize = 12.5f
+            setTextColor(MENU_INK_2)
+            setPadding(dpInt(6), dpInt(2), dpInt(6), dpInt(2))
+        })
     }
-    addMenuAction(
-        content,
-        "Save",
-        if (localLinkActive) "Unavailable during Local Link" else "Quick + Slot 1–10"
-    ) {
-        if (localLinkActive) showLocalLinkStateRestriction()
-        else renderStateScreen(dialog, saveMode = true)
+
+    if (isDsSession()) {
+        addMenuSection(content, "Nintendo DS")
+        addDsGameplayActions(content, dialog)
     }
-    addRewindGameplayAction(content, dialog)
-    addMenuAction(
-        content,
-        if (EmulationSpeedPolicy.isNormal(activeEmulationSpeed)) "Speed mode" else "Normal speed",
-        if (speedRestrictedByLink) "Disabled while linked"
-        else if (EmulationSpeedPolicy.isNormal(activeEmulationSpeed)) "Uses ${EmulationSpeedPolicy.format(preferredEmulationSpeed)} from Settings"
-        else speedModeSummary()
-    ) {
-        toggleFastForward()
-        if (!isLocalLinkSpeedRestricted()) dialog.dismiss()
-    }
-    addMenuAction(content, "Cheats", if (localLinkActive) "Unavailable during Local Link" else null) {
-        if (localLinkActive) {
-            RetraNotice.makeText(this, "Cheats are disabled during Local Link", RetraNotice.LENGTH_SHORT).show()
-        } else {
-            renderCheatsScreen(dialog)
-        }
-    }
-    addDsGameplayActions(content, dialog)
+
+    addMenuSection(content, "Game")
     addLayoutAndImportGameplayActions(content, dialog)
-    addMenuAction(content, "Settings") { openInGameSettings(dialog) }
+    addMenuAction(content, "Settings", "Controls, display and sound for this game", R.drawable.ic_menu_settings) {
+        openInGameSettings(dialog)
+    }
 
     if (remoteTransport.isActive) {
+        addMenuSection(content, "Link")
         val roleName = if (remoteTransport.role == 0) "Host" else "Client"
         val health = remoteTransport.healthSnapshot()
         addMenuAction(
             content,
             "Remote link connected",
-            "${health.transport} • $roleName • P${remoteTransport.role + 1} • ${health.quality} • ${health.rttMs}ms RTT • ${health.jitterMs}ms jitter • ${health.inputDelayFrames}f delay"
+            "${health.transport} • $roleName • P${remoteTransport.role + 1} • ${health.quality} • ${health.rttMs}ms RTT • ${health.jitterMs}ms jitter • ${health.inputDelayFrames}f delay",
+            R.drawable.ic_menu_wifi
         ) {
             RetraNotice.makeText(
                 this,
@@ -271,40 +430,47 @@ internal fun MainActivity.renderGameplayMainMenu(dialog: Dialog) {
                 RetraNotice.LENGTH_SHORT
             ).show()
         }
-        addMenuAction(content, "Disconnect remote link", "End the phone-to-phone session") {
+        addMenuAction(content, "Disconnect remote link", "End the phone-to-phone session", R.drawable.ic_menu_unlink) {
             dialog.dismiss()
             disconnectRemoteLinkAndRestore()
         }
     } else if (localLinkActive) {
+        addMenuSection(content, "Link")
         val activeTitle = if (localLinkPlayer == 0) localLinkPlayer1Title else localLinkPlayer2Title
         addMenuAction(
             content,
             "Switch player",
-            "Player ${localLinkPlayer + 1} • $activeTitle"
+            "Player ${localLinkPlayer + 1} • $activeTitle",
+            R.drawable.ic_menu_users
         ) {
             switchLocalLinkPlayer()
             dialog.dismiss()
         }
-        addMenuAction(content, if (localLinkSinglePakActive) "Disconnect Single-Pak" else "Disconnect local link", "Return to Player 1") {
+        addMenuAction(content, if (localLinkSinglePakActive) "Disconnect Single-Pak" else "Disconnect local link", "Return to Player 1", R.drawable.ic_menu_unlink) {
             disconnectLocalLinkAndRestore(dialog)
         }
     } else if (!isDsSession()) {
         // Link cable emulation (remote and local) is GB/GBC/GBA only; a DS
         // game never shows the Link rows.
-        addMenuAction(content, "Link remote") { renderLinkRemoteScreen(dialog) }
-        addMenuAction(content, "Link local") { renderLinkLocalScreen(dialog) }
+        addMenuSection(content, "Link")
+        addMenuAction(content, "Link remote", "Play with a friend over the internet", R.drawable.ic_menu_wifi) { renderLinkRemoteScreen(dialog) }
+        addMenuAction(content, "Link local", "Two games on this phone", R.drawable.ic_menu_link) { renderLinkLocalScreen(dialog) }
     }
 
-    addMenuAction(content, "Screenshot") {
-        val saved = saveGameplayScreenshot()
-        RetraNotice.makeText(this, if (saved) "Screenshot saved" else "Could not save screenshot", RetraNotice.LENGTH_SHORT).show()
-        if (saved) dialog.dismiss()
+    // Reset and Close stay at the bottom, outside the scrolling list.
+    val footer = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(0, dpInt(12), 0, 0)
     }
-    addMenuAction(content, "Reset") { showResetConfirmation(dialog) }
+    footer.addView(menuFooterButton("Reset", R.drawable.ic_menu_rotate_ccw, primary = false) {
+        showResetConfirmation(dialog)
+    }, LinearLayout.LayoutParams(0, dpInt(52), 1f))
     // Closing from the gameplay menu must use the same durable exit path as
     // Android Back: write the dedicated auto-resume state, stop mGBA, commit
     // battery/RTC working saves atomically, then return to the warm WebView.
-    addMenuAction(content, "Close") { closeEmulator() }
+    footer.addView(menuFooterButton("Close game", R.drawable.ic_menu_power, primary = true) { closeEmulator() },
+        LinearLayout.LayoutParams(0, dpInt(52), 1f).apply { leftMargin = dpInt(8) })
+    panel.addView(footer)
 
     dialog.setContentView(panel)
     if (dialog.isShowing) sizeGameplayDialog(dialog)
@@ -320,34 +486,36 @@ internal fun MainActivity.renderStateScreen(dialog: Dialog, saveMode: Boolean) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dpInt(10), dpInt(10), dpInt(10), dpInt(10))
+            setPadding(dpInt(10), dpInt(10), dpInt(14), dpInt(10))
             isClickable = true
             isFocusable = true
+            background = menuRowBackground()
         }
 
         val thumb = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            setBackgroundColor(Color.rgb(12, 12, 12))
+            background = GradientDrawable().apply { cornerRadius = dp(12f); setColor(Color.rgb(18, 18, 17)) }
+            clipToOutline = true
             val imageFile = saveStates.thumbnailFile(slot, currentRomId)
             if (imageFile.exists()) {
                 BitmapFactory.decodeFile(imageFile.absolutePath)?.let(::setImageBitmap)
             }
         }
-        row.addView(thumb, LinearLayout.LayoutParams(dpInt(118), dpInt(76)).apply { rightMargin = dpInt(16) })
+        row.addView(thumb, LinearLayout.LayoutParams(dpInt(112), dpInt(72)).apply { rightMargin = dpInt(14) })
 
         val copy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val name = TextView(this).apply {
             text = saveStates.displayLabel(slot, currentRomId)
-            textSize = 19f
-            setTextColor(Color.WHITE)
-            setTypeface(typeface, Typeface.BOLD)
+            textSize = 16f
+            setTextColor(MENU_INK)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         copy.addView(name)
 
         val meta = TextView(this).apply {
             text = if (state.exists()) formatStateTimestamp(state.lastModified()) else "<empty>"
-            textSize = 14f
-            setTextColor(Color.argb(190, 255, 255, 255))
+            textSize = 13f
+            setTextColor(MENU_INK_2)
             setPadding(0, dpInt(3), 0, 0)
         }
         copy.addView(meta)
@@ -378,6 +546,7 @@ internal fun MainActivity.renderStateScreen(dialog: Dialog, saveMode: Boolean) {
             }
         }
 
+        row.isHapticFeedbackEnabled = false
         row.setOnLongClickListener {
             if (!state.exists()) {
                 RetraNotice.makeText(this, "${saveStates.displayLabel(slot, currentRomId)} is empty", RetraNotice.LENGTH_SHORT).show()
@@ -400,9 +569,9 @@ internal fun MainActivity.renderStateScreen(dialog: Dialog, saveMode: Boolean) {
             true
         }
 
-        content.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        val divider = View(this).apply { setBackgroundColor(Color.argb(30, 255, 255, 255)) }
-        content.addView(divider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpInt(1)))
+        content.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dpInt(6)
+        })
     }
 
     dialog.setContentView(panel)

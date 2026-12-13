@@ -474,6 +474,32 @@ std::atomic<bool> gLastOnSurface{false};
 std::atomic<bool> gDropCoreAudio{false};
 std::optional<gl::Scope> gSliceGl;
 
+thread_local bool profileFrames = false;
+thread_local FrameTiming frameTiming;
+std::atomic<int64_t> gLastRewindCaptureNs{0};
+
+class StageTimer {
+public:
+    explicit StageTimer(TimingStage* stage) : stage_(stage)
+    {
+        if (stage_) start_ = std::chrono::steady_clock::now();
+    }
+
+    ~StageTimer()
+    {
+        if (!stage_) return;
+        const int64_t ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - start_).count();
+        stage_->totalNs += ns;
+        stage_->worstNs = std::max(stage_->worstNs, ns);
+        ++stage_->samples;
+    }
+
+private:
+    TimingStage* stage_;
+    std::chrono::steady_clock::time_point start_;
+};
+
 void applyComposition(Session& s)
 {
     const int scale = s.core->usesGl() ? s.core->renderScale() : 1;
@@ -568,6 +594,10 @@ void captureRewind(Session& s)
         bytes = std::move(gRewindSpare.back());
         gRewindSpare.pop_back();
     }
+    // steady_clock is CLOCK_MONOTONIC on Android, the clock of System.nanoTime.
+    gLastRewindCaptureNs.store(std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count(), std::memory_order_relaxed);
+    StageTimer timer(profileFrames ? &frameTiming.rewind : nullptr);
     if (!s.core->saveState(bytes) || bytes.empty() || bytes.size() > REWIND_MAX_BYTES / 4) {
         recycleRewindBuffer(std::move(bytes));
         return;
@@ -749,6 +779,21 @@ void beginSlice()
 
 void endSlice() { gSliceGl.reset(); }
 
+void startFrameTiming()
+{
+    frameTiming = {};
+    profileFrames = true;
+}
+
+int64_t lastRewindCaptureNs() { return gLastRewindCaptureNs.load(std::memory_order_relaxed); }
+
+FrameTiming drainFrameTiming()
+{
+    const FrameTiming result = frameTiming;
+    frameTiming = {};
+    return result;
+}
+
 FrameResult runFrame(uint32_t keys, bool draw, bool drawNext, int32_t* pixels)
 {
     if (!active()) return FRAME_NONE;
@@ -768,12 +813,16 @@ FrameResult runFrame(uint32_t keys, bool draw, bool drawNext, int32_t* pixels)
     in.micBlow = s.micBlowing;
     in.draw = draw;
     in.drawNext = drawNext;
-    core.runFrame(in);
+    {
+        StageTimer timer(profileFrames ? &frameTiming.core : nullptr);
+        core.runFrame(in);
+    }
     collectAudio(s);
     checkSave(s);
     captureRewind(s);
 
     if (!draw || !core.frameDrawn()) return FRAME_NONE;
+    StageTimer timer(profileFrames ? &frameTiming.video : nullptr);
     const Composition& c = s.composition;
     if (core.usesGl()) {
         if (core.presentGpu(toLayout(c))) {

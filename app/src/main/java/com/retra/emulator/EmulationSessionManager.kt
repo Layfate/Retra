@@ -76,6 +76,7 @@ internal fun MainActivity.loadRomFile(file: File, requestedTitle: String, patchF
         return
     }
 
+    if (isDsRom) prepareDsVideoForLaunch(resolvedRomId)
     val loaded = try {
         if (patchFile != null) {
             loadRomWithPatch(file.absolutePath, patchFile.absolutePath, saveFile.absolutePath)
@@ -207,6 +208,7 @@ internal fun MainActivity.startEmulation() {
         gameplayFramePresenter.start()
         gameplayFramePresenter.setContinuousVsync(false)
     }
+    val measureDs = currentPlatform == PLATFORM_DS && dsPerfOverlayEnabled()
     startDsPerfOverlay()
     emulatorRunning = true
     emulatorThread = Thread {
@@ -227,15 +229,31 @@ internal fun MainActivity.startEmulation() {
         // GB/GBA always run at the selected multiplier.
         val dsSpeed = if (currentPlatform == PLATFORM_DS) DsSpeedController(frameTimeNs) else null
         // Real speed, frame cost, catch-up and lost time for the DS overlay.
-        val dsPerf = if (currentPlatform == PLATFORM_DS) DsPerfMonitor(frameTimeNs, dsState.perf) else null
+        val dsPerf = if (measureDs) {
+            DsNative.dsStartFrameTiming()
+            DsPerfMonitor(frameTimeNs, dsState.perf, LongArray(6)).also { it.reset() }
+        } else null
         // DS at 1x starts each frame on a display VSync (60/120 Hz panels), so
         // no frame is ever shown twice; other panels keep the game's own clock.
         val vsyncClock = if (currentPlatform == PLATFORM_DS) VsyncClock().also { it.start() } else null
         val vsyncPacer = vsyncClock?.let { VsyncFramePacer(frameTimeNs, it) }
         var vsyncLocked = false
         var frameNotBeforeNs = 0L
+        // DS overlay: the oldest input read by frames not shown yet (see DsInputProbe).
+        var frameInputNs = 0L
         dsState.resyncRequested = false
         var pacedSpeed = 1.0
+        // How many slices (drawn frames) a second Speed Mode aims for. Only a
+        // slice's last frame is drawn, and on the DS drawing (HD 3D, compose)
+        // is most of a frame's cost: slicing at the panel's 120 Hz drew about
+        // three frames in four at 2-3x, which left the phone far short of the
+        // selected speed. DS slices at 60 Hz, and at 30 Hz once the phone,
+        // running flat out, is the limit, so nearly all its time goes to the game.
+        fun turboSliceHz(selected: Double): Double = when {
+            currentPlatform != PLATFORM_DS -> turboPresentationHz
+            dsSpeed?.phoneLimited == true && pacedSpeed < selected - 0.001 -> DS_TURBO_LIMITED_SLICE_HZ
+            else -> minOf(turboPresentationHz, DS_TURBO_SLICE_HZ)
+        }
         val performanceHints = EmulationPerformanceHints(this)
         val framePublishResult = GameplayFrameMailbox.PublishResult()
         val normalPrecisionWindow = EmulationFramePacer.precisionWindowForProfile(cpuProfile)
@@ -278,7 +296,7 @@ internal fun MainActivity.startEmulation() {
                 dsState.perf.lockedHz = 0.0
                 frameNotBeforeNs = 0L
                 turboGovernor.reset()
-                turboSlicePlanner.reset(pacedSpeed, frameTimeNs, turboPresentationHz)
+                turboSlicePlanner.reset(pacedSpeed, frameTimeNs, turboSliceHz(speed))
                 audioController.onSpeedChanged(speed)
                 if (hasGameplayFramePresenter()) {
                     // During Speed Mode, keep one Choreographer callback armed per
@@ -331,6 +349,7 @@ internal fun MainActivity.startEmulation() {
             hiddenInARow = if (hiddenCatchUpFrame) hiddenInARow + 1 else 0
             behindSchedule = false
 
+            if (measureDs) DsInputProbe.takeSampled().let { if (frameInputNs == 0L) frameInputNs = it }
             val workStartedNs = System.nanoTime()
             val successful = if (turbo) {
                 // Hidden frames stay entirely native. Only the final state of this
@@ -347,6 +366,7 @@ internal fun MainActivity.startEmulation() {
                 runFrame(framePixels)
             }
             val coreWorkNs = (System.nanoTime() - workStartedNs).coerceAtLeast(1L)
+            var presentWaitNs = 0L
 
             if (successful) {
                 // Producer -> latest-frame mailbox. Stale pending video is recycled;
@@ -358,11 +378,19 @@ internal fun MainActivity.startEmulation() {
                     framePublishResult.external = dsFrame == DsNative.FRAME_SURFACE
                     gameplayFrameMailbox.publishLatest(framePixels, framePublishResult)
                     framePixels = framePublishResult.producerBuffer
+                    if (frameInputNs != 0L) {
+                        DsInputProbe.onPublished(framePublishResult.generation, frameInputNs)
+                        frameInputNs = 0L
+                    }
                     // Display-locked DS frames go straight to the GL thread once their
                     // VSync slot is reached (at once at 60 Hz), not via the UI thread's
                     // next VSync: about one refresh sooner on screen, same even rhythm.
-                    val presentedDirect = frameNotBeforeNs != 0L && vsyncPacer != null &&
-                        vsyncPacer.awaitPresentSlot() && shaderController.requestPresentLatest()
+                    val presentedDirect = if (frameNotBeforeNs != 0L && vsyncPacer != null) {
+                        val waitStartedNs = System.nanoTime()
+                        val ready = vsyncPacer.awaitPresentSlot()
+                        presentWaitNs = System.nanoTime() - waitStartedNs
+                        ready && shaderController.requestPresentLatest()
+                    } else false
                     if (!presentedDirect && hasGameplayFramePresenter()) {
                         // Display-locked frames wait for their own VSync (0 = at once).
                         gameplayFramePresenter.requestPresent(framePublishResult.generation, frameNotBeforeNs)
@@ -385,18 +413,13 @@ internal fun MainActivity.startEmulation() {
                 audioController.flushPendingOutput()
             }
 
-            val totalWorkNs = (System.nanoTime() - workStartedNs).coerceAtLeast(coreWorkNs)
-            if (successful) {
-                dsPerf?.onSlice(
-                    framesThisSlice, totalWorkNs, hiddenCatchUpFrame,
-                    framePacer.reanchorCount + (vsyncPacer?.reanchorCount ?: 0L)
-                )
-            }
+            val totalWorkNs = (System.nanoTime() - workStartedNs - presentWaitNs).coerceAtLeast(coreWorkNs)
             performanceHints.report(
                 actualWorkNs = totalWorkNs,
                 desiredTargetNs = sliceCadenceNs
             )
 
+            var nextVsyncWaitNs = 0L
             if (turbo && successful) {
                 // Exact cumulative wall-clock timing remains separate from rendering.
                 // If a device cannot sustain the selected multiplier, waiting reaches
@@ -408,14 +431,17 @@ internal fun MainActivity.startEmulation() {
                     // Replan short slices for the new DS speed so each one still
                     // fits a display refresh and input stays responsive.
                     pacedSpeed = dsSpeed.effectiveSpeed
-                    turboSlicePlanner.reset(pacedSpeed, frameTimeNs, turboPresentationHz)
+                    turboSlicePlanner.reset(pacedSpeed, frameTimeNs, turboSliceHz(speed))
                     turboGovernor.reset()
                 }
             } else {
                 if (successful && !hiddenCatchUpFrame) dsSpeed?.onNormalFrame(totalWorkNs)
                 val lockNow = vsyncPacer != null && EmulationSpeedPolicy.isNormal(speed) && vsyncPacer.refreshLock()
                 val vsyncResult = if (lockNow) {
-                    vsyncPacer!!.waitForNext(DS_CATCH_UP_FRAMES)
+                    val waitStartedNs = if (measureDs) System.nanoTime() else 0L
+                    val result = vsyncPacer!!.waitForNext(DS_CATCH_UP_FRAMES)
+                    if (measureDs) nextVsyncWaitNs = System.nanoTime() - waitStartedNs
+                    result
                 } else {
                     VsyncFramePacer.STALLED
                 }
@@ -433,6 +459,13 @@ internal fun MainActivity.startEmulation() {
                         TurboFramePolicy.precisionWindowNs(speed, normalPrecisionWindow)
                     )
                 }
+            }
+            if (successful) {
+                dsPerf?.onSlice(
+                    framesThisSlice, totalWorkNs, hiddenCatchUpFrame,
+                    framePacer.reanchorCount + (vsyncPacer?.reanchorCount ?: 0L),
+                    waitNs = presentWaitNs + nextVsyncWaitNs
+                )
             }
         }
 

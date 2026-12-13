@@ -30,7 +30,7 @@ import kotlin.math.min
  * face button to the next, and a touch that misses every control falls
  * through to the game screen (the DS touch screen).
  *
- * The view only reports input. [Host] turns it into emulator keys, haptics,
+ * The view only reports input. [Host] turns it into emulator keys,
  * menu actions and DS touches, and stores layouts.
  */
 internal class TouchPadView(context: Context) : View(context) {
@@ -38,8 +38,6 @@ internal class TouchPadView(context: Context) : View(context) {
     interface Host {
         /** A key goes down or up (one call per finger; the host counts holds). */
         fun padKey(key: Int, held: Boolean)
-        /** The D-pad changed direction (for the haptic tick). */
-        fun padDpadChanged(previousMask: Int, nextMask: Int)
         /** An extra button: [down] true on press, false on release; [inside] whether the release was on it. */
         fun padAction(control: Control, down: Boolean, inside: Boolean)
         /** A touch that missed every control, in this view's coordinates. True if the game took it. */
@@ -50,10 +48,11 @@ internal class TouchPadView(context: Context) : View(context) {
 
     enum class Control(val id: String, val key: Int, val label: String, val wDp: Float, val hDp: Float, val round: Boolean) {
         DPAD("dpad", -1, "", 150f, 150f, false),
-        A("a", MainActivity.KEY_A, "A", 66f, 66f, true),
-        B("b", MainActivity.KEY_B, "B", 66f, 66f, true),
-        X("x", KEY_X, "X", 58f, 58f, true),
-        Y("y", KEY_Y, "Y", 58f, 58f, true),
+        // One size for every face button, so the DS diamond is even.
+        A("a", MainActivity.KEY_A, "A", 60f, 60f, true),
+        B("b", MainActivity.KEY_B, "B", 60f, 60f, true),
+        X("x", KEY_X, "X", 60f, 60f, true),
+        Y("y", KEY_Y, "Y", 60f, 60f, true),
         L("l", MainActivity.KEY_L, "L", 92f, 42f, false),
         R("r", MainActivity.KEY_R, "R", 92f, 42f, false),
         SELECT("select", MainActivity.KEY_SELECT, "SELECT", 70f, 30f, false),
@@ -106,6 +105,18 @@ internal class TouchPadView(context: Context) : View(context) {
     private val slots = Control.values().associateWith { Slot(it) }
     private val drawOrder = Control.values().toList()
 
+    /**
+     * The face buttons (A/B, plus X/Y on the DS) are one group: they keep their
+     * formation and move, resize and hide together, in presets and in the editor.
+     * Offsets are in dp at scale 1, from the group centre.
+     */
+    private val faceOffsets = HashMap<Control, FloatArray>(4)
+    private var faceCx = 0f
+    private var faceCy = 0f
+    private var faceScale = 1f
+    private var faceHidden = false
+    private val faceRect = RectF()
+
     // ------------------------------------------------------------ input state
     private enum class Owner { NONE, DPAD, BUTTON, EXTRA, SCREEN }
     private class Finger {
@@ -130,14 +141,14 @@ internal class TouchPadView(context: Context) : View(context) {
     var editing = false
         private set
     private var editPortrait = true
-    private var selected: Control? = null
+    private var selected: String? = null
     private var dragPointer = MotionEvent.INVALID_POINTER_ID
     private var dragMode = 0 // 0 none, 1 move, 2 resize
     private var dragDx = 0f
     private var dragDy = 0f
     private var pinchStart = 0f
     private var pinchScale = 1f
-    private val edits = HashMap<Control, FloatArray>() // x, y (fractions), scale, hidden
+    private val edits = HashMap<String, FloatArray>() // id or FACE -> x, y (fractions), scale, hidden
     private val toolbar = RectF()
     private val toolReset = RectF()
     private val toolHide = RectF()
@@ -150,16 +161,19 @@ internal class TouchPadView(context: Context) : View(context) {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
+    private val letterFont = Typeface.create("sans-serif", Typeface.BOLD)
+    private val labelFont = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    /** Lucide icons (the same vectors as the in-game menu) for the extra buttons. */
+    private val iconDrawables = HashMap<Control, android.graphics.drawable.Drawable?>()
     private val icon = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
     private val dash = DashPathEffect(floatArrayOf(dp(5f), dp(4f)), 0f)
-    private val path = Path()        // the D-pad cross
-    private val vertPath = Path()
-    private val triPath = Path()
-    private val iconPath = Path()
+    private val crossPath = Path()   // the D-pad cross
+    private val pressedPath = Path() // the pressed arms, clipped to the cross
+    private var pressedPathMask = -1
     private val dpadPathKey = floatArrayOf(Float.NaN, Float.NaN, Float.NaN)
     private val tmp = RectF()
 
@@ -214,9 +228,7 @@ internal class TouchPadView(context: Context) : View(context) {
         editPortrait = height >= width
         selected = null
         edits.clear()
-        slots.values.forEach { s ->
-            if (s.visible) edits[s.control] = floatArrayOf(s.cx / max(width, 1), s.cy / max(height, 1), s.scale / sizeScale(), if (s.hidden) 1f else 0f)
-        }
+        captureEdits()
         fade = 1f
         removeCallbacks(fadeRunnable)
         relayout()
@@ -228,8 +240,8 @@ internal class TouchPadView(context: Context) : View(context) {
         editing = false
         if (save) {
             val json = JSONObject()
-            edits.forEach { (control, v) ->
-                json.put(control.id, JSONObject().put("x", v[0].toDouble()).put("y", v[1].toDouble())
+            edits.forEach { (id, v) ->
+                json.put(id, JSONObject().put("x", v[0].toDouble()).put("y", v[1].toDouble())
                     .put("s", v[2].toDouble()).put("h", v[3] > 0.5f))
             }
             val text = if (edits.isEmpty()) "" else json.toString()
@@ -268,11 +280,34 @@ internal class TouchPadView(context: Context) : View(context) {
         val bottom = h - bottomInset - dp(if (preset == "compact") 8f else 14f)
         var k = if (preset == "compact") s * 0.86f else s
 
+        // The face group's formation (dp from its centre) and its half extents.
+        faceOffsets.clear()
+        if (config.ds) {
+            faceOffsets[Control.X] = floatArrayOf(0f, -DS_FACE_SPREAD)
+            faceOffsets[Control.A] = floatArrayOf(DS_FACE_SPREAD, 0f)
+            faceOffsets[Control.B] = floatArrayOf(0f, DS_FACE_SPREAD)
+            faceOffsets[Control.Y] = floatArrayOf(-DS_FACE_SPREAD, 0f)
+        } else {
+            faceOffsets[Control.A] = floatArrayOf(GB_FACE_DX, -GB_FACE_DY)
+            faceOffsets[Control.B] = floatArrayOf(-GB_FACE_DX, GB_FACE_DY)
+        }
+        val faceHalfW = faceHalfExtent(horizontal = true)
+        val faceHalfH = faceHalfExtent(horizontal = false)
+
         val sideRoom = min(screen.left, w - screen.right)
         val sides = !portrait && (preset == "sides" || preset == "mirrored") && sideRoom >= dp(128f)
-        if (sides) k = min(k, (sideRoom - dp(14f)) / dp(150f))
+        if (sides) k = min(k, (sideRoom - dp(14f)) / (dp(2f) * max(75f, faceHalfW)))
+        // The D-pad and the face group side by side must fit the width with a gap,
+        // so a large size on a narrow phone shrinks instead of overlapping.
+        val rowRoom = w - 2f * m - dp(if (portrait) 8f else 36f) - dp(16f)
+        if (!sides) k = min(k, rowRoom / (dp(150f) + dp(2f) * faceHalfW))
+        // Landscape: shrink a little (to 80% at most) to fit beside the picture.
+        if (!portrait && !sides && sideRoom >= dp(100f)) {
+            val fit = (sideRoom - dp(12f)) / (dp(2f) * max(75f, faceHalfW))
+            k = min(k, max(fit, k * 0.8f))
+        }
         val rd = dp(75f) * k            // D-pad radius
-        val faceR = if (config.ds) dp(62f) * k else dp(56f) * k // face group half-size
+        val faceR = dp(faceHalfW) * k   // face group half-width
 
         // D-pad and face-group centres.
         var dpadX: Float
@@ -285,6 +320,13 @@ internal class TouchPadView(context: Context) : View(context) {
         } else {
             dpadX = m + rd + dp(if (portrait) 4f else 18f)
             faceX = w - m - faceR - dp(if (portrait) 4f else 18f)
+            if (!portrait) {
+                // Centre each group in the room beside the picture when it fits there,
+                // so neither covers the game.
+                if (screen.left >= 2f * rd + dp(12f)) dpadX = screen.left / 2f
+                if (w - screen.right >= 2f * faceR + dp(12f)) faceX = w - (w - screen.right) / 2f
+                else if (w - screen.right >= dp(100f)) faceX = max(faceX, screen.right + faceR + dp(6f)).coerceAtMost(w - faceR - dp(4f))
+            }
             padY = when {
                 preset == "thumbs" && !portrait -> h * 0.60f
                 portrait -> bottom - rd - dp(54f) * k
@@ -295,23 +337,14 @@ internal class TouchPadView(context: Context) : View(context) {
         put(Control.DPAD, dpadX, padY, k)
 
         // Face buttons: A/B on a diagonal (Game Boy), a diamond on the DS.
-        if (config.ds) {
-            val o = dp(54f) * k
-            put(Control.X, faceX, padY - o, k)
-            put(Control.A, faceX + o, padY, k)
-            put(Control.B, faceX, padY + o, k)
-            put(Control.Y, faceX - o, padY, k)
-        } else {
-            put(Control.A, faceX + dp(30f) * k, padY - dp(24f) * k, k)
-            put(Control.B, faceX - dp(36f) * k, padY + dp(24f) * k, k)
-        }
+        faceCx = faceX; faceCy = padY; faceScale = k; faceHidden = false
 
         // Shoulders.
         if (config.shoulders) {
             val lw = dp(46f) * k
             val ly = when {
                 sides -> dp(30f) + m
-                portrait || (preset == "thumbs") -> padY - rd - dp(48f) * k
+                portrait || (preset == "thumbs") -> padY - max(rd, dp(faceHalfH) * k) - dp(40f) * k
                 else -> m + dp(24f) * k
             }
             if (sides) {
@@ -332,7 +365,7 @@ internal class TouchPadView(context: Context) : View(context) {
             }
             preset == "compact" -> {
                 put(Control.SELECT, dpadX + rd + dp(26f) * k, ssY, k)
-                put(Control.START, faceX - faceR - dp(26f) * k, ssY, k)
+                put(Control.START, faceX - faceR - dp(20f) * k, ssY, k)
             }
             else -> {
                 put(Control.SELECT, w / 2f - dp(44f) * k, ssY, k)
@@ -359,7 +392,8 @@ internal class TouchPadView(context: Context) : View(context) {
             }
         } else {
             val rowY = if (portrait) {
-                val lrY = if (config.shoulders) padY - rd - dp(48f) * k else padY - rd - dp(30f) * k
+                val top = padY - max(rd, dp(faceHalfH) * k)
+                val lrY = if (config.shoulders) top - dp(40f) * k else top - dp(30f) * k
                 val shoulderSpan = if (config.shoulders) (dp(46f) * k + dp(6f) + m) * 2 + dp(12f) else m * 2
                 if (extras.size * gap <= w - shoulderSpan) lrY else lrY - dp(52f) * k
             } else m + dp(22f) * k
@@ -367,30 +401,85 @@ internal class TouchPadView(context: Context) : View(context) {
             extras.forEachIndexed { i, c -> put(c, startX + i * gap, rowY, k) }
         }
 
-        // The player's own placements win, control by control.
+        // The player's own placements win, control by control (the face buttons as one).
         val custom = if (editing) null else (if (portrait) config.customPortrait else config.customLandscape)
         if (editing) {
-            edits.forEach { (c, v) -> applyPlacement(slots.getValue(c), v[0], v[1], v[2], v[3] > 0.5f, w, h, s) }
+            edits.forEach { (id, v) -> applyPlacement(id, v[0], v[1], v[2], v[3] > 0.5f, w, h, s) }
         } else if (!custom.isNullOrBlank()) {
             runCatching {
                 val json = JSONObject(custom)
-                slots.values.forEach { slot ->
-                    if (!slot.visible) return@forEach
-                    val o = json.optJSONObject(slot.control.id) ?: return@forEach
-                    applyPlacement(slot, o.optDouble("x", -1.0).toFloat(), o.optDouble("y", -1.0).toFloat(),
+                json.keys().forEach { id ->
+                    val o = json.optJSONObject(id) ?: return@forEach
+                    applyPlacement(id, o.optDouble("x", -1.0).toFloat(), o.optDouble("y", -1.0).toFloat(),
                         o.optDouble("s", 1.0).toFloat(), o.optBoolean("h", false), w, h, s)
                 }
             }
         }
+        placeFaceGroup(w, h)
         slots.values.forEach { updateRect(it) }
     }
 
-    private fun applyPlacement(slot: Slot, fx: Float, fy: Float, scale: Float, hidden: Boolean, w: Float, h: Float, size: Float) {
-        if (!slot.visible) return
-        if (fx in 0f..1f && fy in 0f..1f) { slot.cx = fx * w; slot.cy = fy * h }
+    private fun applyPlacement(id: String, fx: Float, fy: Float, scale: Float, hidden: Boolean, w: Float, h: Float, size: Float) {
+        val place = fx in 0f..1f && fy in 0f..1f
+        if (id == FACE) {
+            if (place) { faceCx = fx * w; faceCy = fy * h }
+            faceScale = scale.coerceIn(MIN_SCALE, MAX_SCALE) * size
+            faceHidden = hidden
+            return
+        }
+        val slot = slots.values.firstOrNull { it.control.id == id } ?: return
+        // Face buttons only move with their group (layouts saved before the group existed are ignored).
+        if (!slot.visible || slot.control.face) return
+        if (place) { slot.cx = fx * w; slot.cy = fy * h }
         slot.scale = (scale.coerceIn(MIN_SCALE, MAX_SCALE)) * size
         slot.hidden = hidden
     }
+
+    /** Half the face group's width or height in dp at scale 1. */
+    private fun faceHalfExtent(horizontal: Boolean): Float {
+        var e = 0f
+        faceOffsets.forEach { (c, o) ->
+            val half = (if (horizontal) c.wDp else c.hDp) / 2f
+            e = max(e, abs(if (horizontal) o[0] else o[1]) + half)
+        }
+        return e
+    }
+
+    /** Puts the face buttons around the group centre, keeping the whole group on screen. */
+    private fun placeFaceGroup(w: Float, h: Float) {
+        if (faceOffsets.isEmpty()) { faceRect.setEmpty(); return }
+        val hw = dp(faceHalfExtent(true)) * faceScale
+        val hh = dp(faceHalfExtent(false)) * faceScale
+        faceCx = faceCx.coerceIn(hw, max(hw, w - hw))
+        faceCy = faceCy.coerceIn(hh, max(hh, h - hh))
+        faceRect.set(faceCx - hw, faceCy - hh, faceCx + hw, faceCy + hh)
+        faceOffsets.forEach { (c, o) ->
+            slots.getValue(c).apply {
+                cx = faceCx + dp(o[0]) * faceScale
+                cy = faceCy + dp(o[1]) * faceScale
+                scale = faceScale
+                visible = true
+                hidden = faceHidden
+            }
+        }
+    }
+
+    /** The editor's starting point: what is on screen now, with the face buttons as one entry. */
+    private fun captureEdits() {
+        val w = max(width, 1).toFloat()
+        val h = max(height, 1).toFloat()
+        slots.values.forEach { s ->
+            if (s.visible && !s.control.face) edits[s.control.id] = floatArrayOf(s.cx / w, s.cy / h, s.scale / sizeScale(), if (s.hidden) 1f else 0f)
+        }
+        if (faceOffsets.isNotEmpty()) edits[FACE] = floatArrayOf(faceCx / w, faceCy / h, faceScale / sizeScale(), if (faceHidden) 1f else 0f)
+    }
+
+    /** The rectangle the editor frames for an entry. */
+    private fun editRect(id: String): RectF? =
+        if (id == FACE) faceRect.takeIf { !it.isEmpty } else slots.values.firstOrNull { it.control.id == id && it.visible }?.rect
+
+    private fun editCentre(id: String): Pair<Float, Float>? =
+        if (id == FACE) faceCx to faceCy else slots.values.firstOrNull { it.control.id == id }?.let { it.cx to it.cy }
 
     private fun updateRect(slot: Slot) {
         val hw = dp(slot.control.wDp) * slot.scale / 2f
@@ -425,6 +514,19 @@ internal class TouchPadView(context: Context) : View(context) {
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN) requestUnbufferedDispatch(event)
         if (editing) return onEditTouch(event)
+        // The DS overlay's input-latency estimate starts at the event's own time.
+        if (DsInputProbe.enabled) DsInputProbe.eventNs = eventTimeNanos(event)
+        try {
+            return handleGameplayTouch(event)
+        } finally {
+            DsInputProbe.eventNs = 0L
+        }
+    }
+
+    private fun eventTimeNanos(event: MotionEvent): Long =
+        if (android.os.Build.VERSION.SDK_INT >= 34) event.eventTimeNanos else event.eventTime * 1_000_000L
+
+    private fun handleGameplayTouch(event: MotionEvent): Boolean {
         wake()
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
@@ -554,7 +656,6 @@ internal class TouchPadView(context: Context) : View(context) {
     private fun setDpadMask(next: Int) {
         if (next == dpadMask) return
         val previous = dpadMask
-        host?.padDpadChanged(previous, next)
         for (key in intArrayOf(MainActivity.KEY_UP, MainActivity.KEY_DOWN, MainActivity.KEY_LEFT, MainActivity.KEY_RIGHT)) {
             val bit = 1 shl key
             if ((previous and bit) != (next and bit)) host?.padKey(key, next and bit != 0)
@@ -605,18 +706,18 @@ internal class TouchPadView(context: Context) : View(context) {
                     toolDone.contains(x, y) -> { finishEditing(save = true); return true }
                     toolReset.contains(x, y) -> { edits.clear(); selected = null; resetEditsToPreset(); return true }
                     toolHide.contains(x, y) -> {
-                        selected?.let { c -> edits[c]?.let { it[3] = if (it[3] > 0.5f) 0f else 1f } }
+                        selected?.let { id -> edits[id]?.let { it[3] = if (it[3] > 0.5f) 0f else 1f } }
                         relayout(); invalidate(); return true
                     }
                 }
-                val sel = selected?.let { slots.getValue(it) }
-                if (sel != null && hypot(x - sel.rect.right, y - sel.rect.bottom) < dp(26f)) {
+                val selRect = selected?.let { editRect(it) }
+                if (selRect != null && hypot(x - selRect.right - dp(5f), y - selRect.bottom - dp(5f)) < dp(26f)) {
                     dragMode = 2
                 } else {
-                    val c = hitAny(x, y)
-                    selected = c
-                    dragMode = if (c != null) 1 else 0
-                    c?.let { val s = slots.getValue(it); dragDx = s.cx - x; dragDy = s.cy - y }
+                    val id = hitAny(x, y)
+                    selected = id
+                    dragMode = if (id != null) 1 else 0
+                    id?.let { editCentre(it) }?.let { (cx, cy) -> dragDx = cx - x; dragDy = cy - y }
                 }
                 dragPointer = event.getPointerId(i)
                 invalidate()
@@ -629,9 +730,8 @@ internal class TouchPadView(context: Context) : View(context) {
                 }
             }
             MotionEvent.ACTION_MOVE -> {
-                val c = selected ?: return true
-                val v = edits[c] ?: return true
-                val slot = slots.getValue(c)
+                val id = selected ?: return true
+                val v = edits[id] ?: return true
                 when (dragMode) {
                     1 -> {
                         val p = event.findPointerIndex(dragPointer).takeIf { it >= 0 } ?: return true
@@ -640,8 +740,9 @@ internal class TouchPadView(context: Context) : View(context) {
                     }
                     2 -> {
                         val p = event.findPointerIndex(dragPointer).takeIf { it >= 0 } ?: return true
-                        val base = hypot(dp(c.wDp) / 2f, dp(c.hDp) / 2f) * sizeScale()
-                        val now = hypot(event.getX(p) - slot.cx, event.getY(p) - slot.cy)
+                        val base = unitHalfDiagonal(id) * sizeScale()
+                        val (cx, cy) = editCentre(id) ?: return true
+                        val now = hypot(event.getX(p) - cx, event.getY(p) - cy)
                         v[2] = (now / base).coerceIn(MIN_SCALE, MAX_SCALE)
                     }
                     3 -> if (event.pointerCount >= 2) {
@@ -651,7 +752,7 @@ internal class TouchPadView(context: Context) : View(context) {
                 }
                 relayout()
                 // Write the clamped position back so the saved layout matches what is drawn.
-                v[0] = slot.cx / width; v[1] = slot.cy / height
+                editCentre(id)?.let { (cx, cy) -> v[0] = cx / width; v[1] = cy / height }
                 invalidate()
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { dragMode = 0; dragPointer = MotionEvent.INVALID_POINTER_ID }
@@ -660,17 +761,25 @@ internal class TouchPadView(context: Context) : View(context) {
         return true
     }
 
-    private fun hitAny(x: Float, y: Float): Control? {
-        var best: Control? = null
+    /** The editor entry under a finger: a control's id, or [FACE] for any face button. */
+    private fun hitAny(x: Float, y: Float): String? {
+        var best: String? = null
         var bestDist = Float.MAX_VALUE
         for (slot in slots.values) {
             if (!slot.visible) continue
             val r = slot.rect
             if (x < r.left - dp(8f) || x > r.right + dp(8f) || y < r.top - dp(8f) || y > r.bottom + dp(8f)) continue
             val d = hypot(x - slot.cx, y - slot.cy)
-            if (d < bestDist) { bestDist = d; best = slot.control }
+            if (d < bestDist) { bestDist = d; best = if (slot.control.face) FACE else slot.control.id }
         }
         return best
+    }
+
+    /** Half the diagonal of an entry at scale 1, in px (the resize handle's reference length). */
+    private fun unitHalfDiagonal(id: String): Float {
+        if (id == FACE) return hypot(dp(faceHalfExtent(true)), dp(faceHalfExtent(false)))
+        val c = Control.values().firstOrNull { it.id == id } ?: return dp(30f)
+        return hypot(dp(c.wDp) / 2f, dp(c.hDp) / 2f)
     }
 
     private fun resetEditsToPreset() {
@@ -680,9 +789,7 @@ internal class TouchPadView(context: Context) : View(context) {
         val savedLandscape = config.customLandscape
         config = if (editPortrait) config.copy(customPortrait = "") else config.copy(customLandscape = "")
         relayout()
-        slots.values.forEach { s ->
-            if (s.visible) edits[s.control] = floatArrayOf(s.cx / width, s.cy / height, s.scale / sizeScale(), 0f)
-        }
+        captureEdits()
         config = config.copy(customPortrait = savedPortrait, customLandscape = savedLandscape)
         editing = wasEditing
         relayout()
@@ -700,8 +807,9 @@ internal class TouchPadView(context: Context) : View(context) {
             if (slot.hidden && !editing) continue
             val a = if (slot.hidden) 0.35f else alpha
             if (c == Control.DPAD) drawDpad(canvas, slot, a) else drawButton(canvas, slot, a)
-            if (editing) drawEditFrame(canvas, slot)
+            if (editing && !c.face) drawEditFrame(canvas, c.id, slot.rect, slot.hidden, round = false)
         }
+        if (editing && !faceRect.isEmpty) drawEditFrame(canvas, FACE, faceRect, faceHidden, round = true)
         if (editing) drawToolbar(canvas)
     }
 
@@ -744,114 +852,129 @@ internal class TouchPadView(context: Context) : View(context) {
         canvas.drawRoundRect(r, radius, radius, stroke)
 
         val ink = withAlpha(colors[2], a)
+        if (c.face && config.look != "outline") {
+            // A faint inner ring gives the face buttons some depth.
+            stroke.color = withAlpha(0x26FFFFFF, a)
+            stroke.strokeWidth = dp(1f)
+            canvas.drawCircle(slot.cx, slot.cy, r.width() / 2f - dp(4f) * slot.scale, stroke)
+        }
         if (c.extra) {
-            drawIcon(canvas, c, slot.cx, slot.cy, r.width() * 0.42f, ink)
+            drawIcon(canvas, c, slot.cx, slot.cy, r.width() * 0.48f, ink)
         } else {
             text.color = ink
+            text.typeface = if (c.face || c == Control.L || c == Control.R) letterFont else labelFont
             text.textSize = when {
-                c.face -> r.height() * 0.40f
+                c.face -> r.height() * 0.42f
                 c == Control.L || c == Control.R -> r.height() * 0.46f
-                else -> r.height() * 0.40f
+                else -> r.height() * 0.38f
             }
-            text.letterSpacing = if (c == Control.START || c == Control.SELECT) 0.08f else 0f
+            text.letterSpacing = if (c == Control.START || c == Control.SELECT) 0.1f else 0f
             canvas.drawText(c.label, slot.cx, slot.cy - (text.descent() + text.ascent()) / 2f, text)
         }
     }
 
+    /**
+     * The D-pad: one cross with softly rounded corners (inside and out) and a
+     * small dimple in the middle, like a handheld's. Pressed arms light up as
+     * one shape (never drawn twice where they meet) and the centre stays unlit.
+     */
     private fun drawDpad(canvas: Canvas, slot: Slot, a: Float) {
         val r = slot.rect
         val cx = slot.cx; val cy = slot.cy
         val arm = r.width() / 2f
-        val t = arm * 0.66f
-        val corner = t * 0.55f
+        val h = arm * 0.34f // half thickness of each arm
         val colors = lookColors(false, false)
         val pressedColors = lookColors(true, false)
 
-        // The cross, as one path so a see-through look has no overlap seam.
-        // Rebuilt only when the D-pad moves or resizes.
-        val h = t * 0.7f // half thickness of each arm
+        // Rebuilt only when the D-pad moves or resizes, or the pressed arms change.
         if (dpadPathKey[0] != cx || dpadPathKey[1] != cy || dpadPathKey[2] != arm) {
             dpadPathKey[0] = cx; dpadPathKey[1] = cy; dpadPathKey[2] = arm
-            path.reset()
-            tmp.set(cx - arm, cy - h, cx + arm, cy + h)
-            path.addRoundRect(tmp, corner, corner, Path.Direction.CW)
-            vertPath.reset()
-            tmp.set(cx - h, cy - arm, cx + h, cy + arm)
-            vertPath.addRoundRect(tmp, corner, corner, Path.Direction.CW)
-            path.op(vertPath, Path.Op.UNION)
+            buildCross(crossPath, cx, cy, arm, h, outer = h * 0.5f, inner = h * 0.35f)
+            pressedPathMask = -1
+        }
+        if (pressedPathMask != dpadMask) {
+            pressedPathMask = dpadMask
+            pressedPath.reset()
+            fun add(key: Int, l: Float, t: Float, rt: Float, b: Float) {
+                if (dpadMask and (1 shl key) != 0) pressedPath.addRect(l, t, rt, b, Path.Direction.CW)
+            }
+            // Each arm from the edge of the centre square outward.
+            add(MainActivity.KEY_UP, cx - arm, cy - arm, cx + arm, cy - h)
+            add(MainActivity.KEY_DOWN, cx - arm, cy + h, cx + arm, cy + arm)
+            add(MainActivity.KEY_LEFT, cx - arm, cy - arm, cx - h, cy + arm)
+            add(MainActivity.KEY_RIGHT, cx + h, cy - arm, cx + arm, cy + arm)
+            if (!pressedPath.isEmpty) pressedPath.op(crossPath, Path.Op.INTERSECT)
         }
 
         fill.color = withAlpha(colors[0], a)
         if (config.look != "outline") fill.setShadowLayer(dp(6f), 0f, dp(2f), withAlpha(0x40000000, a))
-        canvas.drawPath(path, fill)
+        canvas.drawPath(crossPath, fill)
         fill.clearShadowLayer()
 
-        // Pressed arms.
-        fill.color = withAlpha(pressedColors[0], a)
-        fun arm(key: Int, l: Float, tp: Float, rt: Float, b: Float) {
-            if (dpadMask and (1 shl key) == 0) return
-            canvas.save()
-            canvas.clipRect(l, tp, rt, b)
-            canvas.drawPath(path, fill)
-            canvas.restore()
+        if (dpadMask != 0) {
+            fill.color = withAlpha(pressedColors[0], a)
+            canvas.drawPath(pressedPath, fill)
         }
-        arm(MainActivity.KEY_UP, cx - h, cy - arm, cx + h, cy - h * 0.3f)
-        arm(MainActivity.KEY_DOWN, cx - h, cy + h * 0.3f, cx + h, cy + arm)
-        arm(MainActivity.KEY_LEFT, cx - arm, cy - h, cx - h * 0.3f, cy + h)
-        arm(MainActivity.KEY_RIGHT, cx + h * 0.3f, cy - h, cx + arm, cy + h)
 
         stroke.color = withAlpha(colors[1], a)
         stroke.strokeWidth = dp(1.4f)
-        canvas.drawPath(path, stroke)
+        canvas.drawPath(crossPath, stroke)
 
-        // Arrow heads.
-        fill.color = withAlpha(colors[2], a * 0.9f)
-        val tip = arm * 0.80f
-        val back = arm * 0.56f
-        val wing = h * 0.42f
-        fun tri(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) {
-            triPath.reset(); triPath.moveTo(x1, y1); triPath.lineTo(x2, y2); triPath.lineTo(x3, y3); triPath.close()
-            canvas.drawPath(triPath, fill)
-        }
-        tri(cx, cy - tip, cx - wing, cy - back, cx + wing, cy - back)
-        tri(cx, cy + tip, cx - wing, cy + back, cx + wing, cy + back)
-        tri(cx - tip, cy, cx - back, cy - wing, cx - back, cy + wing)
-        tri(cx + tip, cy, cx + back, cy - wing, cx + back, cy + wing)
+        // Centre dimple.
+        stroke.color = withAlpha(colors[1], a * 0.5f)
+        stroke.strokeWidth = dp(1.2f)
+        canvas.drawCircle(cx, cy, h * 0.55f, stroke)
     }
 
-    /** Small line icons in the Lucide manner (stroke, round caps). */
-    private fun drawIcon(canvas: Canvas, c: Control, cx: Float, cy: Float, size: Float, ink: Int) {
-        icon.color = ink
-        icon.strokeWidth = max(dp(1.8f), size * 0.11f)
-        val u = size / 2f
-        iconPath.reset()
-        when (c) {
-            Control.MENU -> {
-                for (dy in floatArrayOf(-0.55f, 0f, 0.55f)) canvas.drawLine(cx - u * 0.8f, cy + dy * u, cx + u * 0.8f, cy + dy * u, icon)
-            }
-            Control.SPEED -> {
-                iconPath.moveTo(cx - u * 0.9f, cy - u * 0.6f); iconPath.lineTo(cx - u * 0.05f, cy); iconPath.lineTo(cx - u * 0.9f, cy + u * 0.6f); iconPath.close()
-                iconPath.moveTo(cx + u * 0.05f, cy - u * 0.6f); iconPath.lineTo(cx + u * 0.9f, cy); iconPath.lineTo(cx + u * 0.05f, cy + u * 0.6f); iconPath.close()
-                canvas.drawPath(iconPath, icon)
-            }
-            Control.QUICK_SAVE, Control.QUICK_LOAD -> {
-                // A tray with an arrow into it (save) or out of it (load).
-                iconPath.moveTo(cx - u * 0.85f, cy + u * 0.15f); iconPath.lineTo(cx - u * 0.85f, cy + u * 0.8f)
-                iconPath.lineTo(cx + u * 0.85f, cy + u * 0.8f); iconPath.lineTo(cx + u * 0.85f, cy + u * 0.15f)
-                canvas.drawPath(iconPath, icon)
-                canvas.drawLine(cx, cy - u * 0.85f, cx, cy + u * 0.35f, icon)
-                val (y0, y1) = if (c == Control.QUICK_SAVE) cy + u * 0.35f to cy - u * 0.05f else cy - u * 0.85f to cy - u * 0.45f
-                canvas.drawLine(cx, y0, cx - u * 0.4f, y1, icon)
-                canvas.drawLine(cx, y0, cx + u * 0.4f, y1, icon)
-            }
-            Control.SCREENSHOT -> {
-                tmp.set(cx - u * 0.9f, cy - u * 0.55f, cx + u * 0.9f, cy + u * 0.75f)
-                canvas.drawRoundRect(tmp, u * 0.2f, u * 0.2f, icon)
-                canvas.drawCircle(cx, cy + u * 0.1f, u * 0.32f, icon)
-                canvas.drawLine(cx - u * 0.3f, cy - u * 0.75f, cx + u * 0.3f, cy - u * 0.75f, icon)
-            }
-            else -> Unit
+    /**
+     * A plus-shaped outline with real rounded corners: [outer] on the eight
+     * convex corners at the arm ends, [inner] on the four concave ones.
+     */
+    private fun buildCross(p: Path, cx: Float, cy: Float, arm: Float, h: Float, outer: Float, inner: Float) {
+        // Corners clockwise from the top arm's left end; true = convex.
+        val pts = floatArrayOf(
+            cx - h, cy - arm, cx + h, cy - arm, cx + h, cy - h, cx + arm, cy - h,
+            cx + arm, cy + h, cx + h, cy + h, cx + h, cy + arm, cx - h, cy + arm,
+            cx - h, cy + h, cx - arm, cy + h, cx - arm, cy - h, cx - h, cy - h,
+        )
+        val convex = booleanArrayOf(true, true, false, true, true, false, true, true, false, true, true, false)
+        val n = convex.size
+        p.reset()
+        for (i in 0 until n) {
+            val x = pts[i * 2]; val y = pts[i * 2 + 1]
+            val px = pts[((i + n - 1) % n) * 2]; val py = pts[((i + n - 1) % n) * 2 + 1]
+            val nx = pts[((i + 1) % n) * 2]; val ny = pts[((i + 1) % n) * 2 + 1]
+            val rad = if (convex[i]) outer else inner
+            // Points [rad] back along the incoming edge and forward along the outgoing one.
+            val inLen = hypot(x - px, y - py).coerceAtLeast(1e-3f)
+            val outLen = hypot(nx - x, ny - y).coerceAtLeast(1e-3f)
+            val ax = x + (px - x) / inLen * rad; val ay = y + (py - y) / inLen * rad
+            val bx = x + (nx - x) / outLen * rad; val by = y + (ny - y) / outLen * rad
+            if (i == 0) p.moveTo(ax, ay) else p.lineTo(ax, ay)
+            // A cubic with the usual 0.552 handles is a close quarter circle.
+            val k = 0.5523f
+            p.cubicTo(ax + (x - ax) * k, ay + (y - ay) * k, bx + (x - bx) * k, by + (y - by) * k, bx, by)
         }
+        p.close()
+    }
+
+    /** The extra buttons' icons: Lucide vectors from res/drawable (tools/ui/build_menu_icons.py). */
+    private fun drawIcon(canvas: Canvas, c: Control, cx: Float, cy: Float, size: Float, ink: Int) {
+        val d = iconDrawables.getOrPut(c) {
+            val res = when (c) {
+                Control.MENU -> R.drawable.ic_menu_menu
+                Control.SPEED -> R.drawable.ic_menu_fast_forward
+                Control.QUICK_SAVE -> R.drawable.ic_menu_save
+                Control.QUICK_LOAD -> R.drawable.ic_menu_folder_open
+                Control.SCREENSHOT -> R.drawable.ic_menu_camera
+                else -> 0
+            }
+            if (res == 0) null else context.getDrawable(res)?.mutate()
+        } ?: return
+        val half = (size / 2f).toInt()
+        d.setBounds(cx.toInt() - half, cy.toInt() - half, cx.toInt() + half, cy.toInt() + half)
+        d.setTint(ink)
+        d.draw(canvas)
     }
 
     private fun drawEditorBackdrop(canvas: Canvas) {
@@ -867,15 +990,16 @@ internal class TouchPadView(context: Context) : View(context) {
         while (y < height) { canvas.drawLine(0f, y, width.toFloat(), y, stroke); y += step }
     }
 
-    private fun drawEditFrame(canvas: Canvas, slot: Slot) {
-        val sel = slot.control == selected
+    private fun drawEditFrame(canvas: Canvas, id: String, rect: RectF, hidden: Boolean, round: Boolean) {
+        val sel = id == selected
         stroke.color = if (sel) 0xFFD97757.toInt() else 0x80FFFFFF.toInt()
         stroke.strokeWidth = dp(if (sel) 2f else 1f)
         stroke.pathEffect = if (sel) null else dash
-        tmp.set(slot.rect); tmp.inset(-dp(5f), -dp(5f))
-        canvas.drawRoundRect(tmp, dp(12f), dp(12f), stroke)
+        tmp.set(rect); tmp.inset(-dp(5f), -dp(5f))
+        val corner = if (round) dp(28f) else dp(12f)
+        canvas.drawRoundRect(tmp, corner, corner, stroke)
         stroke.pathEffect = null
-        if (slot.hidden) {
+        if (hidden) {
             stroke.color = 0xB3FFFFFF.toInt()
             canvas.drawLine(tmp.left, tmp.bottom, tmp.right, tmp.top, stroke)
         }
@@ -918,11 +1042,23 @@ internal class TouchPadView(context: Context) : View(context) {
         // Hint under the toolbar.
         text.textSize = dp(13f)
         text.color = 0xCCFFFFFF.toInt()
-        val hint = if (selected == null) "Tap a button to move it" else "Drag to move · drag the dot or pinch to resize"
+        val hint = when (selected) {
+            null -> "Tap a button to move it"
+            FACE -> if (config.ds) "A, B, X and Y move together · drag the dot or pinch to resize"
+                    else "A and B move together · drag the dot or pinch to resize"
+            else -> "Drag to move · drag the dot or pinch to resize"
+        }
         canvas.drawText(hint, width / 2f, toolbar.bottom + dp(22f), text)
     }
 
     companion object {
+        /** Editor and saved-layout key for the face-button group. */
+        const val FACE = "face"
+        /** DS diamond: X/A/B/Y this far (dp) from the centre. */
+        const val DS_FACE_SPREAD = 50f
+        /** Game Boy A/B diagonal: half the distance between them (dp). */
+        const val GB_FACE_DX = 36f
+        const val GB_FACE_DY = 20f
         const val MIN_SCALE = 0.5f
         const val MAX_SCALE = 2f
         const val IDLE_ALPHA = 0.18f

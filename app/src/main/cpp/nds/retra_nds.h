@@ -64,6 +64,24 @@ void endSlice();
 // emulated in full but not drawn. When shown, the frame goes to the surface,
 // or into [pixels] (frameWidth() x frameHeight() ARGB_8888) without one.
 FrameResult runFrame(uint32_t keys, bool draw, bool drawNext, int32_t* pixels);
+
+struct TimingStage {
+    int64_t totalNs = 0;
+    int64_t worstNs = 0;
+    int64_t samples = 0;
+};
+
+struct FrameTiming {
+    TimingStage core;
+    TimingStage video;
+    TimingStage rewind;
+};
+
+// Opt-in timing, owned by the calling emulation thread.
+void startFrameTiming();
+FrameTiming drainFrameTiming();
+// Start of the last rewind capture, CLOCK_MONOTONIC ns (System.nanoTime), 0 = none. Lock-free.
+int64_t lastRewindCaptureNs();
 // Whether the last shown frame went to the surface. Lock-free.
 bool lastFrameOnSurface();
 // The current frame as ARGB_8888 (snapshots: state thumbnails, shader switch).

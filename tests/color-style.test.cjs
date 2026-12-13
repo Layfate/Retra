@@ -18,11 +18,10 @@ function sha256(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
 
-test('Classic preview is the exact provided baseline image copied into app assets', () => {
-  const classic = path.join(root, 'app/src/main/assets/retra/assets/color-style/classic.png');
-  assert.ok(fs.existsSync(classic));
-  // Reference file is copied byte-for-byte by the feature implementation.
-  assert.equal(fs.statSync(classic).size, 6402);
+test('Classic preview is preserved as a test fixture outside the app package', () => {
+  const classic = path.join(root, 'tests/fixtures/color-style/classic.png');
+  assert.equal(sha256(classic), '0d471fbaa3eb4c2b9bb970393ccb007e4cacef7a2edae362eca3bb244bde5bfb');
+  assert.ok(!fs.existsSync(path.join(root, 'app/src/main/assets/retra/assets/color-style/classic.png')));
 });
 
 test('Color Style persists through DataStore and is applied only to gameplay renderers', () => {
