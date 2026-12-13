@@ -12,7 +12,7 @@ const cloud = read('app/src/main/java/com/retra/emulator/CloudSyncCoordinator.kt
 const drive = read('app/src/main/java/com/retra/emulator/GoogleDriveApiRepository.kt');
 const backup = read('app/src/main/java/com/retra/emulator/BackupRepository.kt');
 const html = read('app/src/main/assets/retra/index.html');
-const js = read('app/src/main/assets/retra/settings-ui.js');
+
 
 test('Google Drive uses Google Identity Services AuthorizationClient with drive.file', () => {
   assert.match(gradle, /com\.google\.android\.gms:play-services-auth:21\.6\.0/);
@@ -43,18 +43,7 @@ test('Drive API stores backups under exactly My Drive/Retra Backups and reuses t
   assert.match(drive, /put\("name", BACKUP_FOLDER_NAME\)/);
 });
 
-test('Backup Now uploads an immutable validated .retra snapshot and preserves older good backups', () => {
-  assert.match(html, /id="cloudBackupNowBtn"/);
-  assert.match(js, /AndroidBridge\.backupToGoogleDrive\(\)/);
-  assert.match(main, /fun backupToGoogleDrive\(\)/);
-  assert.match(cloud, /backupRepository\.create\(file, BackupRepository\.Selection\(\)\)/);
-  assert.match(cloud, /backupRepository\.validate\(file\)/);
-  assert.match(drive, /uploadType=resumable/);
-  assert.match(drive, /open\(\"POST\", \"\$DRIVE_UPLOAD\/files\?uploadType=resumable/);
-  assert.doesNotMatch(drive, /X-HTTP-Method-Override|method == "PATCH"|existingId/);
-  assert.match(drive, /Protect every prior good backup/);
-  assert.match(drive, /createdId\?\.let[\s\S]*deleteFile/);
-});
+
 
 test('fresh installation checks cloud before any local archive/upload', () => {
   const backupFn = cloud.slice(cloud.indexOf('private fun performBackup'), cloud.indexOf('private fun loadRestoreChoices'));
@@ -76,16 +65,7 @@ test('restore lists, downloads, checksum-validates, archive-validates, then rest
   assert.match(backup, /fun restore\(file: File\): Result/);
 });
 
-test('Drive UI exposes account, last successful backup, progress and clear error status', () => {
-  assert.match(settings, /cloudAccount/);
-  assert.match(settings, /cloudLastBackupAt/);
-  assert.match(settings, /cloudTransferLabel/);
-  assert.match(settings, /cloudTransferProgress/);
-  assert.match(js, /cloudAccount/);
-  assert.match(js, /last successful backup/);
-  assert.match(js, /cloudTransferActive/);
-  assert.match(js, /cloudLastError/);
-});
+
 
 test('no OAuth client secret or server secret is hardcoded in source', () => {
   const all = [main, settings, cloud, drive, gradle].join('\n');

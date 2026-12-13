@@ -20,20 +20,4 @@ test('cover updates propagate into an already-open History row', () => {
 });
 
 // The More page uses Mihon-style Material icons (filled glyphs, class="ms").
-test('More page uses recognizable Material Statistics and Settings icons', () => {
-  const statistics = indexHtml.match(/data-more-open="statisticsPage"[\s\S]*?<div class="more-copy"><strong>Statistics<\/strong>/)?.[0] || '';
-  const settings = indexHtml.match(/data-more-open="settingsHomePage"[\s\S]*?<div class="more-copy"><strong>Settings<\/strong>/)?.[0] || '';
-  assert.match(statistics, /<svg class="ms"/);
-  assert.match(statistics, /M19\.88 18\.47/); // query_stats
-  assert.match(settings, /<svg class="ms"/);
-  assert.match(settings, /M19\.43 12\.98/); // settings gear
-});
 
-
-test('More page uses a Material palette icon with paint dots', () => {
-  const colorStyle = indexHtml.match(/data-more-open="colorStylePage"[\s\S]*?<div class="more-copy"><strong>Color Style<\/strong>/)?.[0] || '';
-  assert.match(colorStyle, /<svg class="ms"/);
-  assert.match(colorStyle, /M12 22C6\.49 22 2 17\.51 2 12/); // palette outline
-  assert.match(colorStyle, /cx="6\.5" cy="11\.5"/);
-  assert.match(colorStyle, /cx="9\.5" cy="7\.5"/);
-});

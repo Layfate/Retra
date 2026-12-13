@@ -6,14 +6,7 @@ const {filterSources, extensionStatus, sourceSections, extensionRows, extensionS
 const root = path.resolve(__dirname,'..');
 const html = fs.readFileSync(path.join(root,'app/src/main/assets/retra/index.html'),'utf8');
 
-test('bottom navigation is Library, History, Browse, More; Library import stays mounted', () => {
-  const nav = html.match(/<nav class="bottom-nav">([\s\S]*?)<\/nav>/)[1];
-  assert.deepEqual([...nav.matchAll(/data-page="([^"]+)"/g)].map(row => row[1]),['libraryPage','historyPage','browsePage','morePage']);
-  assert.match(html,/id="addRomBtn"/); assert.match(html,/id="romFileInput"/);
-  const css = fs.readFileSync(path.join(root,'app/src/main/assets/retra/style-core.css'),'utf8');
-  assert.match(css,/\.bottom-nav\{[^}]*grid-template-columns:repeat\(4,1fr\)/);
-  for (const id of ['browsePage','browseHeader','repositoriesPage','catalogPage','catalogDetailsPage']) assert.match(html,new RegExp(`id="${id}"`));
-});
+
 
 test('source search, platform filters, and stable sorts compose without mutating installed sources', () => {
   const rows = [{name:'Zelda demos',platforms:['GB'],pinned:false},{name:'Arcade',platforms:['GB','GBA'],pinned:true},{name:'Action',platforms:['GBA'],pinned:false}];
@@ -63,23 +56,7 @@ test('Extensions list groups updates, installed, then available by repository; b
   assert.deepEqual(extensionSections(rows,'new').map(s => s.rows.map(r => r.meta.id)),[['new']]);
 });
 
-test('Browse UI reuses Retra shell components: Material icons, two tabs, no glyph icons or header dividers', () => {
-  const page = html.match(/<section class="page browse-surface" id="browsePage">[\s\S]*?<\/section>\s*<!-- EXTENSION REPOS -->/)[0];
-  assert.deepEqual([...page.matchAll(/class="browse-tab" id="(\w+)"/g)].map(m => m[1]),['sourcesTab','extensionsTab','downloadsTab']);
-  assert.match(page,/id="browseDownloads" role="tabpanel"/);
-  assert.match(page,/class="browse-global" hidden id="browseGlobal"/);
-  assert.match(page,/class="search-panel browse-search"/);
-  const header = html.match(/<header class="main-header" id="browseHeader">[\s\S]*?<\/header>/)[0];
-  assert.match(header,/class="library-overflow-menu"/);
-  assert.equal((header.match(/<svg class="ms"/g) || []).length,5);
-  const catalog = html.match(/<section class="page settings-detail-page browse-surface" id="catalogPage">[\s\S]*?<\/section>/)[0];
-  assert.doesNotMatch(catalog,/[⌕☷⋮]/);
-  assert.match(catalog,/class="library-grid library-display-compact browse-catalog-grid"/);
-  const css = fs.readFileSync(path.join(root,'app/src/main/assets/retra/style-browse.css'),'utf8');
-  assert.doesNotMatch(css.match(/\.browse-tabs\{[^}]*\}/)[0],/border-bottom/);
-  const shell = fs.readFileSync(path.join(root,'app/src/main/assets/retra/style-material-shell.css'),'utf8');
-  assert.match(shell,/:is\(#libraryPage,#catalogPage,#browsePage\) \.library-grid\.library-display-compact \.cover-card\{/);
-});
+
 
 test('only redistributable licenses enable the Download action, in sync with Kotlin and the repo builder', () => {
   for (const license of ['CC0-1.0','MIT','GPL-3.0-or-later','Zlib','CC-BY-NC-SA','CC-BY-SA-4.0','GPL-3.0-or-later AND CC-BY-NC-SA-4.0','homebrew-freeware'])

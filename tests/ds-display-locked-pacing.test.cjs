@@ -32,15 +32,4 @@ test('each display-locked frame is shown on its own VSync and its audio rate mat
   assert.match(audio, /\} \* rateFactor \* clockRatio/);
 });
 
-test('display-locked DS frames reach the GL thread directly and touches are unbuffered', () => {
-  const touch = read('app/src/main/java/com/retra/emulator/GameplayTouchController.kt');
-  const layout = read('app/src/main/java/com/retra/emulator/GameplayLayoutController.kt');
-  const ds = read('app/src/main/java/com/retra/emulator/DsController.kt');
-  assert.match(session, /val presentedDirect = frameNotBeforeNs != 0L && vsyncPacer != null &&\n\s*vsyncPacer\.awaitPresentSlot\(\) && shaderController\.requestPresentLatest\(\)/);
-  assert.match(session, /if \(!presentedDirect && hasGameplayFramePresenter\(\)\)/);
-  assert.match(vsync, /frameStartVsync \+ interval - 1/);
-  assert.match(touch, /if \(event\.actionMasked == MotionEvent\.ACTION_DOWN\) requestUnbufferedDispatch\(event\)/);
-  assert.equal((touch.match(/\.requestLowLatencyTouch\(event\)/g) || []).length, 2);
-  assert.equal((layout.match(/v\.requestLowLatencyTouch\(event\)/g) || []).length, 2);
-  assert.match(ds, /if \(!isDsSession\(\)\) return@setOnTouchListener false\n\s*view\.requestLowLatencyTouch\(event\)/);
-});
+

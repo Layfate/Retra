@@ -15,7 +15,7 @@ const webTuner = read('app/src/main/java/com/retra/emulator/WebUiPerformanceTune
 const webController = read('app/src/main/java/com/retra/emulator/WebUiController.kt');
 const executors = read('app/src/main/java/com/retra/emulator/RetraTaskExecutors.kt');
 const script = readWebJs(root);
-const polish = read('app/src/main/assets/retra/ui-polish.css');
+
 
 test('UI refresh policy explicitly targets up to 120 Hz without changing emulator cadence', () => {
   assert.match(display, /maxUiRefreshRateHz: Float = 120f/);
@@ -58,16 +58,9 @@ test('background execution ownership is centralized, serialized for storage and 
   assert.doesNotMatch(activity, /Executors\.newCachedThreadPool/);
 });
 
-test('large libraries use paint containment without forcing every card into a GPU layer', () => {
-  assert.match(script, /libraryGrid\.classList\.toggle\('large-library', libraryRoms\.length >= 36\)/);
-  assert.match(polish, /\.library-grid\.large-library \.cover-card[\s\S]*content-visibility: auto/);
-  assert.match(polish, /\.cover-card[\s\S]*contain: layout paint style/);
-  assert.doesNotMatch(polish, /\.cover-card\s*\{[^}]*will-change:\s*transform/s);
-});
 
-test('touch scrolling avoids per-card favourite blur on phones', () => {
-  assert.match(polish, /@media \(pointer: coarse\), \(max-width: 600px\)[\s\S]*\.favourite-heart[\s\S]*backdrop-filter: none/);
-});
+
+
 
 
 test('gameplay presentation is VSync-driven without changing native emulator timing', () => {

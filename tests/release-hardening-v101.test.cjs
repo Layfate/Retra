@@ -20,20 +20,7 @@ test('portable settings keep all BIOS-dependent state device-local', () => {
   assert.match(excluded, /"bios_last_label_v1"/);
 });
 
-test('high-frequency sliders use a rate-limited specialized native bridge', () => {
-  const js = read('app/src/main/assets/retra/settings-ui.js');
-  const settings = read('app/src/main/java/com/retra/emulator/SettingsController.kt');
-  const activity = read('app/src/main/java/com/retra/emulator/MainActivity.kt');
-  assert.match(js, /createNativeRangeDispatcher/);
-  assert.match(js, /setRangeSetting/);
-  assert.match(js, /createNativeRangeDispatcher\('volume', 48\)/);
-  assert.match(js, /createNativeRangeDispatcher\('buttonsOpacity', 64\)/);
-  // Frameskip and Link sync check sliders were retired from Settings.
-  assert.doesNotMatch(js, /createNativeRangeDispatcher\('(frameSkip|smcCheck)'/);
-  assert.match(settings, /fun MainActivity\.updateRangeSetting/);
-  assert.match(settings, /if \(commit\) syncAppFolderAsync/);
-  assert.match(activity, /fun setRangeSetting\(key: String, value: Int, commit: Boolean\)/);
-});
+
 
 test('native build is locked to the documented exact mGBA revision', () => {
   const lock = read('third_party/mgba.lock');

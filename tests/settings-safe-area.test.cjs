@@ -13,7 +13,6 @@ const insetsManager = read('app/src/main/java/com/retra/emulator/WebUiInsetsMana
 const script = readWebJs(root);
 const css = readWebCss(root);
 const html = read('app/src/main/assets/retra/index.html');
-const safeCss = read('app/src/main/assets/retra/style-safe-insets.css');
 
 test('native Android safe drawing insets are forwarded to the WebView in CSS pixels', () => {
   assert.match(insetsManager, /WindowInsetsCompat\.Type\.systemBars\(\) or WindowInsetsCompat\.Type\.displayCutout\(\)/);
@@ -39,14 +38,3 @@ test('web safe-area logic uses native values without device or viewport heuristi
   assert.doesNotMatch(script, /isSmallMobile/);
 });
 
-test('subpages consume the system bottom inset once at the outer scrolling main', () => {
-  assert.match(css, /body\.subpage-open main\{[\s\S]*padding-bottom:calc\(42px \+ var\(--device-safe-bottom\)\);/);
-  assert.match(css, /scroll-padding-bottom:calc\(42px \+ var\(--device-safe-bottom\)\);/);
-  assert.match(safeCss, /\.settings-detail-page\.active[\s\S]*padding-bottom:\s*28px/);
-  assert.match(css, /-webkit-overflow-scrolling:touch/);
-});
-
-test('affected Settings actions remain present as normal final rows', () => {
-  assert.match(html, /id="openAppFolderBtn"[\s\S]*<strong>Open app folder<\/strong>/);
-  assert.match(html, /data-action="Reset advanced settings"[\s\S]*<strong>Reset advanced settings<\/strong>/);
-});

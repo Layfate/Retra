@@ -5,22 +5,13 @@ const JS_MODULES = [
   'app-shell.js',
   'library-ui.js',
   'browse-ui.js',
-  'settings-ui.js',
-  'controller-editor-ui.js',
-  'screen-editor.js',
-  'screen-editor-interactions.js',
   'categories-ui.js',
-  'layout-profiles.js',
+  'settings.js',
 ];
 
+// One stylesheet since the 5.0 redesign.
 const CSS_MODULES = [
-  'style-core.css',
-  'style-screen-editor.css',
-  'style-controls.css',
-  'style-layout-polish.css',
-  'style-editor-modern.css',
-  'style-features.css',
-  'style-browse.css',
+  'retra.css',
 ];
 
 function read(root, rel) {

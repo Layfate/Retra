@@ -2,46 +2,25 @@ package com.retra.emulator
 
 import android.app.AlertDialog
 import android.content.res.Configuration
-import android.graphics.Color
-import android.graphics.Typeface
-import android.os.Handler
-import android.os.Looper
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewConfiguration
 import android.widget.FrameLayout
-import android.widget.ImageButton
 import android.widget.ImageView
-import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import org.json.JSONObject
 import kotlin.math.roundToInt
 import com.retra.emulator.MainActivity.Companion.CONFIRM_CLOSE_RESET_PREF
 import com.retra.emulator.MainActivity.Companion.FULLSCREEN_PREF
-import com.retra.emulator.MainActivity.Companion.FAST_FORWARD_BUTTON_MODE_PREF
 import com.retra.emulator.MainActivity.Companion.IMMERSIVE_PREF
-import com.retra.emulator.MainActivity.Companion.KEY_A
-import com.retra.emulator.MainActivity.Companion.KEY_B
-import com.retra.emulator.MainActivity.Companion.KEY_SELECT
-import com.retra.emulator.MainActivity.Companion.KEY_START
-import com.retra.emulator.MainActivity.Companion.KEY_RIGHT
-import com.retra.emulator.MainActivity.Companion.KEY_LEFT
-import com.retra.emulator.MainActivity.Companion.KEY_UP
-import com.retra.emulator.MainActivity.Companion.KEY_DOWN
-import com.retra.emulator.MainActivity.Companion.KEY_R
-import com.retra.emulator.MainActivity.Companion.KEY_L
-import com.retra.emulator.MainActivity.Companion.LANDSCAPE_100_MIGRATION_PREF
 import com.retra.emulator.MainActivity.Companion.ORIENTATION_PREF
-import com.retra.emulator.MainActivity.Companion.PLATFORM_GBA
+import com.retra.emulator.MainActivity.Companion.STRETCH_TO_FIT_PREF
 
 /**
- * On-screen controller binding, orientation, presentation and per-ROM layout
- * application extracted from MainActivity. Layout persistence stays in
- * GameplayLayoutRepository; this module only coordinates Android views.
+ * Gameplay presentation: system bars, orientation, the game picture's frame
+ * and rotation handling. The on-screen controller is TouchPadView
+ * (GameplayPadController.kt).
  */
 internal fun MainActivity.enterEmulatorPresentation() {
     gameplayOrientationActive = true
@@ -77,7 +56,7 @@ internal fun MainActivity.applyGameplaySystemBars() {
 
 /** True while a game (or the gameplay-sized Screen Editor) is on screen. */
 internal fun MainActivity.gameplaySystemBarsWanted(): Boolean =
-    hasBinding() && (binding.emulatorOverlay.visibility == View.VISIBLE || screenEditorPresentationActive)
+    hasBinding() && binding.emulatorOverlay.visibility == View.VISIBLE
 
 /**
  * Once, from onCreate: whenever the window gets focus back (after a dialog,
@@ -130,30 +109,8 @@ internal fun MainActivity.showDialogKeepingGameplayFullscreen(dialog: android.ap
 }
 
 internal fun MainActivity.leaveEmulatorPresentation() {
-    if (screenEditorPresentationActive) {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowInsetsControllerCompat(window, binding.root).apply {
-            hide(WindowInsetsCompat.Type.systemBars())
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        }
-    } else {
-        webUiInsetsManager.activateForWebUi()
-    }
+    webUiInsetsManager.activateForWebUi()
     gameplayOrientationActive = false
-    applyPreferredOrientation(preferredOrientationValue)
-}
-
-internal fun MainActivity.setScreenEditorPresentation(active: Boolean) {
-    screenEditorPresentationActive = active
-    if (binding.emulatorOverlay.visibility == View.VISIBLE) return
-
-    if (active) {
-        // Match the exact system-bar canvas gameplay will use so editor
-        // coordinates stay 1:1 with the real game layout.
-        applyGameplaySystemBars()
-    } else {
-        webUiInsetsManager.activateForWebUi()
-    }
     applyPreferredOrientation(preferredOrientationValue)
 }
 
@@ -167,45 +124,9 @@ internal fun MainActivity.applyNativeEmulatorLayout() {
     val portrait = currentNativePortrait()
     // DS: each orientation has its own screen layout (and thus frame size).
     syncDsLayout(portrait)
-    updateDsControlsVisibility()
-    // DS games get the DraStic-style skin and X/Y/A/B diamond; others the Retra controller.
-    applyControllerSkin(isDsSession())
-    applyFaceGroupGeometry(isDsSession())
-
-    // Screen Editor-only controls never appear while a game is running.
-    binding.emulatorBackButton.visibility = View.GONE
-    binding.addControlButton.visibility = View.GONE
-
-    // Menu is a built-in control. Quick Load / Quick Save / Fast Forward
-    // are optional controls: they become visible only when the user added
-    // them in Settings > Video > Screen size for this orientation.
-    binding.quickLoadButton.visibility = View.GONE
-    binding.quickSaveButton.visibility = View.GONE
-    binding.speedButton.visibility = View.GONE
-    binding.menuButton.visibility = View.VISIBLE
-
-    // A/B can either be the original grouped control or two independent
-    // editor controls. Always restore the grouped hierarchy before applying
-    // defaults so a previous separated layout cannot leak into this pass.
-    ensureGroupedAbButtons()
-
     applyNativeScreenFrame(viewport.width, viewport.height, portrait)
-    applyDefaultControllerLayout(viewport.width, viewport.height, portrait)
-
-    // User changes from the Screen Editor override the matching orientation
-    // default. Portrait and landscape are stored separately on Android.
-    applySavedControlState("menu", binding.utilityBar, portrait)
-    val hasShoulders = currentPlatform == PLATFORM_GBA || currentPlatform == PLATFORM_DS
-    applySavedControlState("shoulderLeft", binding.buttonL, portrait, hasShoulders)
-    applySavedControlState("shoulderRight", binding.buttonR, portrait, hasShoulders)
-    applySavedControlState("dpad", binding.dpadContainer, portrait)
-    applySavedControlState("startSelect", binding.startSelectContainer, portrait)
-    applySavedAbControls(portrait)
-    applySavedExtraUtilityControls(portrait)
-    applySavedExtraActionControls(portrait)
-    applySavedXyControls(portrait)
-    // X/Y may have just been moved in or out of their group.
-    if (isDsSession()) applyNativeButtonsOpacity()
+    applyTouchPadConfig()
+    syncTouchPadScreenRect()
 }
 
 internal fun MainActivity.applyNativeScreenFrame(parentWidth: Int, parentHeight: Int, portrait: Boolean) {
@@ -227,33 +148,26 @@ internal fun MainActivity.applyNativeScreenFrame(parentWidth: Int, parentHeight:
     var height: Int
     var left: Float
     var top: Float
-    var mode = "best"
+    // Settings → Display → Screen size: Fit (largest in its own shape),
+    // Compact (smaller, more room for the buttons) or Fill the screen.
+    // Before 5.0 the only choice was the Stretch switch; it carries over.
+    val chosen = prefs.getString(PadPrefs.SCREEN_MODE, null)
+        ?: if (prefs.getBoolean(STRETCH_TO_FIT_PREF, false)) "stretch" else "fit"
+    val mode = when (chosen) {
+        "compact" -> "centered"
+        "stretch" -> "stretch"
+        else -> "best"
+    }
 
-    // Portrait and landscape keep completely independent screen states.
-    // This prevents changing one orientation from moving/resizing the other.
-    val raw = gameplayLayouts.screenJson(currentRomId, portrait, layoutFallbackId())
-    val state =
-        try { if (raw.isNullOrBlank()) null else JSONObject(raw) }
-        catch (_: Exception) { null }
-    mode = state?.optString("mode", "best") ?: "best"
-
-    if (mode == "custom" && state?.optJSONObject("customFrame") != null) {
-        val custom = state.optJSONObject("customFrame")!!
-        width = (custom.optDouble("width", if (portrait) 0.98 else 0.68) * parentWidth)
-            .toInt()
-            .coerceIn((parentWidth * 0.20f).toInt().coerceAtLeast(1), parentWidth)
-        height = (custom.optDouble("height", if (portrait) 0.32 else 0.90) * parentHeight)
-            .toInt()
-            .coerceIn((parentHeight * 0.16f).toInt().coerceAtLeast(1), parentHeight)
-        left = (custom.optDouble("left", if (portrait) 0.01 else 0.16) * parentWidth)
-            .toFloat()
-            .coerceIn(0f, (parentWidth - width).coerceAtLeast(0).toFloat())
-        top = (custom.optDouble("top", 0.0) * parentHeight)
-            .toFloat()
-            .coerceIn(0f, (parentHeight - height).coerceAtLeast(0).toFloat())
-    } else if (mode == "fullscreen" || mode == "stretch") {
+    if (mode == "stretch" && !portrait) {
         width = parentWidth
         height = parentHeight
+        left = 0f
+        top = 0f
+    } else if (mode == "stretch") {
+        // Upright, fill the width and the top part; the buttons keep the rest.
+        width = parentWidth
+        height = (parentHeight * if (currentPlatform == PLATFORM_DS) 0.66f else 0.46f).toInt()
         left = 0f
         top = 0f
     } else if (portrait) {
@@ -336,673 +250,13 @@ internal fun MainActivity.applyNativeScreenFrame(parentWidth: Int, parentHeight:
     }
 }
 
-internal fun MainActivity.migrateLandscapeControllerScaleTo100() {
-    if (prefs.getBoolean(LANDSCAPE_100_MIGRATION_PREF, false)) return
-
-    val key = gameplayLayouts.legacyControllerKey(false)
-    val raw = prefs.getString(key, null)
-    if (!raw.isNullOrBlank()) {
-        try {
-            val root = JSONObject(raw)
-            val controls = root.optJSONObject("controls")
-            if (controls != null) {
-                val names = controls.keys()
-                while (names.hasNext()) {
-                    val name = names.next()
-                    val control = controls.optJSONObject(name) ?: continue
-                    val oldScale = control.optDouble("scale", Double.NaN)
-                    // v3.90-v3.93 used 125% as the untouched landscape
-                    // default. Convert only those exact legacy-default values;
-                    // deliberate custom sizes such as 90%, 110%, 140%, etc. stay intact.
-                    if (!oldScale.isNaN() && kotlin.math.abs(oldScale - 1.25) < 0.0001) {
-                        control.put("scale", 1.0)
-                    }
-                }
-                root.put("orientation", "landscape")
-                prefs.edit().putString(key, root.toString()).commit()
-            }
-        } catch (_: Exception) {
-        }
-    }
-
-    prefs.edit().putBoolean(LANDSCAPE_100_MIGRATION_PREF, true).apply()
-}
-
-internal fun MainActivity.applyDefaultControllerLayout(parentWidth: Int, parentHeight: Int, portrait: Boolean) {
-    val standardScale = 1.0f
-    val landscapePrimaryScale = 1.05f
-
-    fun scaleFor(view: View): Float =
-        if (!portrait && view in listOf(binding.buttonL, binding.buttonR, binding.dpadContainer, binding.abContainer)) {
-            landscapePrimaryScale
-        } else {
-            standardScale
-        }
-
-    fun width(view: View) = viewUnscaledWidth(view) * scaleFor(view)
-    fun height(view: View) = viewUnscaledHeight(view) * scaleFor(view)
-
-    // Landscape uses a slightly larger 105% gameplay cluster for the controls
-    // the player's thumbs hit most often (D-pad, A/B, L/R). Menu and Start/Select
-    // stay at their native 100% size. Portrait remains 100% across the board.
-    listOf(
-        binding.utilityBar,
-        binding.buttonL,
-        binding.buttonR,
-        binding.dpadContainer,
-        binding.startSelectContainer,
-        binding.abContainer
-    ).forEach { view ->
-        val scale = scaleFor(view)
-        view.translationX = 0f
-        view.translationY = 0f
-        view.pivotX = 0f
-        view.pivotY = 0f
-        view.scaleX = scale
-        view.scaleY = scale
-    }
-
-    if (isDsSession()) {
-        applyDsDefaultControllerLayout(parentWidth, parentHeight, portrait)
-    } else if (!portrait) {
-        // LANDSCAPE DEFAULT
-        // Menu is centered tightly against the top edge, L/R stay at the top
-        // corners, and the larger 105% D-pad/A-B cluster sits at the lower sides.
-        // Start/Select remains 100% at bottom-center.
-        val shoulderSide = maxOf(dp(18f), parentWidth * 0.028f)
-        val shoulderTop = maxOf(dp(10f), parentHeight * 0.026f)
-        val menuTop = maxOf(dp(6f), parentHeight * 0.014f)
-        val lowerSide = maxOf(dp(18f), parentWidth * 0.035f)
-        val lowerInset = maxOf(dp(12f), parentHeight * 0.030f)
-
-        placeNativeControl(
-            binding.utilityBar,
-            (parentWidth - width(binding.utilityBar)) / 2f,
-            menuTop,
-            scaleFor(binding.utilityBar)
-        )
-        placeNativeControl(binding.buttonL, shoulderSide, shoulderTop, scaleFor(binding.buttonL))
-        placeNativeControl(
-            binding.buttonR,
-            parentWidth - width(binding.buttonR) - shoulderSide,
-            shoulderTop,
-            scaleFor(binding.buttonR)
-        )
-        placeNativeControl(
-            binding.dpadContainer,
-            lowerSide,
-            parentHeight - height(binding.dpadContainer) - lowerInset,
-            scaleFor(binding.dpadContainer)
-        )
-        placeNativeControl(
-            binding.abContainer,
-            parentWidth - width(binding.abContainer) - lowerSide,
-            parentHeight - height(binding.abContainer) - lowerInset,
-            scaleFor(binding.abContainer)
-        )
-        placeNativeControl(
-            binding.startSelectContainer,
-            (parentWidth - width(binding.startSelectContainer)) / 2f,
-            parentHeight - height(binding.startSelectContainer) - maxOf(dp(10f), parentHeight * 0.018f),
-            scaleFor(binding.startSelectContainer)
-        )
-    } else {
-        // PORTRAIT DEFAULT (100%) — My Boy!-style zones.
-        // Emulator screen remains at the top. L/Menu/R are below the screen,
-        // Start/Select sit in the lower-middle, then D-pad and A/B occupy the
-        // bottom left/right without touching Android system gesture areas.
-        val side = maxOf(dp(10f), parentWidth * 0.030f)
-        val dpadBottom = maxOf(dp(14f), parentHeight * 0.018f)
-        val dpadY = parentHeight - height(binding.dpadContainer) - dpadBottom
-        val abY = parentHeight - height(binding.abContainer) - dpadBottom
-        val shoulderRowY = parentHeight * 0.64f
-
-        placeNativeControl(binding.buttonL, side, shoulderRowY, scaleFor(binding.buttonL))
-        placeNativeControl(
-            binding.buttonR,
-            parentWidth - width(binding.buttonR) - side,
-            shoulderRowY,
-            scaleFor(binding.buttonR)
-        )
-        placeNativeControl(
-            binding.utilityBar,
-            (parentWidth - width(binding.utilityBar)) / 2f,
-            shoulderRowY,
-            scaleFor(binding.utilityBar)
-        )
-
-        placeNativeControl(binding.dpadContainer, side, dpadY, scaleFor(binding.dpadContainer))
-        placeNativeControl(
-            binding.abContainer,
-            parentWidth - width(binding.abContainer) - side,
-            abY,
-            scaleFor(binding.abContainer)
-        )
-
-        val startSelectY = minOf(
-            parentHeight * 0.79f,
-            parentHeight - height(binding.startSelectContainer) -
-                maxOf(dp(94f), height(binding.startSelectContainer) + dp(18f))
-        )
-        placeNativeControl(
-            binding.startSelectContainer,
-            (parentWidth - width(binding.startSelectContainer)) / 2f,
-            startSelectY,
-            scaleFor(binding.startSelectContainer)
-        )
-    }
-
-    val shoulders = currentPlatform == PLATFORM_GBA || currentPlatform == PLATFORM_DS
-    binding.buttonL.visibility = if (shoulders) View.VISIBLE else View.INVISIBLE
-    binding.buttonR.visibility = if (shoulders) View.VISIBLE else View.INVISIBLE
-    binding.dpadContainer.visibility = View.VISIBLE
-    binding.startSelectContainer.visibility = View.VISIBLE
-    binding.abContainer.visibility = View.VISIBLE
-    binding.utilityBar.visibility = View.VISIBLE
-}
-
-internal fun MainActivity.applySavedControlState(
-    id: String,
-    view: View,
-    portrait: Boolean,
-    platformAllowed: Boolean = true
-) {
-    val raw = gameplayLayouts.controllerJson(currentRomId, portrait, layoutFallbackId())
-    val state =
-        try { if (raw.isNullOrBlank()) null else JSONObject(raw) }
-        catch (_: Exception) { null }
-    val control = state?.optJSONObject("controls")?.optJSONObject(id)
-
-    if (control == null) {
-        view.visibility = if (platformAllowed) View.VISIBLE else View.INVISIBLE
-        return
-    }
-
-    val hidden = control.optBoolean("hidden", false)
-    view.visibility = if (!hidden && platformAllowed) View.VISIBLE else View.INVISIBLE
-    if (view.visibility != View.VISIBLE) return
-
-    val fallbackScale = 1.0
-    val scale = control.optDouble("scale", fallbackScale).toFloat().coerceIn(0.65f, 1.7f)
-    val parentWidth = binding.emulatorViewport.width.toFloat()
-    val parentHeight = binding.emulatorViewport.height.toFloat()
-    val x = (control.optDouble("x", 0.0) * parentWidth).toFloat()
-    val y = (control.optDouble("y", 0.0) * parentHeight).toFloat()
-
-    val maxX = (parentWidth - viewUnscaledWidth(view) * scale).coerceAtLeast(0f)
-    val maxY = (parentHeight - viewUnscaledHeight(view) * scale).coerceAtLeast(0f)
-    placeNativeControl(
-        view,
-        x.coerceIn(0f, maxX),
-        y.coerceIn(0f, maxY),
-        scale
-    )
-}
-
-internal fun MainActivity.ensureGroupedAbButtons() {
-    fun moveIntoGroup(view: View, isA: Boolean) {
-        if (view.parent !== binding.abContainer) {
-            (view.parent as? android.view.ViewGroup)?.removeView(view)
-            binding.abContainer.addView(
-                view,
-                FrameLayout.LayoutParams(dp(54f).roundToInt(), dp(54f).roundToInt()).apply {
-                    gravity = faceButtonGravity(isA)
-                }
-            )
-        } else {
-            view.layoutParams = FrameLayout.LayoutParams(
-                dp(54f).roundToInt(),
-                dp(54f).roundToInt()
-            ).apply {
-                gravity = faceButtonGravity(isA)
-            }
-        }
-        view.translationX = 0f
-        view.translationY = 0f
-        view.pivotX = 0f
-        view.pivotY = 0f
-        view.scaleX = 1f
-        view.scaleY = 1f
-        view.alpha = 1f
-    }
-
-    moveIntoGroup(binding.buttonB, false)
-    moveIntoGroup(binding.buttonA, true)
-}
-
-internal fun MainActivity.ensureSeparatedAbButtons() {
-    fun moveToViewport(view: View) {
-        if (view.parent !== binding.emulatorViewport) {
-            (view.parent as? android.view.ViewGroup)?.removeView(view)
-            binding.emulatorViewport.addView(
-                view,
-                FrameLayout.LayoutParams(dp(48f).roundToInt(), dp(48f).roundToInt()).apply {
-                    gravity = Gravity.NO_GRAVITY
-                }
-            )
-        } else {
-            val lp = view.layoutParams as? FrameLayout.LayoutParams
-                ?: FrameLayout.LayoutParams(dp(48f).roundToInt(), dp(48f).roundToInt())
-            lp.width = dp(48f).roundToInt()
-            lp.height = dp(48f).roundToInt()
-            lp.gravity = Gravity.NO_GRAVITY
-            lp.rightMargin = 0
-            lp.bottomMargin = 0
-            view.layoutParams = lp
-        }
-    }
-
-    moveToViewport(binding.buttonB)
-    moveToViewport(binding.buttonA)
-}
-
-internal fun MainActivity.applySavedAbControls(portrait: Boolean) {
-    val raw = gameplayLayouts.controllerJson(currentRomId, portrait, layoutFallbackId())
-    val root = try { if (raw.isNullOrBlank()) null else JSONObject(raw) } catch (_: Exception) { null }
-    val controls = root?.optJSONObject("controls")
-    val groupedState = controls?.optJSONObject("ab")
-    val groupedVisible = groupedState == null || !groupedState.optBoolean("hidden", false)
-
-    if (groupedVisible) {
-        ensureGroupedAbButtons()
-        binding.buttonA.visibility = View.VISIBLE
-        binding.buttonB.visibility = View.VISIBLE
-        applySavedControlState("ab", binding.abContainer, portrait)
-        return
-    }
-
-    // The grouped A/B control was intentionally removed. Look for the first
-    // visible independent A and B controls saved by the Screen Editor. Old
-    // duplicate records are ignored deterministically so gameplay still has
-    // exactly one native instance of each action.
-    var buttonAState: JSONObject? = null
-    var buttonBState: JSONObject? = null
-    if (controls != null) {
-        val names = controls.keys()
-        while (names.hasNext()) {
-            val controlId = names.next()
-            val control = controls.optJSONObject(controlId) ?: continue
-            if (control.optBoolean("base", false) || control.optBoolean("hidden", false)) continue
-            when (control.optString("type", "")) {
-                "buttonA" -> if (buttonAState == null) buttonAState = control
-                "buttonB" -> if (buttonBState == null) buttonBState = control
-            }
-        }
-    }
-
-    if (buttonAState == null && buttonBState == null) {
-        ensureGroupedAbButtons()
-        binding.abContainer.visibility = View.GONE
-        binding.buttonA.visibility = View.VISIBLE
-        binding.buttonB.visibility = View.VISIBLE
-        return
-    }
-
-    ensureSeparatedAbButtons()
-    binding.abContainer.visibility = View.GONE
-    applySavedIndependentAbButton(binding.buttonA, buttonAState)
-    applySavedIndependentAbButton(binding.buttonB, buttonBState)
-}
-
-internal fun MainActivity.applySavedIndependentAbButton(view: View, control: JSONObject?) {
-    if (control == null) {
-        view.visibility = View.GONE
-        return
-    }
-
-    val parentWidth = binding.emulatorViewport.width.toFloat()
-    val parentHeight = binding.emulatorViewport.height.toFloat()
-    if (parentWidth <= 0f || parentHeight <= 0f) {
-        view.visibility = View.GONE
-        return
-    }
-
-    val scale = control.optDouble("scale", 1.0).toFloat().coerceIn(0.65f, 1.7f)
-    val x = (control.optDouble("x", 0.0) * parentWidth).toFloat()
-    val y = (control.optDouble("y", 0.0) * parentHeight).toFloat()
-    val maxX = (parentWidth - viewUnscaledWidth(view) * scale).coerceAtLeast(0f)
-    val maxY = (parentHeight - viewUnscaledHeight(view) * scale).coerceAtLeast(0f)
-
-    view.visibility = View.VISIBLE
-    placeNativeControl(view, x.coerceIn(0f, maxX), y.coerceIn(0f, maxY), scale)
-}
-
-internal fun MainActivity.applySavedExtraUtilityControls(portrait: Boolean) {
-    // These three views are direct children of emulatorViewport, exactly like
-    // the editor canvas. That makes an extra control's saved x/y/scale land
-    // at the same place during gameplay instead of being trapped in utilityBar.
-    val utilityViews = mapOf(
-        "quickLoad" to binding.quickLoadButton,
-        "quickSave" to binding.quickSaveButton,
-        "fastForward" to binding.speedButton
-    )
-    utilityViews.values.forEach { it.visibility = View.GONE }
-
-    val raw = gameplayLayouts.controllerJson(currentRomId, portrait, layoutFallbackId()) ?: return
-    val root = try { JSONObject(raw) } catch (_: Exception) { return }
-    val controls = root.optJSONObject("controls") ?: return
-    val parentWidth = binding.emulatorViewport.width.toFloat()
-    val parentHeight = binding.emulatorViewport.height.toFloat()
-    if (parentWidth <= 0f || parentHeight <= 0f) return
-
-    val alreadyApplied = mutableSetOf<String>()
-    val names = controls.keys()
-    while (names.hasNext()) {
-        val controlId = names.next()
-        val control = controls.optJSONObject(controlId) ?: continue
-        if (control.optBoolean("base", false)) continue
-        if (control.optBoolean("hidden", false)) continue
-
-        val type = control.optString("type", "")
-        val view = utilityViews[type] ?: continue
-        // Native currently exposes one gameplay instance per utility type.
-        // If an old editor dataset contains duplicates, the first visible
-        // instance wins deterministically instead of stacking buttons.
-        if (!alreadyApplied.add(type)) continue
-
-        val scale = control.optDouble("scale", 1.0).toFloat().coerceIn(0.65f, 1.7f)
-        val x = (control.optDouble("x", 0.0) * parentWidth).toFloat()
-        val y = (control.optDouble("y", 0.0) * parentHeight).toFloat()
-        val maxX = (parentWidth - viewUnscaledWidth(view) * scale).coerceAtLeast(0f)
-        val maxY = (parentHeight - viewUnscaledHeight(view) * scale).coerceAtLeast(0f)
-
-        view.visibility = View.VISIBLE
-        placeNativeControl(view, x.coerceIn(0f, maxX), y.coerceIn(0f, maxY), scale)
-    }
-
-    updateFastForwardUi()
-    applyNativeButtonsOpacity()
-}
-
-internal fun MainActivity.clearSavedExtraActionControls() {
-    for (index in binding.emulatorViewport.childCount - 1 downTo 0) {
-        val child = binding.emulatorViewport.getChildAt(index)
-        val tag = child.tag as? String ?: continue
-        if (tag.startsWith("retra-extra-action:")) {
-            binding.emulatorViewport.removeViewAt(index)
-        }
-    }
-}
-
-internal fun MainActivity.makeExtraActionTextView(label: String): TextView {
-    return TextView(this).apply {
-        text = label
-        // Embossed gray label on the light controller face, like activity_main.xml.
-        setTextColor(Color.rgb(0x76, 0x7D, 0x85))
-        setShadowLayer(0.01f, 0f, dp(1f), Color.argb(0xCC, 255, 255, 255))
-        setPadding(0, 0, 0, dp(2.5f).roundToInt())
-        textSize = 17f
-        gravity = Gravity.CENTER
-        // Same face as the native A/B/L/R labels (sans-serif-medium, bold).
-        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-        setBackgroundResource(R.drawable.bg_controller_circle)
-        includeFontPadding = false
-        isClickable = false
-        isFocusable = false
-        layoutParams = FrameLayout.LayoutParams(dp(56f).roundToInt(), dp(56f).roundToInt())
-    }
-}
-
-internal fun MainActivity.bindMultiKeyControl(view: View, keys: IntArray) {
-    var activePointerId = MotionEvent.INVALID_POINTER_ID
-    var gestureGeneration = -1L
-    var pressed = false
-    val retentionSlopPx = maxOf(ViewConfiguration.get(view.context).scaledTouchSlop.toFloat(), dp(10f))
-
-    fun applyPressedState(v: View, nextPressed: Boolean) {
-        if (pressed == nextPressed) return
-        pressed = nextPressed
-        keys.forEach { setGameplayKeyHeld(it, nextPressed) }
-        v.isPressed = nextPressed
-    }
-
-    fun abandonGesture(v: View) {
-        activePointerId = MotionEvent.INVALID_POINTER_ID
-        gestureGeneration = -1L
-        pressed = false
-        v.isPressed = false
-        v.parent?.requestDisallowInterceptTouchEvent(false)
-    }
-
-    fun finishGesture(v: View) {
-        if (gestureGeneration == gameplayInputState.generation) {
-            applyPressedState(v, false)
-        } else {
-            pressed = false
-            v.isPressed = false
-        }
-        activePointerId = MotionEvent.INVALID_POINTER_ID
-        gestureGeneration = -1L
-        v.parent?.requestDisallowInterceptTouchEvent(false)
-    }
-
-    view.setOnTouchListener { v, event ->
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                v.requestLowLatencyTouch(event)
-                if (activePointerId != MotionEvent.INVALID_POINTER_ID || pressed) {
-                    if (gestureGeneration == gameplayInputState.generation) finishGesture(v) else abandonGesture(v)
-                }
-                activePointerId = event.getPointerId(event.actionIndex)
-                gestureGeneration = gameplayInputState.generation
-                v.parent?.requestDisallowInterceptTouchEvent(true)
-                applyPressedState(v, true)
-                true
-            }
-            MotionEvent.ACTION_MOVE -> {
-                if (gestureGeneration != gameplayInputState.generation) {
-                    abandonGesture(v)
-                    true
-                } else {
-                    val pointerIndex = event.findPointerIndex(activePointerId)
-                    if (pointerIndex < 0) {
-                        finishGesture(v)
-                    } else {
-                        val slop = if (pressed) retentionSlopPx else 0f
-                        val x = event.getX(pointerIndex)
-                        val y = event.getY(pointerIndex)
-                        applyPressedState(v, x >= -slop && x <= v.width + slop && y >= -slop && y <= v.height + slop)
-                    }
-                    true
-                }
-            }
-            MotionEvent.ACTION_POINTER_UP -> {
-                if (event.getPointerId(event.actionIndex) == activePointerId) finishGesture(v)
-                true
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_OUTSIDE -> {
-                finishGesture(v)
-                true
-            }
-            MotionEvent.ACTION_POINTER_DOWN -> true
-            else -> true
-        }
-    }
-}
-
-internal fun MainActivity.bindTurboAbControl(view: View) {
-    val handler = Handler(Looper.getMainLooper())
-    var activePointerId = MotionEvent.INVALID_POINTER_ID
-    var gestureGeneration = -1L
-    var active = false
-    var pulsePressed = false
-
-    fun setPulsePressed(nextPressed: Boolean) {
-        if (pulsePressed == nextPressed) return
-        pulsePressed = nextPressed
-        setGameplayKeyHeld(KEY_A, nextPressed)
-        setGameplayKeyHeld(KEY_B, nextPressed)
-    }
-
-    fun abandonGesture(v: View) {
-        active = false
-        activePointerId = MotionEvent.INVALID_POINTER_ID
-        gestureGeneration = -1L
-        pulsePressed = false
-        v.isPressed = false
-        v.parent?.requestDisallowInterceptTouchEvent(false)
-    }
-
-    val pulse = object : Runnable {
-        override fun run() {
-            if (!active) return
-            if (gestureGeneration != gameplayInputState.generation) {
-                // releaseAllKeys() invalidated this callback. Do not emit an UP
-                // transition here: its old-generation hold was already cleared.
-                abandonGesture(view)
-                return
-            }
-            setPulsePressed(!pulsePressed)
-            handler.postDelayed(this, 65L)
-        }
-    }
-
-    fun finishGesture(v: View) {
-        active = false
-        activePointerId = MotionEvent.INVALID_POINTER_ID
-        handler.removeCallbacks(pulse)
-        if (gestureGeneration == gameplayInputState.generation) {
-            setPulsePressed(false)
-        } else {
-            pulsePressed = false
-        }
-        gestureGeneration = -1L
-        v.isPressed = false
-        v.parent?.requestDisallowInterceptTouchEvent(false)
-    }
-
-    view.setOnTouchListener { v, event ->
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                v.requestLowLatencyTouch(event)
-                if (active || activePointerId != MotionEvent.INVALID_POINTER_ID || pulsePressed) {
-                    if (gestureGeneration == gameplayInputState.generation) finishGesture(v) else abandonGesture(v)
-                }
-                activePointerId = event.getPointerId(event.actionIndex)
-                gestureGeneration = gameplayInputState.generation
-                active = true
-                v.isPressed = true
-                v.parent?.requestDisallowInterceptTouchEvent(true)
-                handler.removeCallbacks(pulse)
-                handler.post(pulse)
-                true
-            }
-            MotionEvent.ACTION_MOVE -> {
-                if (gestureGeneration != gameplayInputState.generation) {
-                    handler.removeCallbacks(pulse)
-                    abandonGesture(v)
-                } else if (event.findPointerIndex(activePointerId) < 0) {
-                    finishGesture(v)
-                }
-                true
-            }
-            MotionEvent.ACTION_POINTER_UP -> {
-                if (event.getPointerId(event.actionIndex) == activePointerId) finishGesture(v)
-                true
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_OUTSIDE -> {
-                finishGesture(v)
-                true
-            }
-            MotionEvent.ACTION_POINTER_DOWN -> true
-            else -> true
-        }
-    }
-}
-
-internal fun MainActivity.makeTurboAbControl(): FrameLayout {
-    val container = FrameLayout(this).apply {
-        layoutParams = FrameLayout.LayoutParams(dp(122f).roundToInt(), dp(58f).roundToInt())
-    }
-    fun addLabel(label: String, leftDp: Float) {
-        container.addView(
-            makeExtraActionTextView(label),
-            FrameLayout.LayoutParams(dp(56f).roundToInt(), dp(56f).roundToInt()).apply {
-                leftMargin = dp(leftDp).roundToInt()
-                topMargin = dp(1f).roundToInt()
-            }
-        )
-    }
-    addLabel("B", 0f)
-    addLabel("A", 66f)
-    bindTurboAbControl(container)
-    return container
-}
-
-internal fun MainActivity.makeScreenshotControl(): ImageButton {
-    val activity = this
-    return ImageButton(this).apply {
-        layoutParams = FrameLayout.LayoutParams(dp(56f).roundToInt(), dp(56f).roundToInt())
-        setBackgroundResource(R.drawable.bg_controller_round_rect)
-        setImageResource(R.drawable.ic_controller_screenshot)
-        imageTintList = android.content.res.ColorStateList.valueOf(Color.rgb(0x76, 0x7D, 0x85))
-        setPadding(dp(13f).roundToInt(), dp(13f).roundToInt(), dp(13f).roundToInt(), dp(13f).roundToInt())
-        scaleType = ImageView.ScaleType.CENTER_INSIDE
-        contentDescription = "Screenshot"
-        setOnClickListener {
-            val saved = saveGameplayScreenshot()
-            RetraNotice.makeText(
-                activity,
-                if (saved) "Screenshot saved" else "Could not save screenshot",
-                RetraNotice.LENGTH_SHORT
-            ).show()
-        }
-    }
-}
-
-internal fun MainActivity.applySavedExtraActionControls(portrait: Boolean) {
-    clearSavedExtraActionControls()
-
-    val raw = gameplayLayouts.controllerJson(currentRomId, portrait, layoutFallbackId()) ?: return
-    val root = try { JSONObject(raw) } catch (_: Exception) { return }
-    val controls = root.optJSONObject("controls") ?: return
-    val parentWidth = binding.emulatorViewport.width.toFloat()
-    val parentHeight = binding.emulatorViewport.height.toFloat()
-    if (parentWidth <= 0f || parentHeight <= 0f) return
-
-    val supportedTypes = setOf(
-        "comboAB", "comboLR", "comboLA", "comboLB", "comboRA", "comboRB", "turboAB", "screenshot"
-    )
-    val alreadyApplied = mutableSetOf<String>()
-    val names = controls.keys()
-    while (names.hasNext()) {
-        val controlId = names.next()
-        val control = controls.optJSONObject(controlId) ?: continue
-        if (control.optBoolean("base", false) || control.optBoolean("hidden", false)) continue
-        val type = control.optString("type", "")
-        if (type !in supportedTypes || !alreadyApplied.add(type)) continue
-
-        val view: View = when (type) {
-            "comboAB" -> makeExtraActionTextView("AB").also { bindMultiKeyControl(it, intArrayOf(KEY_A, KEY_B)) }
-            "comboLR" -> makeExtraActionTextView("LR").also { bindMultiKeyControl(it, intArrayOf(KEY_L, KEY_R)) }
-            "comboLA" -> makeExtraActionTextView("LA").also { bindMultiKeyControl(it, intArrayOf(KEY_L, KEY_A)) }
-            "comboLB" -> makeExtraActionTextView("LB").also { bindMultiKeyControl(it, intArrayOf(KEY_L, KEY_B)) }
-            "comboRA" -> makeExtraActionTextView("RA").also { bindMultiKeyControl(it, intArrayOf(KEY_R, KEY_A)) }
-            "comboRB" -> makeExtraActionTextView("RB").also { bindMultiKeyControl(it, intArrayOf(KEY_R, KEY_B)) }
-            "turboAB" -> makeTurboAbControl()
-            "screenshot" -> makeScreenshotControl()
-            else -> continue
-        }
-
-        view.tag = "retra-extra-action:$type"
-        view.alpha = preferredButtonsOpacity.coerceIn(0.25f, 1f)
-        binding.emulatorViewport.addView(view)
-
-        val scale = control.optDouble("scale", 1.0).toFloat().coerceIn(0.65f, 1.7f)
-        val x = (control.optDouble("x", 0.0) * parentWidth).toFloat()
-        val y = (control.optDouble("y", 0.0) * parentHeight).toFloat()
-        val maxX = (parentWidth - viewUnscaledWidth(view) * scale).coerceAtLeast(0f)
-        val maxY = (parentHeight - viewUnscaledHeight(view) * scale).coerceAtLeast(0f)
-        placeNativeControl(view, x.coerceIn(0f, maxX), y.coerceIn(0f, maxY), scale)
-    }
-}
-
 internal fun MainActivity.dp(value: Float): Float = value * resources.displayMetrics.density
 
 internal fun MainActivity.configureBackHandling() {
     onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
             if (binding.emulatorOverlay.visibility == View.VISIBLE) {
+                if (cancelPadLayoutEditor()) return
                 if (prefs.getBoolean(CONFIRM_CLOSE_RESET_PREF, true)) {
                     AlertDialog.Builder(this@configureBackHandling)
                         .setTitle("Close game?")
@@ -1027,86 +281,6 @@ internal fun MainActivity.configureBackHandling() {
             }
         }
     })
-}
-
-// Native gameplay chrome and rotation/layout scheduling.
-internal fun MainActivity.applyNativeButtonsOpacity() {
-    val alpha = preferredButtonsOpacity.coerceIn(0.25f, 1f)
-    listOf(
-        binding.buttonL,
-        binding.buttonR,
-        binding.dpadContainer,
-        binding.startSelectContainer,
-        binding.abContainer,
-        binding.xyContainer,
-        binding.menuButton,
-        binding.quickLoadButton,
-        binding.quickSaveButton,
-        binding.speedButton
-    ).forEach { it.alpha = alpha }
-
-    // Grouped A/B inherit opacity from abContainer. Independent A/B are
-    // direct viewport children and therefore need the opacity themselves.
-    binding.buttonA.alpha = if (binding.buttonA.parent === binding.abContainer) 1f else alpha
-    binding.buttonB.alpha = if (binding.buttonB.parent === binding.abContainer) 1f else alpha
-    binding.buttonX.alpha = if (binding.buttonX.parent === binding.xyContainer) 1f else alpha
-    binding.buttonY.alpha = if (binding.buttonY.parent === binding.xyContainer) 1f else alpha
-}
-
-internal fun MainActivity.bindEmulatorChrome() {
-    // These two controls belong to the Screen Editor only. The actual
-    // gameplay overlay intentionally hides them.
-    binding.emulatorBackButton.visibility = View.GONE
-    binding.addControlButton.visibility = View.GONE
-
-    // v3.81 gameplay uses a single Menu button at the top center.
-    binding.quickLoadButton.visibility = View.GONE
-    binding.quickSaveButton.visibility = View.GONE
-    binding.speedButton.visibility = View.GONE
-
-    binding.menuButton.setOnClickListener {
-        showGameplayMenu()
-    }
-
-    // Kept wired even though they are hidden in normal gameplay; this makes
-    // it easy to expose them again from a custom layout later.
-    binding.speedButton.setOnTouchListener { view, event ->
-        val holdMode = (prefs.getString(FAST_FORWARD_BUTTON_MODE_PREF, "Press to toggle") ?: "Press to toggle")
-            .equals("Hold down to activate", ignoreCase = true)
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                if (holdMode && !isLocalLinkSpeedRestricted()) {
-                    activeEmulationSpeed = preferredEmulationSpeed
-                    updateFastForwardUi()
-                }
-                true
-            }
-            MotionEvent.ACTION_UP -> {
-                if (holdMode) {
-                    activeEmulationSpeed = 1.0
-                    updateFastForwardUi()
-                } else {
-                    view.performClick()
-                    toggleFastForward()
-                }
-                true
-            }
-            MotionEvent.ACTION_CANCEL -> {
-                if (holdMode) {
-                    activeEmulationSpeed = 1.0
-                    updateFastForwardUi()
-                }
-                true
-            }
-            else -> true
-        }
-    }
-    binding.quickSaveButton.setOnClickListener {
-        quickSave()
-    }
-    binding.quickLoadButton.setOnClickListener {
-        quickLoad()
-    }
 }
 
 internal fun MainActivity.configureNativeLayoutRotationHandling() {
@@ -1150,37 +324,4 @@ internal fun MainActivity.currentNativePortrait(): Boolean {
     }
 
     return resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
-}
-
-// A fixed LayoutParams size wins over the measured one: the DS face groups
-// change size between systems and the measured size lags one layout pass.
-internal fun MainActivity.viewUnscaledWidth(view: View): Float {
-    val width = view.layoutParams?.width ?: 0
-    if (width > 0) return width.toFloat()
-    return if (view.width > 0) view.width.toFloat() else 1f
-}
-
-internal fun MainActivity.viewUnscaledHeight(view: View): Float {
-    val height = view.layoutParams?.height ?: 0
-    if (height > 0) return height.toFloat()
-    return if (view.height > 0) view.height.toFloat() else 1f
-}
-
-internal fun MainActivity.placeNativeControl(view: View, x: Float, y: Float, scale: Float = 1f) {
-    val lp = view.layoutParams as? FrameLayout.LayoutParams ?: return
-    lp.gravity = Gravity.NO_GRAVITY
-    lp.leftMargin = x.roundToInt().coerceAtLeast(0)
-    lp.topMargin = y.roundToInt().coerceAtLeast(0)
-    lp.rightMargin = 0
-    lp.bottomMargin = 0
-    view.layoutParams = lp
-
-    // Never carry translation from the previous orientation. This was the
-    // main cause of top controls drifting downward after repeated rotations.
-    view.translationX = 0f
-    view.translationY = 0f
-    view.pivotX = 0f
-    view.pivotY = 0f
-    view.scaleX = scale
-    view.scaleY = scale
 }

@@ -17,9 +17,3 @@ test('Android backup allowlists do not contain redundant file excludes', () => {
   }
 });
 
-test('Google Drive restore handler uses a parser-safe guarded listener', () => {
-  const js = read('app/src/main/assets/retra/settings-ui.js');
-  assert.match(js, /if \(restoreCloudBackupBtn\) \{/);
-  assert.match(js, /restoreCloudBackupBtn\.addEventListener\('click', function \(\) \{/);
-  assert.match(js, /window\.AndroidBridge\.restoreFromGoogleDrive\(\)/);
-});

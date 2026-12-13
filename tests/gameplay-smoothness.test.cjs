@@ -15,7 +15,7 @@ const settings = read('app/src/main/java/com/retra/emulator/SettingsController.k
 const audio = read('app/src/main/java/com/retra/emulator/AudioController.kt');
 const native = read('app/src/main/cpp/native-lib.cpp');
 const html = read('app/src/main/assets/retra/index.html');
-const settingsUi = read('app/src/main/assets/retra/settings-ui.js');
+
 
 test('native-speed gameplay uses an absolute deadline pacer with bounded precision wait', () => {
   assert.match(session, /EmulationFramePacer\(\)/);
@@ -55,12 +55,7 @@ test('gameplay stays on the normal hardware-accelerated compositor path instead 
   assert.match(display, /decor\.setLayerType\(View\.LAYER_TYPE_NONE, null\)/);
 });
 
-test('fresh installs default to crisp nearest-neighbor GBA scaling', () => {
-  assert.match(settings, /LINEAR_FILTERING_PREF, false/);
-  assert.match(settingsUi, /bool\(linearFilteringToggle, 'linearFiltering', false\)/);
-  assert.match(html, /id="linearFilteringToggle" type="checkbox"/);
-  assert.doesNotMatch(html, /checked="" id="linearFilteringToggle"/);
-});
+
 
 test('audio output cannot block the emulation frame loop and is isolated on an audio-priority writer', () => {
   assert.match(audio, /flushPendingOutput\(\)[\s\S]*enqueueOutput\(packet\)/);

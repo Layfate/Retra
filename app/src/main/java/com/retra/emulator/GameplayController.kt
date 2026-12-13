@@ -93,8 +93,8 @@ internal fun MainActivity.menuPanelBackground(radiusDp: Float = 28f): GradientDr
     return GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = dp(radiusDp)
-        setColor(Color.argb(246, 29, 27, 22))
-        setStroke(dp(1f).roundToInt().coerceAtLeast(1), Color.argb(90, 255, 255, 255))
+        setColor(Color.argb(248, 29, 28, 26))
+        setStroke(dp(1f).roundToInt().coerceAtLeast(1), Color.argb(38, 255, 255, 255))
     }
 }
 
@@ -102,7 +102,7 @@ internal fun MainActivity.menuRowBackground(radiusDp: Float = 16f): GradientDraw
     return GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = dp(radiusDp)
-        setColor(Color.argb(72, 255, 255, 255))
+        setColor(Color.rgb(40, 39, 37))
     }
 }
 
@@ -584,7 +584,8 @@ internal fun MainActivity.toggleFastForward() {
 }
 
 internal fun MainActivity.updateFastForwardUi() {
-    binding.speedButton.contentDescription = "Emulation speed ${EmulationSpeedPolicy.format(activeEmulationSpeed)}"
+    // The Speed button lights up while the game runs faster than normal.
+    if (hasBinding()) applyTouchPadConfig()
 }
 
 internal fun MainActivity.showTextEntryDialog(title: String, initial: String, multiline: Boolean, onConfirm: (String) -> Unit) {
@@ -615,15 +616,15 @@ internal fun MainActivity.showTextEntryDialog(title: String, initial: String, mu
 
     val input = EditText(this).apply {
         setText(initial)
-        setTextColor(Color.rgb(242, 247, 247))
-        setHintTextColor(Color.rgb(142, 156, 156))
+        setTextColor(Color.rgb(243, 241, 236))
+        setHintTextColor(Color.rgb(169, 166, 158))
         textSize = if (multiline) 16f else 17f
         setPadding(dpInt(14), dpInt(12), dpInt(14), dpInt(12))
         background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(14f)
-            setColor(Color.rgb(31, 37, 38))
-            setStroke(dpInt(1), Color.rgb(75, 99, 100))
+            setColor(Color.rgb(40, 39, 37))
+            setStroke(dpInt(1), Color.rgb(74, 72, 67))
         }
         inputType = if (multiline) {
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -639,7 +640,7 @@ internal fun MainActivity.showTextEntryDialog(title: String, initial: String, mu
             setSingleLine(true)
         }
         setSelection(text.length)
-        highlightColor = Color.argb(110, 132, 213, 207)
+        highlightColor = Color.argb(110, 217, 119, 87)
     }
     panel.addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
@@ -653,12 +654,12 @@ internal fun MainActivity.showTextEntryDialog(title: String, initial: String, mu
         textSize = 15f
         gravity = Gravity.CENTER
         setTypeface(typeface, Typeface.BOLD)
-        setTextColor(if (primary) Color.rgb(15, 20, 20) else Color.rgb(206, 218, 218))
+        setTextColor(if (primary) Color.rgb(29, 28, 26) else Color.rgb(243, 241, 236))
         setPadding(dpInt(16), dpInt(10), dpInt(16), dpInt(10))
         background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(14f)
-            setColor(if (primary) Color.rgb(132, 213, 207) else Color.rgb(43, 50, 51))
+            setColor(if (primary) Color.rgb(217, 119, 87) else Color.rgb(59, 58, 54))
         }
         setOnClickListener { tapped ->
             action()
@@ -847,23 +848,14 @@ internal fun MainActivity.releaseAllKeys() {
     gameplayInputState.keyHoldCounts.fill(0)
     gameplayInputState.activeDpadMask = 0
     gameplayInputState.activeDpadPointerId = MotionEvent.INVALID_POINTER_ID
+    // Fingers still on the pad are forgotten: their releases must not touch new holds.
+    touchPad?.dropAllInput()
 
     // A sub-frame tap is latched natively so mGBA cannot miss it. When controls
     // are intentionally cancelled (menu/background/close), discard any latch
     // that has not yet reached an emulated frame to prevent a ghost tap later.
     try { clearKeyPressLatches() } catch (_: Throwable) {}
 
-    if (hasBinding()) {
-        fun clearPressedState(view: View) {
-            view.isPressed = false
-            if (view is ViewGroup) {
-                for (index in 0 until view.childCount) {
-                    clearPressedState(view.getChildAt(index))
-                }
-            }
-        }
-        clearPressedState(binding.emulatorViewport)
-    }
 }
 
 internal fun MainActivity.dpInt(value: Int): Int = dp(value.toFloat()).roundToInt()

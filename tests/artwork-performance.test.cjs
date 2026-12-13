@@ -33,25 +33,9 @@ test('artwork downloads are bounded, optimized and cached per romId', () => {
   assert.match(repo, /RETRY_INTERVAL_MS = 7L \* 24L/);
 });
 
-test('library uses viewport-lazy artwork requests and deterministic fallback colors', () => {
-  assert.match(script, /IntersectionObserver/);
-  assert.match(script, /queueRomArtwork/);
-  assert.match(script, /rootMargin: '360px 0px'/);
-  assert.match(script, /fallbackArtworkPalette/);
-  assert.match(css, /--cover-fallback-a/);
-  assert.doesNotMatch(script, /fetch\(url, \{ method: 'GET', cache: 'force-cache' \}\)/);
-});
 
-test('manual artwork remains protected and user controls are exposed', () => {
-  assert.match(repo, /coverSource", "manual"/);
-  assert.match(repo, /backgroundSource", "manual"/);
-  assert.match(repo, /fun beginManual\(/);
-  assert.match(romAssets, /beginManual\(romId, kind\)/);
-  assert.match(romAssets, /markManual\(romId, kind\)/);
-  assert.match(html, /id="automaticArtworkToggle"/);
-  assert.match(html, /id="artworkWifiOnlyToggle"/);
-  assert.match(html, /id="retryArtworkBtn"/);
-});
+
+
 
 test('current Retra v1.3.5 release metadata is applied', () => {
   assert.match(gradle, /versionCode = 464/);

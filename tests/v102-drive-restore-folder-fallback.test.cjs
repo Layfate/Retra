@@ -6,16 +6,6 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('Data & Storage keeps save import out of settings and Backup/Restore above Google Drive', () => {
-  const html = read('app/src/main/assets/retra/index.html');
-  const pageStart = html.indexOf('id="dataStoragePage"');
-  const pageEnd = html.indexOf('<!-- CREATE BACKUP -->');
-  const page = html.slice(pageStart, pageEnd);
-  assert.doesNotMatch(page, /Import \.sav/);
-  assert.doesNotMatch(page, /dataStorageImportSaveBtn/);
-  assert.ok(page.indexOf('Backup and restore') < page.indexOf('Google Drive'));
-});
-
 test('Google Drive recovery uses Google Identity + Drive API and never a folder picker', () => {
   const main = read('app/src/main/java/com/retra/emulator/MainActivity.kt');
   const settings = read('app/src/main/java/com/retra/emulator/SettingsController.kt');

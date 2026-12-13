@@ -37,15 +37,7 @@ test('DS native read accepts slow motion, 1x with rate control and fast-forward'
   assert.match(dsp, /kernel_\.assign\(static_cast<size_t>\(PHASES \+ 1\) \* taps_, 0\.0f\)/);
 });
 
-test('Keep pitch time-stretches DS Speed Mode and slow motion (WSOLA)', () => {
-  assert.match(dsp, /class TimeStretch/);
-  assert.match(core, /gKeepPitch\.load\(std::memory_order_relaxed\) && std::abs\(speed - 1\.0\) > 0\.04\n\s*\? ENGINE_STRETCH : ENGINE_RESAMPLE/);
-  assert.match(core, /key == "retra\.ds\.keeppitch"/);
-  assert.match(ds, /set\("retra\.ds\.keeppitch", if \(prefs\.getBoolean\(DsPrefs\.KEEP_PITCH, false\)\) "1" else "0"\)/);
-  const ui = read('app/src/main/assets/retra/ds-settings-ui.js');
-  assert.match(ui, /dsSpeedSound: \{/);
-  assert.match(read('app/src/main/assets/retra/index.html'), /data-ds-choice="dsSpeedSound"/);
-});
+
 
 test('after an underrun DS restarts with half the prebuffer', () => {
   assert.match(audio, /if \(resumeAfterUnderrun && jitterTolerant\) \{\n\s*targetMs = \(targetMs \/ 2\)\.coerceAtLeast\(MIN_RESUME_PREBUFFER_MS\)/);

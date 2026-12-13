@@ -94,13 +94,7 @@ test('cheat parser accepts compact pasted codes and has auto-detect fallbacks', 
 });
 
 
-test('cheat editor keeps typed name, code and type readable in all appearance modes', () => {
-  assert.match(gameplay, /Use a Retra-owned dialog instead of the platform AlertDialog input/);
-  assert.match(gameplay, /setTextColor\(Color\.rgb\(242, 247, 247\)\)/);
-  assert.match(gameplay, /setColor\(Color\.rgb\(31, 37, 38\)\)/);
-  assert.match(gameplay, /setTextColor\(Color\.rgb\(238, 244, 244\)\)/);
-  assert.match(gameplay, /text = if \(selected\) "✓" else ""/);
-});
+
 
 test('disabling a cheat synchronizes persisted, UI and native mGBA state', () => {
   assert.match(gameplay, /val previous = cheat\.enabled/);

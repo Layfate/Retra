@@ -3,7 +3,6 @@ package com.retra.emulator
 import android.accounts.AccountManager
 import android.app.AlertDialog
 import android.app.Dialog
-import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Bundle
@@ -73,6 +72,7 @@ class MainActivity : AppCompatActivity() {
         internal const val FULLSCREEN_PREF = "fullscreen_mode_v1"
         internal const val IMMERSIVE_PREF = "immersive_mode_v1"
         internal const val STRETCH_TO_FIT_PREF = "stretch_to_fit_v1"
+        internal const val UI_DARK_PREF = "ui_dark_theme_v1"
         internal const val HARDWARE_RENDERING_PREF = "hardware_rendering_v1"
         internal const val LINEAR_FILTERING_PREF = "linear_filtering_v1"
         internal const val ENABLE_SOUND_PREF = "enable_sound_v1"
@@ -154,7 +154,8 @@ class MainActivity : AppCompatActivity() {
     internal var preferredButtonsOpacity = 1f
     // Shared touch/key bookkeeping lives outside Activity lifecycle state.
     internal val gameplayInputState = GameplayInputState()
-    internal var screenEditorPresentationActive = false
+    internal var touchPad: TouchPadView? = null
+    internal var dsTouchActive = false
 
     // Controller coordinates are persisted independently for portrait and landscape.
     // A generation counter debounces transient layout passes during rotation so an
@@ -244,9 +245,6 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    internal val gameplayLayouts by lazy {
-        GameplayLayoutRepository(prefs, fileOps, CONTROLLER_LAYOUT_PREF, SCREEN_LAYOUT_PREF)
-    }
 
     internal val saveData: SaveDataRepository by lazy {
         SaveDataRepository(this, prefs, fileOps)
@@ -758,8 +756,6 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
-        migrateLandscapeControllerScaleTo100()
-        migrateDsControllerLayoutToDrastic()
 
         // Queue the non-destructive v4.23 -> persistent identity migration before
         // any import or cloud operation. ioExecutor is single-threaded, so later
@@ -767,7 +763,6 @@ class MainActivity : AppCompatActivity() {
         ioExecutor.execute {
             recoverInterruptedImports()
             migrateLegacyRomIdentityIfNeeded()
-            gameplayLayouts.migrateLegacyGlobalLayouts()
             statistics.migrateLegacyToRoom()
             writePortableMetadataFiles()
         }
@@ -788,9 +783,9 @@ class MainActivity : AppCompatActivity() {
             onRendererGone = { recreate() }
         ).also { it.configure() }
 
-        bindControls()
-        bindEmulatorChrome()
-        applyNativeButtonsOpacity()
+        installTouchPad()
+        applyTouchPadConfig()
+        applyUiTheme(initialUiDark())
         configureNativeLayoutRotationHandling()
         configureBackHandling()
         applyRuntimeSettingsToNative()
@@ -1317,109 +1312,26 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun setScreenEditorActive(active: Boolean) {
-            runOnUiThread { setScreenEditorPresentation(active) }
-        }
-
-        @JavascriptInterface
         fun closeInGameSettings() {
             runOnUiThread { this@MainActivity.closeInGameSettings() }
         }
 
+        /** Settings → Appearance: the system bars follow Retra's light or dark theme. */
         @JavascriptInterface
-        fun getGameplayLayout(orientation: String): String = getRomGameplayLayout("_default", orientation)
-
-        @JavascriptInterface
-        fun getRomGameplayLayout(romId: String, orientation: String): String {
-            val normalized = orientation.lowercase(Locale.US)
-            if (normalized != "portrait" && normalized != "landscape") return "{}"
-            val portrait = normalized == "portrait"
-            val fallback = layoutFallbackFor(romId)
-            val bundle = gameplayLayouts.readBundle(romId.ifBlank { fallback }, portrait, fallback)
-                ?: return JSONObject().put("orientation", normalized).toString()
-            return JSONObject(bundle.toString()).apply {
-                put("orientation", normalized)
-                put("romId", romId.ifBlank { fallback })
-            }.toString()
+        fun setUiTheme(dark: Boolean) {
+            prefs.edit().putBoolean(UI_DARK_PREF, dark).apply()
+            runOnUiThread { applyUiTheme(dark) }
         }
 
+        /** Settings → On-screen controls → Edit layout, while a game is open. */
         @JavascriptInterface
-        fun commitGameplayLayout(controllerJson: String, screenJson: String): Boolean =
-            commitRomGameplayLayout("_default", controllerJson, screenJson)
-
-        @JavascriptInterface
-        fun commitRomGameplayLayout(romId: String, controllerJson: String, screenJson: String): Boolean {
-            val controller = try { JSONObject(controllerJson) } catch (_: Exception) { return false }
-            val screen = try { JSONObject(screenJson) } catch (_: Exception) { return false }
-            val controllerOrientation = controller.optString("orientation", "").lowercase(Locale.US)
-            val screenOrientation = screen.optString("orientation", "").lowercase(Locale.US)
-            if (controllerOrientation != screenOrientation ||
-                (controllerOrientation != "portrait" && controllerOrientation != "landscape")
-            ) return false
-
-            val portrait = controllerOrientation == "portrait"
-            val fallback = layoutFallbackFor(romId)
-            val saved = gameplayLayouts.writeBundle(romId.ifBlank { fallback }, portrait, controller, screen, fallback)
-            if (saved) {
-                runOnUiThread {
-                    if (layoutAffectsRunningGame(romId, portrait)) scheduleNativeEmulatorLayout(0L)
-                }
-            }
-            return saved
-        }
-
-        @JavascriptInterface
-        fun setControllerLayout(json: String) = setRomControllerLayout("_default", json)
-
-        @JavascriptInterface
-        fun setRomControllerLayout(romId: String, json: String) {
-            val controller = try { JSONObject(json) } catch (_: Exception) { return }
-            val orientation = controller.optString("orientation", "").lowercase(Locale.US)
-            if (orientation != "portrait" && orientation != "landscape") return
-            val portrait = orientation == "portrait"
-            val fallback = layoutFallbackFor(romId)
-            if (!gameplayLayouts.writeBundle(romId.ifBlank { fallback }, portrait, controller, null, fallback)) return
+        fun openLayoutEditor() {
             runOnUiThread {
-                if (layoutAffectsRunningGame(romId, portrait)) scheduleNativeEmulatorLayout(40L)
+                if (!romLoaded) return@runOnUiThread
+                if (inGameSettingsActive) this@MainActivity.closeInGameSettings()
+                binding.emulatorViewport.post { openPadLayoutEditor() }
             }
         }
-
-        @JavascriptInterface
-        fun setEmulatorScreenLayout(json: String) = setRomEmulatorScreenLayout("_default", json)
-
-        @JavascriptInterface
-        fun setRomEmulatorScreenLayout(romId: String, json: String) {
-            val screen = try { JSONObject(json) } catch (_: Exception) { return }
-            val orientation = screen.optString("orientation", "").lowercase(Locale.US)
-            if (orientation != "portrait" && orientation != "landscape") return
-            val portrait = orientation == "portrait"
-            val fallback = layoutFallbackFor(romId)
-            if (!gameplayLayouts.writeBundle(romId.ifBlank { fallback }, portrait, null, screen, fallback)) return
-            runOnUiThread {
-                if (layoutAffectsRunningGame(romId, portrait)) scheduleNativeEmulatorLayout(40L)
-            }
-        }
-
-        @JavascriptInterface
-        fun clearGameplayLayout(orientation: String): Boolean = clearRomGameplayLayout("_default", orientation)
-
-        @JavascriptInterface
-        fun clearRomGameplayLayout(romId: String, orientation: String): Boolean {
-            val normalized = orientation.lowercase(Locale.US)
-            if (normalized != "portrait" && normalized != "landscape") return false
-            val portrait = normalized == "portrait"
-            val cleared = gameplayLayouts.clear(romId.ifBlank { layoutFallbackFor(romId) }, portrait)
-            if (cleared) {
-                runOnUiThread {
-                    if (layoutAffectsRunningGame(romId, portrait)) scheduleNativeEmulatorLayout(0L)
-                }
-            }
-            return cleared
-        }
-
-        /** "ds" while a Nintendo DS game runs, else "gba": the in-game Screen Editor edits that system. */
-        @JavascriptInterface
-        fun getLayoutSystem(): String = if (isDsSession()) "ds" else "gba"
 
         @JavascriptInterface
         fun getNativeStatistics(): String = statistics.json(romLoaded, currentRomId)

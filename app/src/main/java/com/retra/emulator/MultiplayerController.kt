@@ -533,8 +533,7 @@ internal fun MainActivity.establishRemoteLink(
             val pairLabel = if (sameRom) "same game" else "two-game pair"
             binding.gameTitle.text = currentRomTitle
             binding.systemLabel.text = "Game Boy Advance • Remote Link v2 • $roleName • P${role + 1}"
-            binding.buttonL.visibility = View.VISIBLE
-            binding.buttonR.visibility = View.VISIBLE
+            applyTouchPadConfig()
             RetraNotice.makeText(this, "$transport Remote Link connected • $pairLabel • Player ${role + 1}", RetraNotice.LENGTH_LONG).show()
             startEmulation()
         }
@@ -830,8 +829,7 @@ internal fun MainActivity.startLocalSinglePakSession(gbaBiosPath: String) {
 
     binding.gameTitle.text = localLinkPlayer1Title
     binding.systemLabel.text = "Game Boy Advance • Single-Pak • P1"
-    binding.buttonL.visibility = View.VISIBLE
-    binding.buttonR.visibility = View.VISIBLE
+    applyTouchPadConfig()
 
     // The receiver core boots a real GBA BIOS with no cartridge. Native code
     // temporarily holds START+SELECT so the BIOS enters multiboot receive mode.
@@ -924,8 +922,7 @@ internal fun MainActivity.startLocalLinkSession(secondRomPath: String, secondTit
 
     binding.gameTitle.text = localLinkPlayer1Title
     binding.systemLabel.text = "Game Boy Advance • Local Link • P1"
-    binding.buttonL.visibility = View.VISIBLE
-    binding.buttonR.visibility = View.VISIBLE
+    applyTouchPadConfig()
 
     // The link cores begin running natively. Keep them paused until the
     // gameplay menu closes, then startEmulation() resumes both together.

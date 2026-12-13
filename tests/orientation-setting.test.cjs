@@ -6,12 +6,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('screen orientation UI no longer shows the misleading may-not-be-honored warning', () => {
-  const html = read('app/src/main/assets/retra/index.html');
-  const js = read('app/src/main/assets/retra/settings-ui.js');
-  assert.equal(html.includes('May not be honored by the system'), false);
-  assert.equal(js.includes('May not be honored by the system'), false);
-});
+
 
 test('Auto rotate uses Android sensor orientation and unknown values fail safe', () => {
   const src = read('app/src/main/java/com/retra/emulator/ScreenOrientationController.kt');
@@ -27,10 +22,4 @@ test('orientation changes apply immediately and persisted choice is restored at 
   assert.match(src, /applyPreferredOrientation\(preferredOrientationValue\)/);
 });
 
-test('the orientation setting applies only in games; Home and Library stay portrait', () => {
-  const src = read('app/src/main/java/com/retra/emulator/ScreenOrientationController.kt');
-  assert.match(src, /if \(gameplayOrientationActive \|\| screenEditorPresentationActive\)\s*\{\s*gameplayOrientationFor\(value\)\s*\}\s*else\s*\{\s*ActivityInfo\.SCREEN_ORIENTATION_PORTRAIT/);
-  const layout = read('app/src/main/java/com/retra/emulator/GameplayLayoutController.kt');
-  assert.match(layout, /fun MainActivity\.enterEmulatorPresentation\(\) \{\s*gameplayOrientationActive = true/);
-  assert.match(layout, /gameplayOrientationActive = false\s*applyPreferredOrientation\(preferredOrientationValue\)/);
-});
+

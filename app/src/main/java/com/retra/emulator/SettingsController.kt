@@ -118,6 +118,17 @@ internal fun MainActivity.settingsStateJson(): String = JSONObject().apply {
     put("glslShaderOptions", shaderController.optionsJson())
     put("screenOrientation", prefs.getString(ORIENTATION_PREF, "Auto rotate") ?: "Auto rotate")
     put("buttonsOpacity", prefs.getInt(BUTTON_OPACITY_PREF, 70).coerceIn(25, 100))
+    put("padPreset", prefs.getString(PadPrefs.PRESET, "classic")?.takeIf { it in PadPrefs.PRESETS } ?: "classic")
+    put("padLook", prefs.getString(PadPrefs.LOOK, "glass")?.takeIf { it in PadPrefs.LOOKS } ?: "glass")
+    put("padSize", prefs.getString(PadPrefs.SIZE, "medium")?.takeIf { it in PadPrefs.SIZES } ?: "medium")
+    put("padFadeIdle", prefs.getBoolean(PadPrefs.FADE_IDLE, false))
+    put("padEightWay", prefs.getBoolean(PadPrefs.EIGHT_WAY, true))
+    put("padShowSpeed", prefs.getBoolean(PadPrefs.SHOW_SPEED, true))
+    put("padShowQuickSave", prefs.getBoolean(PadPrefs.SHOW_QUICK_SAVE, false))
+    put("padShowQuickLoad", prefs.getBoolean(PadPrefs.SHOW_QUICK_LOAD, false))
+    put("padShowScreenshot", prefs.getBoolean(PadPrefs.SHOW_SCREENSHOT, false))
+    put("screenMode", prefs.getString(PadPrefs.SCREEN_MODE, null)?.takeIf { it in PadPrefs.SCREEN_MODES }
+        ?: if (prefs.getBoolean(STRETCH_TO_FIT_PREF, false)) "stretch" else "fit")
     put("biosFileLabel", prefs.getString(BIOS_LAST_LABEL_PREF, "No BIOS selected") ?: "No BIOS selected")
     putDsSettingsState(this)
 }.toString()
@@ -230,6 +241,21 @@ internal fun MainActivity.updateSetting(key: String, value: String): Boolean {
         "useBios" -> editor.putBoolean(USE_BIOS_PREF, value.toBoolean())
         "bootBios" -> editor.putBoolean(BOOT_BIOS_PREF, value.toBoolean())
         "fastForwardButtonMode" -> editor.putString(FAST_FORWARD_BUTTON_MODE_PREF, value)
+        "padPreset" -> editor.putString(PadPrefs.PRESET, value.takeIf { it in PadPrefs.PRESETS } ?: "classic")
+        "padLook" -> editor.putString(PadPrefs.LOOK, value.takeIf { it in PadPrefs.LOOKS } ?: "glass")
+        "padSize" -> editor.putString(PadPrefs.SIZE, value.takeIf { it in PadPrefs.SIZES } ?: "medium")
+        "padFadeIdle" -> editor.putBoolean(PadPrefs.FADE_IDLE, value.toBoolean())
+        "padEightWay" -> editor.putBoolean(PadPrefs.EIGHT_WAY, value.toBoolean())
+        "padShowSpeed" -> editor.putBoolean(PadPrefs.SHOW_SPEED, value.toBoolean())
+        "padShowQuickSave" -> editor.putBoolean(PadPrefs.SHOW_QUICK_SAVE, value.toBoolean())
+        "padShowQuickLoad" -> editor.putBoolean(PadPrefs.SHOW_QUICK_LOAD, value.toBoolean())
+        "padShowScreenshot" -> editor.putBoolean(PadPrefs.SHOW_SCREENSHOT, value.toBoolean())
+        "padResetLayout" -> PadPrefs.LAYOUT_KEYS.forEach { editor.remove(it) }
+        "screenMode" -> {
+            val mode = value.takeIf { it in PadPrefs.SCREEN_MODES } ?: "fit"
+            // Stretch also tells the renderers (and DS touch mapping) to fill the frame.
+            editor.putString(PadPrefs.SCREEN_MODE, mode).putBoolean(STRETCH_TO_FIT_PREF, mode == "stretch")
+        }
         else -> return false
     }
     editor.apply()
@@ -260,6 +286,8 @@ internal fun MainActivity.updateSetting(key: String, value: String): Boolean {
                 ).show()
             }
         }
+        if (key.startsWith("pad")) applyTouchPadConfig()
+        if (key == "screenMode") scheduleNativeEmulatorLayout(0L)
         if (binding.emulatorOverlay.visibility == View.VISIBLE) enterEmulatorPresentation()
     }
     return true
@@ -301,7 +329,7 @@ internal fun MainActivity.updateRangeSetting(key: String, rawValue: Int, commit:
         when (key) {
             "buttonsOpacity" -> {
                 preferredButtonsOpacity = value / 100f
-                applyNativeButtonsOpacity()
+                applyTouchPadConfig()
             }
             "volume" -> audioController.setVolume(value / 100f)
             // A sample tick at the slider's value, so the strength can be felt while dragging.

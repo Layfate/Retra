@@ -1,3 +1,11 @@
+## Unreleased — New Retra interface and on-screen controller
+
+- **New look**: warm light and dark themes (Settings > Appearance: Light, Dark or System), rounded cards, Lucide icons and a floating bar with Library, History and Browse, and Settings beside it. The Mihon-style pages, theme presets and the "RC" avatar are gone.
+- **One Settings page**: everything on a single searchable page, grouped as Appearance, On-screen controls, Gameplay, Display, Sound, Nintendo DS (melonDS), Game Boy and GBA (mGBA), Library, Backup and storage, and About.
+- **New on-screen controller**, after PokeDaisy's: one surface handles every finger, so the D-pad, buttons and the DS touch screen never interfere; a finger can slide from A to B; a touch that misses the buttons goes to the DS touch screen. Settings for layout (Classic, Beside the game, Compact, Thumb rest, Left-handed), button style (Glass, Solid, Outline), size, opacity, fade when idle, 8-way D-pad and extra buttons (Speed, Quick save, Quick load, Screenshot).
+- **Edit layout on the game screen**: from the in-game menu, drag buttons to move them, drag the dot or pinch to resize, hide the ones you do not use, then Done. Portrait and landscape, and DS and Game Boy/GBA, keep their own layouts. The old Screen Editor is gone.
+- **Screen size** setting: Fit, Compact or Fill the screen.
+
 ## Retra v1.3.5 — Rebuilt Nintendo DS, ROM hack updates that keep your save
 
 - **Rebuilt Nintendo DS backend**, based on PokeDaisy's DS cores (Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com). The old DS code is gone; emulation, rendering, sound and timing are new:

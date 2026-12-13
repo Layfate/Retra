@@ -26,6 +26,9 @@ class WebUiInsetsManager(
     private val webView: WebView
 ) {
     private var pageReady = false
+
+    /** Retra's own theme (Settings → Appearance), which may differ from the system's. */
+    var darkUi = false
     private var safeTopCssPx = 0
     private var safeRightCssPx = 0
     private var safeBottomCssPx = 0
@@ -68,7 +71,12 @@ class WebUiInsetsManager(
      */
     fun activateForWebUi() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowInsetsControllerCompat(window, rootView).show(WindowInsetsCompat.Type.systemBars())
+        WindowInsetsControllerCompat(window, rootView).apply {
+            show(WindowInsetsCompat.Type.systemBars())
+            // Dark icons on the light theme, light icons on the dark one.
+            isAppearanceLightStatusBars = !darkUi
+            isAppearanceLightNavigationBars = !darkUi
+        }
         ViewCompat.requestApplyInsets(rootView)
     }
 

@@ -7,7 +7,7 @@ const controller = fs.readFileSync(path.join(root, 'app/src/main/java/com/retra/
 const view = fs.readFileSync(path.join(root, 'app/src/main/java/com/retra/emulator/ShaderGameView.kt'), 'utf8');
 const main = fs.readFileSync(path.join(root, 'app/src/main/java/com/retra/emulator/MainActivity.kt'), 'utf8');
 const session = fs.readFileSync(path.join(root, 'app/src/main/java/com/retra/emulator/EmulationSessionManager.kt'), 'utf8');
-const html = fs.readFileSync(path.join(root, 'app/src/main/assets/retra/index.html'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'app/src/main/assets/retra/settings.js'), 'utf8');
 
 assert(controller.includes('private val isGameplayVisible: () -> Boolean'), 'Shader controller must know whether the native gameplay surface is visible');
 assert(controller.includes('if (!isGameplayVisible())'), 'Settings selection must defer GL compilation while gameplay is hidden');
@@ -18,7 +18,7 @@ assert(view.includes('applyPendingFragmentShaderIfNeeded()'), 'Compilation must 
 assert(view.includes('ensureFragmentPrecision'), 'Fragment precision must be normalized for GLES compatibility');
 assert(view.includes('compatibility-mode'), 'Renderer must provide a raw-source compatibility fallback');
 assert(view.includes('Shader compile failed on this GPU'), 'Blank OEM compiler logs must get a useful fallback message');
-assert(html.includes('>Import file<'), 'Custom file import must be clearly separated from built-in presets');
+assert(html.includes('<span>Install file</span>'), 'Custom file import must be clearly separated from built-in presets');
 assert(!html.includes('>INSTALL SHADER</button>'), 'Built-in shaders should not look like separately installed packages');
 
 console.log('shader lazy-activation compatibility regression: ok');
