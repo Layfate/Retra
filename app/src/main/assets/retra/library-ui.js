@@ -621,20 +621,13 @@ function setMainPage(pageId){
 
   capturePageUiState(previousPageId);
 
-  if (currentOrientationPage === 'screenSizePage' && pageId !== 'screenSizePage') {
-    if (typeof commitScreenEditorState === 'function') commitScreenEditorState();
-    if (window.AndroidBridge && typeof window.AndroidBridge.setScreenEditorActive === 'function') {
-      window.AndroidBridge.setScreenEditorActive(false);
-    }
-  }
-
   pages.forEach(p => p.classList.remove('active'));
   navItems.forEach(n => n.classList.remove('active'));
   clearActiveHeaders();
-  document.body.classList.remove('subpage-open', 'more-headerless', 'backup-create-open');
+  document.body.classList.remove('subpage-open', 'backup-create-open');
+  document.body.dataset.tab = pageId;
   updateRomDetailState(pageId);
   updateFloatingAddRomButton(pageId);
-  updateShellOrientation(pageId);
 
   const nextPage = document.getElementById(pageId);
   if (!nextPage) return;
@@ -642,11 +635,8 @@ function setMainPage(pageId){
   window.RetraMotion?.pageEnter?.(nextPage, 'tab');
   document.querySelector(`.nav-item[data-page="${pageId}"]`)?.classList.add('active');
 
-  if (pageId !== 'morePage') {
-    headers[pageId]?.classList.add('active-header');
-  } else {
-    document.body.classList.add('more-headerless');
-  }
+  headers[pageId]?.classList.add('active-header');
+  if (pageId === 'settingsPage') window.RetraSettings?.opened?.(previousPageId);
 
   if (pageId === 'libraryPage' || pageId === 'historyPage') {
     updateSearchContext(pageId);
@@ -663,31 +653,12 @@ function setMainPage(pageId){
 function openSubPage(pageId){
   const previousPageId = activePageId();
   capturePageUiState(previousPageId);
-  const leavingScreenEditor = currentOrientationPage === 'screenSizePage' && pageId !== 'screenSizePage';
-  const enteringScreenEditor = pageId === 'screenSizePage' && currentOrientationPage !== 'screenSizePage';
-
-  // Screen Editor is an auto-save editor. Commit both the controller positions
-  // and emulator frame as one native transaction BEFORE the page is closed.
-  if (leavingScreenEditor) {
-    commitScreenEditorState();
-    if (window.AndroidBridge && typeof window.AndroidBridge.setScreenEditorActive === 'function') {
-      window.AndroidBridge.setScreenEditorActive(false);
-    }
-  }
-
-  if (enteringScreenEditor && window.AndroidBridge && typeof window.AndroidBridge.setScreenEditorActive === 'function') {
-    // Use the same full-screen coordinate canvas as actual gameplay.
-    window.AndroidBridge.setScreenEditorActive(true);
-  }
-
   pages.forEach(p => p.classList.remove('active'));
   clearActiveHeaders();
-  document.body.classList.remove('more-headerless');
   document.body.classList.add('subpage-open');
   document.body.classList.toggle('backup-create-open', pageId === 'createBackupPage');
   updateRomDetailState(pageId);
   updateFloatingAddRomButton(pageId);
-  updateShellOrientation(pageId);
   const nextPage = document.getElementById(pageId);
   if (!nextPage) return;
   nextPage.classList.add('active');
@@ -697,23 +668,6 @@ function openSubPage(pageId){
 
   if (pageId === 'statisticsPage') {
     updateStatistics();
-  }
-
-  if (pageId === 'screenSizePage') {
-    requestAnimationFrame(() => {
-      const orientation = currentEditorOrientation();
-      if (typeof hydrateEditorOrientationFromNative === 'function') {
-        hydrateEditorOrientationFromNative(orientation);
-      }
-      // Hiding Android system bars changes the WebView size. Wait for the
-      // full-screen editor canvas to settle before restoring exact coordinates.
-      if (typeof scheduleScreenEditorOrientationSync === 'function') {
-        scheduleScreenEditorOrientationSync(140);
-      } else {
-        if (typeof applyScreenSizePreview === 'function') applyScreenSizePreview();
-        if (typeof applyPreviewLayoutControls === 'function') applyPreviewLayoutControls();
-      }
-    });
   }
 }
 
@@ -1274,7 +1228,6 @@ clearHistoryBtn.addEventListener('click', () => {
     }
   );
 });
-morePageBtn.addEventListener('click', () => showToast('More options'));
 
 function setRomOverflowOpen(open){
   romOverflowMenu?.classList.toggle('open', !!open);
@@ -1370,7 +1323,7 @@ function savePlayHistory(){
 }
 
 function isHistoryPaused(){
-  return Boolean(incognitoHistoryToggle?.checked);
+  return localStorage.getItem(incognitoHistoryStorageKey) === 'true';
 }
 
 function formatHistoryTime(timestamp){

@@ -33,7 +33,7 @@ const headers = {
   libraryPage: document.getElementById('libraryHeader'),
   historyPage: document.getElementById('historyHeader'),
   browsePage: document.getElementById('browseHeader'),
-  morePage: document.getElementById('moreHeader')
+  settingsPage: document.getElementById('settingsHeader')
 };
 
 const navItems = document.querySelectorAll('.nav-item');
@@ -46,14 +46,12 @@ const addRomBtn = document.getElementById('addRomBtn');
 const romFileInput = document.getElementById('romFileInput');
 const libraryGrid = document.getElementById('libraryGrid');
 const clearHistoryBtn = document.getElementById('clearHistoryBtn');
-const morePageBtn = document.getElementById('morePageBtn');
 const searchPanel = document.getElementById('searchPanel');
 const searchInput = document.getElementById('searchInput');
 let chips = document.querySelectorAll('.chip');
 const emptyState = document.getElementById('emptyState');
 const historyList = document.getElementById('historyList');
 const historyEmpty = document.getElementById('historyEmpty');
-const incognitoHistoryToggle = document.getElementById('incognitoHistoryToggle');
 const toast = document.getElementById('toast');
 const appMain = document.getElementById('appMain');
 const confirmModal = document.getElementById('confirmModal');
@@ -142,78 +140,9 @@ const romFilterOptionsMenu = document.getElementById('romFilterOptionsMenu');
 const setFilterDefaultBtn = document.getElementById('setFilterDefaultBtn');
 const resetFilterDefaultBtn = document.getElementById('resetFilterDefaultBtn');
 const resumeAction = document.getElementById('resumeAction');
-const bigResumeBtn = document.getElementById('bigResumeBtn');
 const romMenuBtn = document.getElementById('romMenuBtn');
 
 let currentRomCard = null;
-
-function activeLayoutRomId(){
-  const romId = String(currentRomCard?.dataset?.romId || '');
-  // DS layouts live apart from the GBA one. Outside a game the editor's DS
-  // mode always edits the shared DS layout; in-game it edits the running ROM.
-  if (typeof screenEditorIsDs === 'function' && screenEditorIsDs()) {
-    return (screenEditorSystemLocked && romId) ? romId : '_ds';
-  }
-  // Never save a GBA layout into a DS game's own layout file.
-  if (currentRomCard?.dataset?.system === 'NDS') return '';
-  return romId;
-}
-
-function nativeGetGameplayLayout(orientation){
-  if (!window.AndroidBridge) return '{}';
-  const romId = activeLayoutRomId();
-  if (romId && typeof window.AndroidBridge.getRomGameplayLayout === 'function') {
-    return window.AndroidBridge.getRomGameplayLayout(romId, orientation);
-  }
-  if (typeof window.AndroidBridge.getGameplayLayout === 'function') {
-    return window.AndroidBridge.getGameplayLayout(orientation);
-  }
-  return '{}';
-}
-
-function nativeSetControllerLayout(json){
-  if (!window.AndroidBridge) return;
-  const romId = activeLayoutRomId();
-  if (romId && typeof window.AndroidBridge.setRomControllerLayout === 'function') {
-    window.AndroidBridge.setRomControllerLayout(romId, json);
-  } else if (typeof window.AndroidBridge.setControllerLayout === 'function') {
-    window.AndroidBridge.setControllerLayout(json);
-  }
-}
-
-function nativeSetScreenLayout(json){
-  if (!window.AndroidBridge) return;
-  const romId = activeLayoutRomId();
-  if (romId && typeof window.AndroidBridge.setRomEmulatorScreenLayout === 'function') {
-    window.AndroidBridge.setRomEmulatorScreenLayout(romId, json);
-  } else if (typeof window.AndroidBridge.setEmulatorScreenLayout === 'function') {
-    window.AndroidBridge.setEmulatorScreenLayout(json);
-  }
-}
-
-function nativeCommitGameplayLayout(controllerJson, screenJson){
-  if (!window.AndroidBridge) return false;
-  const romId = activeLayoutRomId();
-  if (romId && typeof window.AndroidBridge.commitRomGameplayLayout === 'function') {
-    return Boolean(window.AndroidBridge.commitRomGameplayLayout(romId, controllerJson, screenJson));
-  }
-  if (typeof window.AndroidBridge.commitGameplayLayout === 'function') {
-    return Boolean(window.AndroidBridge.commitGameplayLayout(controllerJson, screenJson));
-  }
-  return false;
-}
-
-function nativeClearGameplayLayout(orientation){
-  if (!window.AndroidBridge) return false;
-  const romId = activeLayoutRomId();
-  if (romId && typeof window.AndroidBridge.clearRomGameplayLayout === 'function') {
-    return Boolean(window.AndroidBridge.clearRomGameplayLayout(romId, orientation));
-  }
-  if (typeof window.AndroidBridge.clearGameplayLayout === 'function') {
-    return Boolean(window.AndroidBridge.clearGameplayLayout(orientation));
-  }
-  return false;
-}
 
 let activeSearchContext = 'library';
 let confirmAction = null;
@@ -222,7 +151,7 @@ let confirmAction = null;
 // the DOM and keeps its scroll/search/category state while the user visits
 // History, More, or a detail/settings page. This avoids rebuilding the ROM grid
 // or showing an empty frame when returning Home.
-const mainTabPageIds = new Set(['libraryPage', 'historyPage', 'browsePage', 'morePage']);
+const mainTabPageIds = new Set(['libraryPage', 'historyPage', 'browsePage', 'settingsPage']);
 const pageUiStateStorageKey = 'retraPageUiStateV1';
 const pageUiState = new Map();
 
@@ -492,35 +421,35 @@ window.retraNativeGameClosed = function(romId){
 
 window.retraOpenInGameSettings = function(){
   document.body.classList.add('in-game-settings');
-  document.body.classList.remove('in-game-layout-editor');
-  openSubPage('settingsHomePage');
-};
-
-window.retraOpenInGameLayoutEditor = function(){
-  document.body.classList.add('in-game-settings', 'in-game-layout-editor');
-  const back = document.querySelector('#screenSizePage .back-btn');
-  if (back) back.dataset.backTo = 'settingsHomePage';
-  openSubPage('screenSizePage');
+  setMainPage('settingsPage');
 };
 
 window.retraCloseInGameSettings = function(){
-  document.body.classList.remove('in-game-settings', 'in-game-layout-editor');
+  document.body.classList.remove('in-game-settings');
 };
 
-window.retraHandleAndroidBack = function(){
-  const activePage = document.querySelector('.page.active');
-  if (activePage?.id === 'screenSizePage' && typeof commitScreenEditorState === 'function') {
-    commitScreenEditorState();
+function closeInGameSettingsFromWeb(){
+  if (window.AndroidBridge && typeof window.AndroidBridge.closeInGameSettings === 'function') {
+    window.AndroidBridge.closeInGameSettings();
+    return true;
   }
-  if (document.body.classList.contains('in-game-settings') && activePage?.id === 'settingsHomePage') {
-    if (window.AndroidBridge && typeof window.AndroidBridge.closeInGameSettings === 'function') {
-      window.AndroidBridge.closeInGameSettings();
-      return true;
-    }
+  return false;
+}
+
+window.retraHandleAndroidBack = function(){
+  if (window.RetraSettings?.closeOverlay?.()) return true;
+  const activePage = document.querySelector('.page.active');
+  if (document.body.classList.contains('in-game-settings') && activePage?.id === 'settingsPage') {
+    if (closeInGameSettingsFromWeb()) return true;
   }
   const backButton = activePage?.querySelector('[data-back-to]');
   if (backButton) {
     backButton.click();
+    return true;
+  }
+  // Settings is a tab, but Back from it returns to the tab it was opened from.
+  if (activePage?.id === 'settingsPage') {
+    window.RetraSettings?.done?.();
     return true;
   }
   return false;
