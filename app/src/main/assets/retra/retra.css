@@ -1161,3 +1161,21 @@ html[data-retra-runtime="android"] .browse-tabs{margin-left:0;margin-right:0}
 .browse-section-title{margin:18px 6px 10px;font-size:17px;font-weight:500}
 .browse-icon{border-radius:14px;background:var(--surface-2)}
 .set-card > .set-row{border-radius:6px}
+
+/* Browse pages after the UI remake: header actions in a pill like Library, and the
+   Information / Sources lists as a card of label-over-value rows. */
+#catalogTop .sub-header .header-pill{margin-left:auto;flex:0 0 auto}
+#catalogTitle{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.browse-surface .detail-list{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.browse-surface .detail-row{display:flex;align-items:center;gap:12px;min-height:58px;padding:11px 16px}
+.browse-surface .detail-row + .detail-row{border-top:1px solid var(--line)}
+.browse-surface .detail-row > div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+.browse-surface .detail-row strong{font-size:13px;font-weight:500;color:var(--text-2)}
+.browse-surface .detail-row span{font-size:15px;line-height:1.4;color:var(--text)}
+.browse-surface .detail-row .chevron{width:20px;height:20px;color:var(--text-3)}
+.browse-surface a.browse-link:active{background:var(--surface-2)}
+#catalogDetails .rom-meta{flex:1 1 auto}
+#catalogDetails .meta-line{align-items:flex-start}
+#catalogDetails .meta-line .ic{margin-top:1px}
+#catalogDetails .rom-action .ic{width:20px;height:20px}
+#catalogDetails .rom-action span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

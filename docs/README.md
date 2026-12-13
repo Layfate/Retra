@@ -98,6 +98,7 @@ CI (`.github/workflows/regression.yml`) runs the tests, Kotlin compile and lint 
 
 | Version | Highlights |
 |---|---|
+| v1.4.1 | Browse fixes: game details icons and buttons, readable Information list, Source page header in one pill |
 | v1.4.0 | New warm light/dark interface with one searchable Settings page, one-surface on-screen controller with in-place layout editing, DS renderer per game (HD 2× or native 1×), faster DS Speed Mode, DS overlay with present p95/p99, hitch causes and an input-latency estimate, SurfaceFlinger-based DS benchmark |
 | v1.3.5 | Rebuilt DS backend on PokeDaisy (patched melonDS, GPU frames to screen, lock-free DS sound) plus the lightweight DSperate core (32-bit phones), ROM hack updates keep the save, import progress cards, auto-rotate only in games, one A/B/X/Y diamond |
 | v1.3.0 | Display-locked DS frame pacing on 60/120 Hz, faster touch and frame response, DS audio rate control and one resampler (optional keep-pitch Speed Mode), DS performance overlay, 100% DS controller default, reliable full screen |

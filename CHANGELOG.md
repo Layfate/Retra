@@ -1,3 +1,9 @@
+## Retra v1.4.1 — Browse UI fixes
+
+- **Game details page fixed**: the developer, publisher, status and platform icons and the Add to library, Import ROM, Download and Play buttons were drawn as huge black shapes; they are small line icons again, and Play has a filled triangle.
+- **Information list readable again**: each row shows a small label above its value (Source, Developer, File…) instead of running them together, and the Website row has an arrow.
+- **Source page header**: Search, grid/list view and the menu sit in one rounded pill on the right, like the Library header, instead of stacking down the side; long source names are shortened with "…".
+
 ## Retra v1.4.0 — New Retra interface and on-screen controller
 
 - **New look**: warm light and dark themes (Settings > Appearance: Light, Dark or System), rounded cards, Lucide icons and a floating bar with Library, History and Browse, and Settings beside it. The Mihon-style pages, theme presets and the "RC" avatar are gone.
