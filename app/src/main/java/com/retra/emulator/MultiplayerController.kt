@@ -598,6 +598,7 @@ internal fun MainActivity.setGameplayKey(key: Int, pressed: Boolean) {
 
     if (remoteTransport.handleGameplayKey(key, pressed)) return
     setKey(key, pressed)
+    DsInputProbe.mark()
 }
 
 internal fun MainActivity.finalizeRemoteRoleSave(romPath: String, role: Int) {

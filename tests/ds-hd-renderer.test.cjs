@@ -109,7 +109,7 @@ test('HD frames go straight from melonDS to the game view SurfaceTexture, no rea
   const view = read('app/src/main/java/com/retra/emulator/ShaderGameView.kt');
   assert.match(view, /SurfaceTexture\(dsOesTexture\)/);
   assert.match(view, /DsNative\.dsSetSurface\(surface\)/);
-  assert.match(view, /if \(reusableMailboxFrame\.external\) \{\n\s*copyDsFrame\(/);
+  assert.match(view, /if \(reusableMailboxFrame\.external\) \{\n\s*return copyDsFrame\(/);
   assert.match(view, /samplerExternalOES/);
   assert.match(view, /val enabled = surfaceAlive && isShown && rendererImpl\.hasDsSurface\(\)/);
   const session = read('app/src/main/java/com/retra/emulator/EmulationSessionManager.kt');

@@ -1,10 +1,20 @@
-## Unreleased — New Retra interface and on-screen controller
+## Retra v1.4.0 — New Retra interface and on-screen controller
 
 - **New look**: warm light and dark themes (Settings > Appearance: Light, Dark or System), rounded cards, Lucide icons and a floating bar with Library, History and Browse, and Settings beside it. The Mihon-style pages, theme presets and the "RC" avatar are gone.
 - **One Settings page**: everything on a single searchable page, grouped as Appearance, On-screen controls, Gameplay, Display, Sound, Nintendo DS (melonDS), Game Boy and GBA (mGBA), Library, Backup and storage, and About.
 - **New on-screen controller**, after PokeDaisy's: one surface handles every finger, so the D-pad, buttons and the DS touch screen never interfere; a finger can slide from A to B; a touch that misses the buttons goes to the DS touch screen. Settings for layout (Classic, Beside the game, Compact, Thumb rest, Left-handed), button style (Glass, Solid, Outline), size, opacity, fade when idle, 8-way D-pad and extra buttons (Speed, Quick save, Quick load, Screenshot).
 - **Edit layout on the game screen**: from the in-game menu, drag buttons to move them, drag the dot or pinch to resize, hide the ones you do not use, then Done. Portrait and landscape, and DS and Game Boy/GBA, keep their own layouts. The old Screen Editor is gone.
 - **Screen size** setting: Fit, Compact or Fill the screen.
+- **A/B (and X/Y on the DS) move as one group** in Edit layout: they keep their formation and move, resize and hide together. All face buttons are one size, and the D-pad and face buttons shrink to fit narrow phones instead of overlapping. In landscape they sit beside the picture when there is room.
+- **New D-pad**: one cross with softly rounded corners and a small dimple in the middle; pressed arms light up as one clean shape (no overlapping square on diagonals). Bolder A/B/X/Y/L/R letters, and Lucide icons on Menu, Speed, Quick save, Quick load and Screenshot.
+- **Faster, more accurate DS Speed Mode**: only a slice's last frame is drawn, and DS Speed Mode now draws at most 60 frames a second (30 once the phone itself is the limit) instead of up to 120, which left 120 Hz phones far below the selected speed. It also runs at 95% of what the phone can hold instead of 88%.
+- **Softer, smoother vibration**: the D-pad tick defaults to 5% (the slider now goes down to 5%), on a gentler scale. Phones with a modern haptic motor play the system's crisp tick instead of a short buzz.
+- **New in-game menu**: the game's title, quick tiles for Save, Load, Rewind, Speed, Screenshot and Cheats, icon rows grouped as Nintendo DS, Game and Link, and Reset and Close game at the bottom. Close lid and Blow into microphone are gone from the DS menu.
+- **Statistics** reorganized: numbers above their labels, Nintendo DS counted under Systems, and Most played rows laid out properly.
+- **Titles** use Source Serif 4 at a regular weight; long game titles wrap instead of running off the screen. Header buttons are all the same size, and In library and Resume are the same width.
+- The game page menu has Edit name and Change cover; Change background is gone (backgrounds chosen before still show).
+- **DS renderer per game**: in a melonDS game, Settings > Nintendo DS > Renderer for this game picks HD 2× OpenGL (default) or Native 1× software; the choice is kept for that game.
+- **DS Performance overlay measures more**: display-present p95/p99 frame intervals, long gaps (hitches) sorted by cause (a rewind capture, an emulated frame over budget, or presentation), and an estimate of input latency from a touch to the first frame that reads it, its GL draw and its display present. `tools/ds-benchmark/ds_benchmark.py` now reads SurfaceFlinger present times of the game surface (gfxinfo stays as a secondary UI number), with warm-up, labelled renderers and scenes, repeats and medians.
 
 ## Retra v1.3.5 — Rebuilt Nintendo DS, ROM hack updates that keep your save
 

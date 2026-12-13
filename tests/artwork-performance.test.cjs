@@ -37,7 +37,7 @@ test('artwork downloads are bounded, optimized and cached per romId', () => {
 
 
 
-test('current Retra v1.3.5 release metadata is applied', () => {
-  assert.match(gradle, /versionCode = 464/);
-  assert.match(gradle, /versionName = "1.3.5"/);
+test('current Retra v1.4.0 release metadata is applied', () => {
+  assert.match(gradle, /versionCode = 465/);
+  assert.match(gradle, /versionName = "1.4.0"/);
 });

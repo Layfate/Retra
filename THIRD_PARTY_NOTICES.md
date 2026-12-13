@@ -69,9 +69,15 @@ Retra can import shaders written for RetroArch (for example from https://github.
 
 ## Lucide icons (app interface)
 
-The interface icons are from Lucide (https://lucide.dev), fetched through the Iconify API (https://iconify.design) by `tools/ui/build_icons.py` and stored in `app/src/main/assets/retra/icons.js`.
+The interface icons are from Lucide (https://lucide.dev), fetched through the Iconify API (https://iconify.design) by `tools/ui/build_icons.py` and stored in `app/src/main/assets/retra/icons.js`, and turned into vector drawables for the in-game menu by `tools/ui/build_menu_icons.py` (`app/src/main/res/drawable/ic_menu_*.xml`).
 
 - License: ISC. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+## Source Serif 4 (titles)
+
+Titles use Source Serif 4 by Adobe (https://github.com/adobe-fonts/source-serif), bundled as `app/src/main/assets/retra/assets/fonts/SourceSerif4Variable-Roman.woff2`.
+
+- License: SIL Open Font License 1.1, full text in `app/src/main/assets/retra/assets/fonts/SourceSerif4-OFL.md`. Copyright 2014-2023 Adobe, with Reserved Font Name 'Source'.
 
 ## On-screen controller design
 

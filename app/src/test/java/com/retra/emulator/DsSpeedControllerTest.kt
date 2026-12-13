@@ -30,8 +30,9 @@ class DsSpeedControllerTest {
         assertTrue("starts near capacity, not at 8x: $start", start in 2.0..3.0)
         controller.run(8.0, frame / 3, 4.0)
         val settled = controller.effectiveSpeed
-        assertTrue("holds about 88% of 3x: $settled", settled in 2.3..3.0)
+        assertTrue("holds about 95% of 3x: $settled", settled in 2.6..3.0)
         assertEquals(settled, controller.audioSpeed, 0.15)
+        assertTrue("a phone that cannot reach 8x is marked as the limit", controller.phoneLimited)
     }
 
     @Test fun fastPhoneReachesTheSelectedSpeedAndStopsThere() {
@@ -41,6 +42,7 @@ class DsSpeedControllerTest {
         controller.run(4.0, frame / 12, 3.0) // the CPU clocks up: ~12x capacity
         assertEquals(4.0, controller.effectiveSpeed, 1e-9)
         assertEquals(4.0, controller.audioSpeed, 1e-9)
+        assertFalse("reaching the selected speed is not phone-limited", controller.phoneLimited)
     }
 
     @Test fun neverDropsBelowNormalSpeed() {

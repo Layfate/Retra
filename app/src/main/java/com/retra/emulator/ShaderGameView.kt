@@ -47,6 +47,10 @@ class ShaderGameView @JvmOverloads constructor(
         rendererImpl.attachFrameMailbox(mailbox)
     }
 
+    internal fun setDsDrawTiming(timing: DsGlDrawTiming?) {
+        queueEvent { rendererImpl.setDsDrawTiming(timing) }
+    }
+
     // DS HD frames: the core draws them into this view's SurfaceTexture, and
     // only while the view is on screen with a live surface (otherwise the core
     // reads them back into the frame array instead).
@@ -362,20 +366,31 @@ class ShaderGameView @JvmOverloads constructor(
         }
 
         override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
+            if (dsDrawTiming != null) DsNative.dsStopPresentationTiming()
             viewportWidth = width.coerceAtLeast(1)
             viewportHeight = height.coerceAtLeast(1)
             GLES20.glViewport(0, 0, viewportWidth, viewportHeight)
         }
 
+        private var dsDrawTiming: DsGlDrawTiming? = null
+
+        fun setDsDrawTiming(timing: DsGlDrawTiming?) {
+            if (dsDrawTiming != null) DsNative.dsStopPresentationTiming()
+            dsDrawTiming = timing
+        }
+
         override fun onDrawFrame(gl: GL10?) {
+            val timing = dsDrawTiming
+            val startNs = if (timing != null) System.nanoTime() else 0L
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
             applyPendingFragmentShaderIfNeeded()
             if (program == 0 || textureId == 0) return
 
-            uploadLatestFrameIfNeeded()
+            val newFrame = uploadLatestFrameIfNeeded()
             if (textureWidth <= 0 || textureHeight <= 0) return
             pipelineRenderer?.let { pipeline ->
                 drawPipeline(pipeline, textureWidth, textureHeight)
+                if (newFrame) timing?.onDraw(startNs, reusableMailboxFrame.generation)
                 return
             }
 
@@ -443,6 +458,7 @@ class ShaderGameView @JvmOverloads constructor(
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             GLES20.glDisableVertexAttribArray(pos)
             GLES20.glDisableVertexAttribArray(tex)
+            if (newFrame) timing?.onDraw(startNs, reusableMailboxFrame.generation)
         }
 
         private fun drawPipeline(pipeline: RetroArchShaderRenderer, sourceWidth: Int, sourceHeight: Int) {
@@ -619,28 +635,27 @@ class ShaderGameView @JvmOverloads constructor(
             """
         }
 
-        private fun uploadLatestFrameIfNeeded() {
+        private fun uploadLatestFrameIfNeeded(): Boolean {
             // Hot path: the GL thread acquires the newest completed frame directly
             // from the four-buffer mailbox. No UI-thread System.arraycopy and no
             // backlog of stale turbo frames can form.
             val mailbox = frameMailbox
             if (mailbox != null && mailbox.acquireLatestForRender(reusableMailboxFrame)) {
                 if (reusableMailboxFrame.external) {
-                    copyDsFrame(reusableMailboxFrame.width, reusableMailboxFrame.height)
-                    return
+                    return copyDsFrame(reusableMailboxFrame.width, reusableMailboxFrame.height)
                 }
                 uploadPixels(
                     reusableMailboxFrame.pixels,
                     reusableMailboxFrame.width,
                     reusableMailboxFrame.height
                 )
-                return
+                return true
             }
 
             // Compatibility path for one-off snapshots submitted outside the normal
             // emulator producer/consumer flow (for example after a shader change).
             val bitmap = synchronized(frameLock) {
-                if (!frameDirty || frameWidth <= 0 || frameHeight <= 0) return
+                if (!frameDirty || frameWidth <= 0 || frameHeight <= 0) return false
                 val reusable = frameBitmap?.takeIf {
                     it.width == frameWidth && it.height == frameHeight && !it.isRecycled
                 } ?: Bitmap.createBitmap(frameWidth, frameHeight, Bitmap.Config.ARGB_8888).also {
@@ -652,6 +667,7 @@ class ShaderGameView @JvmOverloads constructor(
                 reusable
             }
             uploadBitmap(bitmap)
+            return false
         }
 
         private fun uploadPixels(pixels: IntArray, width: Int, height: Int) {

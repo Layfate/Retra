@@ -46,11 +46,13 @@ test('imports use a durable four-state crash journal and recover on launch', () 
   assert.match(romUi, /ImportJournal\.State\.DATABASE_COMMITTED/);
 });
 
-test('custom covers/backgrounds are filesystem-backed by romId', () => {
+test('custom covers are filesystem-backed by romId; backgrounds chosen before still load', () => {
   assert.match(assets, /"cover" -> File\(File\(fileOps\.persistentCategoryDir\("Covers"\), safeId/);
   assert.match(assets, /"background" -> File\(File\(fileOps\.persistentCategoryDir\("Backgrounds"\), safeId/);
   assert.match(ui, /saveNativeRomMedia\(rom\.id, 'cover'/);
-  assert.match(ui, /saveNativeRomMedia\(romId, 'background'/);
+  // The ROM menu offers Edit name and Change cover only; Change background is gone.
+  assert.doesNotMatch(ui, /saveNativeRomMedia\(romId, 'background'/);
+  assert.match(ui, /applyRomHeroBackground\(String\(rom\.id\), getNativeRomMediaUrl\(rom\.id, 'background'\)\)/);
 });
 
 test('patched identity hashes the final materialized playable ROM and keeps aliases', () => {

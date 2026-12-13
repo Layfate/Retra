@@ -33,7 +33,7 @@ test('closing a game refreshes the Library detail action immediately', () => {
 
 
 test('gameplay Menu Close runs the full save-and-close pipeline', () => {
-  assert.match(gameplay, /addMenuAction\(content, \"Close\"\) \{ closeEmulator\(\) \}/);
+  assert.match(gameplay, /menuFooterButton\("Close game", R\.drawable\.ic_menu_power, primary = true\) \{ closeEmulator\(\) \}/);
   assert.match(session, /if \(romLoaded\) saveAutoState\(force = true\)/);
   assert.match(session, /shutdownCore\(\)[\s\S]*commitActiveWorkingSaves\(\)/);
 });

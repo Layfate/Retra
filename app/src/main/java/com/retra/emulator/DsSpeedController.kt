@@ -21,8 +21,8 @@ import kotlin.math.roundToInt
  * This runs DS Speed Mode at the selected multiplier when the phone can hold
  * it, otherwise at the fastest speed it can hold steadily (never above the
  * selected one, never below 1x). It measures how busy the emulation thread is
- * every [WINDOW_NS] and aims for [TARGET_UTILIZATION], which leaves room for
- * Android and keeps the CPU clocked up. [audioSpeed] is the speed the game
+ * every [WINDOW_NS] and aims for [TARGET_UTILIZATION]: close to flat out, so
+ * the game runs as fast as the phone allows, with a little room for Android. [audioSpeed] is the speed the game
  * actually ran at, so the audio is compressed by exactly that much.
  */
 internal class DsSpeedController(
@@ -35,6 +35,14 @@ internal class DsSpeedController(
 
     /** Multiplier the game really ran at; the audio is compressed by this. */
     var audioSpeed = 1.0
+        private set
+
+    /**
+     * True once the phone, running flat out, could not reach the selected
+     * speed. It stays set until Speed Mode restarts, so the loop can draw less
+     * often without switching back and forth.
+     */
+    var phoneLimited = false
         private set
 
     /** Speed measured over the last window (0 until the first one); shown to the player. */
@@ -65,6 +73,7 @@ internal class DsSpeedController(
         effectiveSpeed = quantize(start.coerceIn(1.0, selected))
         audioSpeed = effectiveSpeed
         reachedSpeed = 0.0
+        phoneLimited = false
         windowStartNs = nanoTime()
         windowFrames = 0L
         windowWorkNs = 0L
@@ -103,6 +112,12 @@ internal class DsSpeedController(
         // Climb in steps (a cold CPU reports a pessimistic capacity); drop at once.
         next = minOf(next, effectiveSpeed * MAX_STEP_UP)
         next = quantize(next).coerceIn(1.0, selected)
+        if (!phoneLimited && utilization >= LIMITED_UTILIZATION && next < selected) {
+            phoneLimited = true
+            effectiveSpeed = next
+            if (utilization < SATURATED) audioSpeed = effectiveSpeed
+            return true // replan: the loop now draws less often
+        }
 
         val reachedSelected = next >= selected && effectiveSpeed < selected
         if (!reachedSelected && abs(next - effectiveSpeed) < effectiveSpeed * MIN_CHANGE) return false
@@ -115,8 +130,9 @@ internal class DsSpeedController(
 
     companion object {
         const val WINDOW_NS = 250_000_000L
-        const val TARGET_UTILIZATION = 0.88
+        const val TARGET_UTILIZATION = 0.95
         private const val SATURATED = 0.97
+        private const val LIMITED_UTILIZATION = 0.9
         private const val MAX_STEP_UP = 1.35
         private const val MIN_CHANGE = 0.06
         private const val START_SPEED = 2.0

@@ -52,7 +52,8 @@ test('a DS state load or rewind resyncs the frame clock and audio', () => {
 });
 
 test('DS performance overlay measures without allocating on the emulation thread', () => {
-  assert.match(session, /dsPerf\?\.onSlice\(\n\s*framesThisSlice, totalWorkNs, hiddenCatchUpFrame,\n\s*framePacer\.reanchorCount \+ \(vsyncPacer\?\.reanchorCount \?: 0L\)/);
+  assert.match(session, /dsPerf\?\.onSlice\(\n\s*framesThisSlice, totalWorkNs, hiddenCatchUpFrame,\n\s*framePacer\.reanchorCount \+ \(vsyncPacer\?\.reanchorCount \?: 0L\),\n\s*waitNs = presentWaitNs \+ nextVsyncWaitNs/);
+  assert.match(session, /System\.nanoTime\(\) - workStartedNs - presentWaitNs/);
   assert.match(pacer, /reanchorCount\+\+/);
   const monitor = /internal class DsPerfMonitor[\s\S]*?\n}\n/.exec(perf)[0];
   assert.doesNotMatch(monitor, /String|format|buildString|listOf|arrayOf/);

@@ -25,7 +25,7 @@ test('native-speed pacing re-anchors after a substantial hitch instead of burst-
 });
 
 test('Android performance hints include audio and gameplay bookkeeping in the reported frame cost', () => {
-  assert.match(session, /val totalWorkNs = \(System\.nanoTime\(\) - workStartedNs\)/);
+  assert.match(session, /val totalWorkNs = \(System\.nanoTime\(\) - workStartedNs - presentWaitNs\)/);
   assert.match(session, /performanceHints\.report\([\s\S]*actualWorkNs = totalWorkNs/);
 });
 

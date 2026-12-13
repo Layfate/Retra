@@ -106,10 +106,6 @@ function applyRomHeroBackground(romId, url){
   }
 }
 
-function triggerBackgroundChange(){
-  bgFileInput.click();
-}
-
 function triggerCoverChange(){
   coverFileInput.click();
 }
@@ -204,43 +200,11 @@ romRenameInput?.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeRomRenameModal();
 });
 
-menuChangeBgBtn?.addEventListener('click', (event) => {
-  event.preventDefault();
-  event.stopPropagation();
-  setRomOverflowOpen(false);
-  triggerBackgroundChange();
-});
 menuChangeCoverBtn?.addEventListener('click', (event) => {
   event.preventDefault();
   event.stopPropagation();
   setRomOverflowOpen(false);
   triggerCoverChange();
-});
-
-bgFileInput.addEventListener('change', async () => {
-  const file = bgFileInput.files && bgFileInput.files[0];
-  const romId = String(currentRomCard?.dataset?.romId || '');
-  if (!file || !romId) {
-    bgFileInput.value = '';
-    return;
-  }
-  try {
-    const dataUrl = await prepareRomImageDataUrl(file, 'background');
-    if (saveNativeRomMedia(romId, 'background', dataUrl)) {
-      applyRomHeroBackground(romId, getNativeRomMediaUrl(romId, 'background') || dataUrl);
-      showToast('Background saved permanently');
-    } else if (!hasNativeRomMediaBridge()) {
-      // Browser preview build: there is no native storage to save into.
-      applyRomHeroBackground(romId, dataUrl);
-      showToast('Background updated');
-    } else {
-      showToast('Could not save background');
-    }
-  } catch (_) {
-    showToast('Could not read background');
-  } finally {
-    bgFileInput.value = '';
-  }
 });
 
 coverFileInput.addEventListener('change', async () => {

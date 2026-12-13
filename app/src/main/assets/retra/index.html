@@ -83,13 +83,9 @@
 <svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"></path></svg>
 <span>Edit name</span>
 </button>
-<button class="rom-overflow-item" id="menuChangeBgBtn" type="button">
-<svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect height="18" rx="2" ry="2" width="18" x="3" y="3"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15l-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></g></svg>
-<span>Change background</span>
-</button>
 <button class="rom-overflow-item" id="menuChangeCoverBtn" type="button">
 <svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h6m-3-3v6m2 3.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"></path><path d="m21 15l-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path><circle cx="9" cy="9" r="2"></circle></g></svg>
-<span>Change Cover</span>
+<span>Change cover</span>
 </button>
 </div>
 </div>
@@ -137,7 +133,6 @@
 </div>
 <div class="entry-list" id="detailEntries"></div>
 </div>
-<input accept="image/*" hidden="" id="bgFileInput" type="file"/>
 <input accept="image/*" hidden="" id="coverFileInput" type="file"/>
 </section>
 <div class="sheet-backdrop" id="romFilterSheetBackdrop">
@@ -422,24 +417,25 @@
 </div>
 </section>
 <section class="stats-section">
-<h3>Systems</h3>
-<div class="stats-panel stats-systems">
-<div aria-label="Games by system" class="stats-system-bar" id="statSystemBar" role="img">
-<span class="system-gba" id="statGbaBar"></span><span class="system-gbc" id="statGbcBar"></span><span class="system-gb" id="statGbBar"></span>
-</div>
-<div class="stats-system-legend">
-<div class="stats-system-item"><i class="system-gba"></i><span>GBA</span><strong id="statGbaCount">0</strong></div>
-<div class="stats-system-item"><i class="system-gbc"></i><span>GBC</span><strong id="statGbcCount">0</strong></div>
-<div class="stats-system-item"><i class="system-gb"></i><span>GB</span><strong id="statGbCount">0</strong></div>
-</div>
-</div>
-</section>
-<section class="stats-section">
 <h3>Saves</h3>
 <div class="stats-panel stats-panel-three compact-stats">
 <div class="stats-metric"><strong id="statSaveStateCount">0</strong><span>Save states</span></div>
 <div class="stats-metric"><strong id="statBatterySaveCount">0</strong><span>Battery saves</span></div>
 <div class="stats-metric"><strong id="statBackupCount">0</strong><span>Backups</span></div>
+</div>
+</section>
+<section class="stats-section">
+<h3>Systems</h3>
+<div class="stats-panel stats-systems">
+<div aria-label="Games by system" class="stats-system-bar" id="statSystemBar" role="img">
+<span class="system-nds" id="statNdsBar"></span><span class="system-gba" id="statGbaBar"></span><span class="system-gbc" id="statGbcBar"></span><span class="system-gb" id="statGbBar"></span>
+</div>
+<div class="stats-system-legend">
+<div class="stats-system-item"><i class="system-nds"></i><span>Nintendo DS</span><strong id="statNdsCount">0</strong></div>
+<div class="stats-system-item"><i class="system-gba"></i><span>Game Boy Advance</span><strong id="statGbaCount">0</strong></div>
+<div class="stats-system-item"><i class="system-gbc"></i><span>Game Boy Color</span><strong id="statGbcCount">0</strong></div>
+<div class="stats-system-item"><i class="system-gb"></i><span>Game Boy</span><strong id="statGbCount">0</strong></div>
+</div>
 </div>
 </section>
 <section class="stats-section">
@@ -471,10 +467,10 @@
 <div class="about-panel">
 <img alt="Retra logo" class="about-logo" src="assets/branding/retra-logo.png"/>
 <h3>Retra</h3>
-<p class="about-version" data-retra-version-label="">Retra v1.3.5</p>
+<p class="about-version" data-retra-version-label="">Retra v1.4.0</p>
 <div class="about-update-list">
 <div class="about-update-row about-version-row">
-<div><strong>Version</strong><span data-retra-version-detail="">Stable 1.3.5</span></div>
+<div><strong>Version</strong><span data-retra-version-detail="">Stable 1.4.0</span></div>
 </div>
 <button class="about-update-row about-update-button" data-check-updates="" type="button">
 <div><strong>Check for updates</strong><span data-update-status="">Automatically checked in the background</span></div>

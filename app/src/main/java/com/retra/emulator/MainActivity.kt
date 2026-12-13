@@ -67,8 +67,6 @@ class MainActivity : AppCompatActivity() {
         internal const val ROM_PATCHING_PREF = "rom_patching_v1"
         internal const val ENABLE_CHEATS_PREF = "enable_cheats_v1"
         internal const val CONFIRM_CLOSE_RESET_PREF = "confirm_close_reset_v1"
-        internal const val CONTROLLER_HAPTICS_PREF = "controller_haptics_v1"
-        internal const val CONTROLLER_HAPTIC_STRENGTH_PREF = "controller_haptic_strength_v1"
         internal const val FULLSCREEN_PREF = "fullscreen_mode_v1"
         internal const val IMMERSIVE_PREF = "immersive_mode_v1"
         internal const val STRETCH_TO_FIT_PREF = "stretch_to_fit_v1"
@@ -221,15 +219,6 @@ class MainActivity : AppCompatActivity() {
     internal val prefs: RetraPreferences by lazy {
         RetraPreferences(this)
     }
-
-    private val controllerFeedbackDelegate = lazy {
-        ControllerFeedbackManager(
-            context = this,
-            hapticsEnabled = { prefs.getBoolean(CONTROLLER_HAPTICS_PREF, true) },
-            hapticStrength = { prefs.getInt(CONTROLLER_HAPTIC_STRENGTH_PREF, ControllerFeedbackManager.HAPTIC_STRENGTH_DEFAULT) }
-        )
-    }
-    internal val controllerFeedback: ControllerFeedbackManager by controllerFeedbackDelegate
 
     internal val audioController: AudioController by lazy {
         AudioController(
@@ -928,7 +917,6 @@ class MainActivity : AppCompatActivity() {
         gameplayMenuDialog = null
         stopEmulation()
         audioController.release()
-        if (controllerFeedbackDelegate.isInitialized()) controllerFeedback.release()
         if (romLoaded) {
             shutdownCore()
             commitActiveWorkingSaves()

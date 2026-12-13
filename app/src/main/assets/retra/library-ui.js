@@ -244,24 +244,23 @@ function setStatisticValue(id, value){
 }
 
 function updateLibraryStats(){
-  const counts = {
-    GBA: libraryRoms.filter(rom => rom.system === 'GBA').length,
-    GBC: libraryRoms.filter(rom => rom.system === 'GBC').length,
-    GB: libraryRoms.filter(rom => rom.system === 'GB').length
-  };
+  const systems = [['NDS', 'Nds', 'Nintendo DS'], ['GBA', 'Gba', 'GBA'], ['GBC', 'Gbc', 'GBC'], ['GB', 'Gb', 'GB']];
+  const counts = {};
+  systems.forEach(([system]) => { counts[system] = libraryRoms.filter(rom => rom.system === system).length; });
   setStatisticValue('statLibraryCount', libraryRoms.length);
-  setStatisticValue('statGbaCount', counts.GBA);
-  setStatisticValue('statGbcCount', counts.GBC);
-  setStatisticValue('statGbCount', counts.GB);
-  const total = counts.GBA + counts.GBC + counts.GB;
-  [['statGbaBar', counts.GBA], ['statGbcBar', counts.GBC], ['statGbBar', counts.GB]].forEach(([id, count]) => {
-    const bar = document.getElementById(id);
-    if (bar) bar.style.flexGrow = String(total ? count : 0);
+  const total = systems.reduce((sum, [system]) => sum + counts[system], 0);
+  systems.forEach(([system, id]) => {
+    setStatisticValue(`stat${id}Count`, counts[system]);
+    const bar = document.getElementById(`stat${id}Bar`);
+    if (bar) bar.style.flexGrow = String(total ? counts[system] : 0);
+    // A system with no games stays out of the legend, unless the library is empty.
+    const item = document.getElementById(`stat${id}Count`)?.closest('.stats-system-item');
+    if (item) item.hidden = Boolean(total) && !counts[system];
   });
   const systemBar = document.getElementById('statSystemBar');
   if (systemBar) {
     systemBar.classList.toggle('empty', !total);
-    systemBar.setAttribute('aria-label', `Games by system: GBA ${counts.GBA}, GBC ${counts.GBC}, GB ${counts.GB}`);
+    systemBar.setAttribute('aria-label', `Games by system: ${systems.map(([system, , name]) => `${name} ${counts[system]}`).join(', ')}`);
   }
 }
 
@@ -997,7 +996,8 @@ function openRomDetail(card){
   detailDescription.textContent = '';
   detailDescription.hidden = true;
 
-  detailCover.src = coverSrc;
+  // No cover yet: the plain Retra mark instead of an empty box.
+  detailCover.src = coverSrc || 'assets/branding/retra-logo.png';
   detailCover.alt = coverSrc ? `${data.title || 'ROM'} cover` : '';
   detailCover.hidden = !coverSrc;
   const detailCoverWrap = detailCover.closest('.rom-cover');
