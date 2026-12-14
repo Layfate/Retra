@@ -91,7 +91,7 @@
       "gameType": "romhack",
       "genre": "Fire Emblem",
       "year": "2020",
-      "updatedAt": 1795407234972,
+      "updatedAt": 1797217214008,
       "description": "Base game: Fire Emblem: The Sacred Stones.",
       "cover": "https://feuniverse.us/uploads/default/original/3X/3/5/35b14501ea827b53284364c78dc790f4e16548ad.png",
       "website": "https://feuniverse.us/t/fe-9-10-remake-completed-rebuild-fe9-10-in-gba-use-fe8-translation-hiring/10243"
@@ -127,7 +127,7 @@
       "gameType": "romhack",
       "genre": "Fire Emblem",
       "year": "2024",
-      "updatedAt": 1790556638816,
+      "updatedAt": 1796877776197,
       "description": "Base game: Fire Emblem: The Binding Blade.",
       "cover": "https://feuniverse.us/uploads/default/original/3X/6/9/6927a760ab15b6a07032ea15f06b1630af92c967.png",
       "website": "https://feuniverse.us/t/fe6-complete-fire-emblem-the-second-scouring-v4-0/27278"
@@ -881,7 +881,7 @@
       "gameType": "romhack",
       "genre": "Fire Emblem",
       "year": "2025",
-      "updatedAt": 1795908178151,
+      "updatedAt": 1796711337853,
       "description": "Base game: Fire Emblem: The Sacred Stones.",
       "cover": "https://feuniverse.us/uploads/default/optimized/3X/c/4/c41b4d3d4294121913c8cc9d24436f73b0b1a6fb_2_1024x680.jpeg",
       "website": "https://feuniverse.us/t/fe8-complete-the-shadow-of-dawn-v1-4-09-05-2025/33523"
@@ -897,6 +897,18 @@
       "description": "Base game: Fire Emblem: The Sacred Stones.",
       "cover": "https://feuniverse.us/uploads/default/original/3X/9/9/99b66dab34277e01282ac8a3e1edb18e6aea4102.png",
       "website": "https://feuniverse.us/t/fe8-complete-thief-emblem-8-the-stolen-stones-every-class-can-steal/34354"
+    },
+    {
+      "id": "38490",
+      "title": "[FE8] [COMPLETE] W2FR - War On Two Fronts Remake (V1.04 Release)",
+      "platform": "GBA",
+      "gameType": "romhack",
+      "genre": "Fire Emblem",
+      "year": "2026",
+      "updatedAt": 1797273724029,
+      "description": "Base game: Fire Emblem: The Sacred Stones.",
+      "cover": "https://feuniverse.us/uploads/default/original/3X/8/2/821e1ed387f04128a2fc25aa4aa352fc9936d552.png",
+      "website": "https://feuniverse.us/t/fe8-complete-w2fr-war-on-two-fronts-remake-v1-04-release/38490"
     },
     {
       "id": "25249",
@@ -1036,7 +1048,7 @@
       "gameType": "romhack",
       "genre": "Fire Emblem",
       "year": "2021",
-      "updatedAt": 1795310328627,
+      "updatedAt": 1797018680954,
       "description": "Base game: Fire Emblem: The Sacred Stones.",
       "cover": "https://feuniverse.us/uploads/default/original/3X/2/7/2747e29619d72654020bed03fbb584b7b5dcaa46.png",
       "website": "https://feuniverse.us/t/fe8-cerulean-crescent-31-chapters-complete-2-0-update-release-the-birds/13666"
@@ -1180,7 +1192,7 @@
       "gameType": "romhack",
       "genre": "Fire Emblem",
       "year": "2024",
-      "updatedAt": 1796244771817,
+      "updatedAt": 1797089980603,
       "description": "Base game: Fire Emblem: The Sacred Stones.",
       "cover": "https://feuniverse.us/uploads/default/original/3X/e/1/e11fdbb88ff7d8bfe9599ab3e4fe3b8c6a07887b.png",
       "website": "https://feuniverse.us/t/fe8-fire-emblem-advance-homecoming-complete/28945"
@@ -1299,7 +1311,7 @@
       "gameType": "romhack",
       "genre": "Fire Emblem",
       "year": "2022",
-      "updatedAt": 1796596333480,
+      "updatedAt": 1797165068837,
       "description": "Base game: Fire Emblem: The Sacred Stones.",
       "cover": "https://feuniverse.us/uploads/default/original/3X/3/a/3a39b35b23e5e9970e876eab6f253814ad2e6422.png",
       "website": "https://feuniverse.us/t/fe8-fire-emblem-the-morrows-golden-country-complete/16284"
@@ -1311,7 +1323,7 @@
       "gameType": "romhack",
       "genre": "Fire Emblem",
       "year": "2026",
-      "updatedAt": 1796586020825,
+      "updatedAt": 1797269383591,
       "description": "Base game: Fire Emblem: The Sacred Stones.",
       "cover": "https://feuniverse.us/uploads/default/optimized/3X/f/e/feef8fb4db56bbfeece8047cf36c538cba455d45_2_1024x682.jpeg",
       "website": "https://feuniverse.us/t/fe8-fire-emblem-the-sacred-heir-what-if-ephraim-didnt-exist-in-fe8/38204"
@@ -1407,7 +1419,7 @@
       "gameType": "romhack",
       "genre": "Fire Emblem",
       "year": "2018",
-      "updatedAt": 1795115660506,
+      "updatedAt": 1796857552369,
       "description": "Base game: Fire Emblem: The Sacred Stones.",
       "cover": "https://feuniverse.us/uploads/default/optimized/3X/1/5/15e9dabb86823588b567827c8d241b09a6cdbf72_2_1024x615.jpeg",
       "website": "https://feuniverse.us/t/fe8-sacred-echoes-v1-1-complete/4523"
@@ -2499,15 +2511,15 @@
     },
     {
       "id": "5553",
-      "title": "Fire Emblem: Illuminated (31 Mainline Chapters - Complete) [v1.23 Now Available!]",
+      "title": "Fire Emblem: Illuminated (31 Mainline Chapters - Complete) [v1.24 Now Available!]",
       "platform": "GBA",
       "gameType": "romhack",
       "genre": "Fire Emblem",
       "year": "2019",
-      "updatedAt": 1796443255121,
+      "updatedAt": 1797248459435,
       "description": "Base game: Fire Emblem: The Sacred Stones.",
       "cover": "https://feuniverse.us/uploads/default/optimized/3X/5/5/5572ee08b22082313a1733f5ccb4e371b9ebcba4_2_1024x675.png",
-      "website": "https://feuniverse.us/t/fire-emblem-illuminated-31-mainline-chapters-complete-v1-23-now-available/5553"
+      "website": "https://feuniverse.us/t/fire-emblem-illuminated-31-mainline-chapters-complete-v1-24-now-available/5553"
     },
     {
       "id": "20754",
@@ -2575,7 +2587,7 @@
       "gameType": "romhack",
       "genre": "Fire Emblem",
       "year": "2023",
-      "updatedAt": 1796633673158,
+      "updatedAt": 1796668165356,
       "description": "Base game: Fire Emblem: The Sacred Stones.",
       "cover": "https://feuniverse.us/uploads/default/original/3X/3/3/330937b209ecce16a0c2872ffc2141d9c7e0bd43.png",
       "website": "https://feuniverse.us/t/fire-emblem-the-binding-blade-remake-fe6-in-fe8-complete/18883"
@@ -2599,7 +2611,7 @@
       "gameType": "romhack",
       "genre": "Fire Emblem",
       "year": "2026",
-      "updatedAt": 1796404598417,
+      "updatedAt": 1796904442106,
       "description": "Base game: Fire Emblem: The Sacred Stones.",
       "cover": "https://feuniverse.us/uploads/default/optimized/3X/c/e/ce6f188b24d59c1fdbfb7609e99b1bd8b2707fa3_2_1024x682.png",
       "website": "https://feuniverse.us/t/fire-emblem-the-cursed-corsair-fe8-complete/37769"
@@ -2898,7 +2910,7 @@
       "gameType": "romhack",
       "genre": "Fire Emblem",
       "year": "2025",
-      "updatedAt": 1795601464772,
+      "updatedAt": 1797254990292,
       "description": "Base game: Fire Emblem: The Sacred Stones.",
       "cover": "https://feuniverse.us/uploads/default/original/3X/2/2/222e9be0cdcee3682c42637ece882505a86d2f3f.png",
       "website": "https://feuniverse.us/t/the-hag-in-white-complete/31606"

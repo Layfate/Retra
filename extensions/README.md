@@ -10,7 +10,7 @@ https://raw.githubusercontent.com/Layfate/Retra/main/extensions/index.json
 
 Each website is its own extension. Install the ones you want under **Browse → Extensions**; their GB, GBC and GBA sources then appear in **Sources**, where you can open and search them. Sites with Nintendo DS games also have a separate **DS** extension (for example *PokéHarbor DS*), which needs a Retra version with Nintendo DS support.
 
-- **FE Universe**: GBA: 251 ROM hacks with cover art, plus website search and downloads into Library
+- **FE Universe**: GBA: 252 ROM hacks with cover art, plus website search and downloads into Library
 - **GameBrew**: GBA: 81 ROM hacks with cover art, plus website search and downloads into Library
 - **Hackdex**: GB, GBC, GBA: website source, searched and downloaded in Retra's in-app browser
 - **Operation iDroid**: GBC, GBA: 109 ROM hacks with cover art, plus website search and downloads into Library
@@ -18,7 +18,7 @@ Each website is its own extension. Install the ones you want under **Browse → 
 - **PokéCoders**: GBC, GBA: 170 ROM hacks with cover art, plus website search and downloads into Library
 - **PokéCoders DS**: NDS: 16 ROM hacks with cover art, plus website search and downloads into Library
 - **PokéCommunity**: GB, GBC, GBA: website source, searched and downloaded in Retra's in-app browser
-- **PokéHarbor**: GBC, GBA: 1,178 ROM hacks with cover art, plus website search and downloads into Library
+- **PokéHarbor**: GBC, GBA: 1,180 ROM hacks with cover art, plus website search and downloads into Library
 - **PokéHarbor DS**: NDS: 102 ROM hacks with cover art, plus website search and downloads into Library
 - **PokéMerald**: GBC, GBA: 169 ROM hacks with cover art, plus website search and downloads into Library
 - **PokéMerald DS**: NDS: 27 ROM hacks with cover art, plus website search and downloads into Library

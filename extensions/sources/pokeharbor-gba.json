@@ -1058,6 +1058,17 @@
       "website": "https://www.pokeharbor.com/2022/02/pokemon-battle-labyrinth/"
     },
     {
+      "id": "77678",
+      "title": "Pokemon Battle Labyrinth",
+      "platform": "GBA",
+      "gameType": "romhack",
+      "genre": "Pokémon",
+      "updatedAt": 1797102387000,
+      "description": "Download Pokemon Battle Labyrinth GBA. It’s a challenging dungeon crawler ROM hack with resource management, difficult bosses, and Pokemon from all 9 gens!",
+      "cover": "https://www.pokeharbor.com/wp-content/uploads/2026/12/Pokemon-Battle-Labyrinth-768x512.png",
+      "website": "https://www.pokeharbor.com/2026/12/pokemon-battle-labyrinth-2/"
+    },
+    {
       "id": "2939",
       "title": "Pokemon Battle Ultimate",
       "platform": "GBA",
@@ -3119,7 +3130,7 @@
       "platform": "GBA",
       "gameType": "romhack",
       "genre": "Pokémon",
-      "updatedAt": 1779209671000,
+      "updatedAt": 1797121071000,
       "description": "Download Pokemon Emerald Azure. It’s a ROM hack of Pokemon Emerald that introduces a completely new story, along with new locations, NPCs, and Gym challenges.",
       "cover": "https://www.pokeharbor.com/wp-content/uploads/2026/03/Pokemon-Emerald-Azure-GBA.webp",
       "website": "https://www.pokeharbor.com/2026/03/pokemon-emerald-azure/"
@@ -5939,6 +5950,17 @@
       "description": "Download Pre-Patched Pokemon Johto League Showdown GBA Rom. In this game, you will take the role of Ash Ketchum – the trainer who doesn’t grow up (literally).",
       "cover": "https://www.pokeharbor.com/wp-content/uploads/2021/08/Pokemon_Johto_League_Showdown_01.png",
       "website": "https://www.pokeharbor.com/2021/08/pokemon-johto-league-showdown/"
+    },
+    {
+      "id": "77381",
+      "title": "Pokemon Journey",
+      "platform": "GBA",
+      "gameType": "romhack",
+      "genre": "Pokémon",
+      "updatedAt": 1796770860000,
+      "description": "Download Pokemon Journey GBA. It’s an open-world take on Fire Red focused on replayability, QoL, and letting you build your own journey however you want.",
+      "cover": "https://www.pokeharbor.com/wp-content/uploads/2026/12/Pokemon-Journey-GBA-768x513.png",
+      "website": "https://www.pokeharbor.com/2026/12/pokemon-journey/"
     },
     {
       "id": "4387",
