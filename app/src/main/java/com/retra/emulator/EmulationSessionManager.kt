@@ -238,6 +238,11 @@ internal fun MainActivity.startEmulation() {
         val vsyncClock = if (currentPlatform == PLATFORM_DS) VsyncClock().also { it.start() } else null
         val vsyncPacer = vsyncClock?.let { VsyncFramePacer(frameTimeNs, it) }
         var vsyncLocked = false
+        // DS: frames per display slot at every speed (see DsFrameSchedule), and
+        // the speed the game really runs at, shown instead of the chosen one.
+        val dsSchedule = if (currentPlatform == PLATFORM_DS) DsFrameSchedule() else null
+        val dsSpeedMeter = if (currentPlatform == PLATFORM_DS) EmulationSpeedMeter(frameTimeNs) else null
+        val dsSlotFit = DsSlotFit()
         var frameNotBeforeNs = 0L
         // DS overlay: the oldest input read by frames not shown yet (see DsInputProbe).
         var frameInputNs = 0L
@@ -259,7 +264,10 @@ internal fun MainActivity.startEmulation() {
         val normalPrecisionWindow = EmulationFramePacer.precisionWindowForProfile(cpuProfile)
         framePacer.reset()
         turboGovernor.reset()
-        performanceHints.start(frameTimeNs)
+        performanceHints.start(
+            frameTimeNs,
+            if (currentPlatform == PLATFORM_DS) runCatching { DsNative.dsWorkerThreadIds() }.getOrDefault(IntArray(0)) else IntArray(0)
+        )
 
         // Automatic turbo renderer frameskip made the core advance correctly while
         // leaving an old framebuffer visible. That looked like dragging/low FPS.
@@ -289,10 +297,17 @@ internal fun MainActivity.startEmulation() {
             if (kotlin.math.abs(speed - lastSpeed) > 0.0001) {
                 pacedSpeed = if (turbo && dsSpeed != null) dsSpeed.begin(speed) else speed
                 dsState.reachedSpeed = 0.0
+                dsSpeedMeter?.reset()
+                dsSchedule?.reset(pacedSpeed)
+                dsSlotFit.reset()
                 framePacer.reset()
                 vsyncPacer?.reset()
-                // Speed Mode is never display-locked: no 0.29% audio nudge, no VSync gate.
+                // Resynchronize the display pacing at once: the first slot at the
+                // new speed runs now, unlocked and never hidden, and the next one
+                // starts on a VSync with the new schedule.
                 vsyncLocked = false
+                behindSchedule = false
+                hiddenInARow = 0
                 dsState.perf.lockedHz = 0.0
                 frameNotBeforeNs = 0L
                 turboGovernor.reset()
@@ -328,14 +343,18 @@ internal fun MainActivity.startEmulation() {
                 lastSpeed = speed
             }
 
-            val framesThisSlice = if (turbo) {
+            val framesThisSlice = when {
+                // DS on a display-locked slot: the integer schedule, at any speed
+                // (1x is always 1; slow motion has slots that run nothing).
+                dsSchedule != null && vsyncLocked -> dsSchedule.nextFrames()
                 // Fractional batching removes the slow cadence beat caused by
                 // rounding every 60/120 Hz slice to one fixed integer size. The
                 // cumulative governor still owns the exact 2x/4x/8x/16x speed.
-                turboSlicePlanner.nextFrames()
-            } else {
-                1
+                turbo -> turboSlicePlanner.nextFrames()
+                else -> 1
             }
+            // A slow-motion slot that only waits: nothing runs, nothing is drawn.
+            val idleSlot = framesThisSlice == 0
             val sliceCadenceNs = TurboFramePolicy.sliceCadenceNs(
                 speed = pacedSpeed,
                 frameTimeNs = frameTimeNs,
@@ -345,13 +364,15 @@ internal fun MainActivity.startEmulation() {
             // A DS frame that is behind schedule runs without being drawn (no HD
             // compose/readback, no copy to the screen), at most two in a row so
             // the picture keeps moving while the game catches up.
-            val hiddenCatchUpFrame = !turbo && behindSchedule && hiddenInARow < DS_MAX_HIDDEN_IN_A_ROW
+            val hiddenCatchUpFrame = !turbo && !idleSlot && behindSchedule && hiddenInARow < DS_MAX_HIDDEN_IN_A_ROW
             hiddenInARow = if (hiddenCatchUpFrame) hiddenInARow + 1 else 0
             behindSchedule = false
 
             if (measureDs) DsInputProbe.takeSampled().let { if (frameInputNs == 0L) frameInputNs = it }
             val workStartedNs = System.nanoTime()
-            val successful = if (turbo) {
+            val successful = if (idleSlot) {
+                true
+            } else if (turbo) {
                 // Hidden frames stay entirely native. Only the final state of this
                 // display-sized slice crosses JNI, matching mature emulator designs.
                 runTurboSlice(
@@ -374,7 +395,7 @@ internal fun MainActivity.startEmulation() {
                 // DS: where the frame went. HD frames on the GPU are already in the
                 // game view's SurfaceTexture; a frame the core skipped is not shown.
                 val dsFrame = if (currentPlatform == PLATFORM_DS) DsNative.dsLastFrame() else DsNative.FRAME_PIXELS
-                if (!hiddenCatchUpFrame && dsFrame != DsNative.FRAME_NONE) {
+                if (!hiddenCatchUpFrame && !idleSlot && dsFrame != DsNative.FRAME_NONE) {
                     framePublishResult.external = dsFrame == DsNative.FRAME_SURFACE
                     gameplayFrameMailbox.publishLatest(framePixels, framePublishResult)
                     framePixels = framePublishResult.producerBuffer
@@ -414,53 +435,64 @@ internal fun MainActivity.startEmulation() {
             }
 
             val totalWorkNs = (System.nanoTime() - workStartedNs - presentWaitNs).coerceAtLeast(coreWorkNs)
-            performanceHints.report(
+            // A display-locked DS slot must finish within one frame time at every
+            // speed (slow motion too), so ask Android for that, not the cadence.
+            if (!idleSlot) performanceHints.report(
                 actualWorkNs = totalWorkNs,
-                desiredTargetNs = sliceCadenceNs
+                desiredTargetNs = if (vsyncLocked && dsSchedule != null) frameTimeNs else sliceCadenceNs
             )
 
             var nextVsyncWaitNs = 0L
-            if (turbo && successful) {
+            if (successful && !turbo && !hiddenCatchUpFrame && !idleSlot) dsSpeed?.onNormalFrame(totalWorkNs)
+            if (successful) dsSpeedMeter?.let {
+                it.onFrames(framesThisSlice)
+                dsState.reachedSpeed = it.speed
+            }
+            if (turbo && successful && vsyncLocked) dsSlotFit.onSlot(totalWorkNs, 1e9 / vsyncPacer!!.lockedHz)
+            // DS follows the display at every speed (DsFrameSchedule), so no
+            // frame is ever shown twice by two clocks drifting apart. Speed Mode
+            // leaves the display clock once the phone cannot hold the chosen
+            // speed, or its slots no longer fit (DsSlotFit): then it runs on
+            // the wall-clock governor.
+            val lockNow = vsyncPacer != null && !(turbo && (dsSpeed?.phoneLimited == true || !dsSlotFit.fits)) && vsyncPacer.refreshLock()
+            val vsyncResult = if (lockNow) {
+                val waitStartedNs = if (measureDs) System.nanoTime() else 0L
+                val result = vsyncPacer!!.waitForNext(DS_CATCH_UP_FRAMES)
+                if (measureDs) nextVsyncWaitNs = System.nanoTime() - waitStartedNs
+                result
+            } else {
+                VsyncFramePacer.STALLED
+            }
+            vsyncLocked = lockNow && vsyncResult != VsyncFramePacer.STALLED
+            dsState.perf.lockedHz = if (vsyncLocked) vsyncPacer!!.lockedHz else 0.0
+            if (vsyncLocked) {
+                behindSchedule = vsyncResult == VsyncFramePacer.BEHIND
+                frameNotBeforeNs = vsyncPacer!!.presentNotBeforeNs()
+                // Keep the fallback clocks current so a switch back is seamless.
+                framePacer.reset()
+                turboGovernor.reset()
+            } else if (turbo && successful) {
+                frameNotBeforeNs = 0L
                 // Exact cumulative wall-clock timing remains separate from rendering.
                 // If a device cannot sustain the selected multiplier, waiting reaches
                 // zero and the core runs flat-out; presentation still stays ordered.
                 turboGovernor.onBatchComplete(pacedSpeed, framesThisSlice)
-                val dsSpeedChanged = dsSpeed != null && dsSpeed.onSlice(speed, framesThisSlice, totalWorkNs)
-                if (dsSpeed != null) dsState.reachedSpeed = dsSpeed.reachedSpeed
-                if (dsSpeedChanged && dsSpeed != null) {
-                    // Replan short slices for the new DS speed so each one still
-                    // fits a display refresh and input stays responsive.
-                    pacedSpeed = dsSpeed.effectiveSpeed
-                    turboSlicePlanner.reset(pacedSpeed, frameTimeNs, turboSliceHz(speed))
-                    turboGovernor.reset()
-                }
             } else {
-                if (successful && !hiddenCatchUpFrame) dsSpeed?.onNormalFrame(totalWorkNs)
-                val lockNow = vsyncPacer != null && EmulationSpeedPolicy.isNormal(speed) && vsyncPacer.refreshLock()
-                val vsyncResult = if (lockNow) {
-                    val waitStartedNs = if (measureDs) System.nanoTime() else 0L
-                    val result = vsyncPacer!!.waitForNext(DS_CATCH_UP_FRAMES)
-                    if (measureDs) nextVsyncWaitNs = System.nanoTime() - waitStartedNs
-                    result
-                } else {
-                    VsyncFramePacer.STALLED
-                }
-                vsyncLocked = lockNow && vsyncResult != VsyncFramePacer.STALLED
-                dsState.perf.lockedHz = if (vsyncLocked) vsyncPacer!!.lockedHz else 0.0
-                if (vsyncLocked) {
-                    behindSchedule = vsyncResult == VsyncFramePacer.BEHIND
-                    frameNotBeforeNs = vsyncPacer!!.presentNotBeforeNs()
-                    // Keep the fallback clock current so a switch back is seamless.
-                    framePacer.reset()
-                } else {
-                    frameNotBeforeNs = 0L
-                    behindSchedule = framePacer.waitForNext(
-                        sliceCadenceNs,
-                        TurboFramePolicy.precisionWindowNs(speed, normalPrecisionWindow)
-                    )
-                }
+                frameNotBeforeNs = 0L
+                behindSchedule = framePacer.waitForNext(
+                    sliceCadenceNs,
+                    TurboFramePolicy.precisionWindowNs(speed, normalPrecisionWindow)
+                )
             }
-            if (successful) {
+            if (turbo && successful && dsSpeed != null && dsSpeed.onSlice(speed, framesThisSlice, totalWorkNs)) {
+                // Replan for the new DS speed so each slot (or slice) still fits
+                // a display refresh and input stays responsive.
+                pacedSpeed = dsSpeed.effectiveSpeed
+                turboSlicePlanner.reset(pacedSpeed, frameTimeNs, turboSliceHz(speed))
+                dsSchedule?.reset(pacedSpeed)
+                turboGovernor.reset()
+            }
+            if (successful && !idleSlot) {
                 dsPerf?.onSlice(
                     framesThisSlice, totalWorkNs, hiddenCatchUpFrame,
                     framePacer.reanchorCount + (vsyncPacer?.reanchorCount ?: 0L),

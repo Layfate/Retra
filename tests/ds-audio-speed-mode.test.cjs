@@ -78,7 +78,7 @@ test('DS at 1x catches up on late frames hidden instead of dropping time', () =>
   assert.match(pacer, /fun waitForNext\(frameDurationNanos: Long, precisionWindowNanos: Long\): Boolean/);
   assert.match(pacer, /if \(remaining <= -frameDurationNanos\) return true/);
   assert.match(session, /if \(currentPlatform == PLATFORM_DS\) framePacer\.catchUpFrames = DS_CATCH_UP_FRAMES/);
-  assert.match(session, /val hiddenCatchUpFrame = !turbo && behindSchedule && hiddenInARow < DS_MAX_HIDDEN_IN_A_ROW/);
+  assert.match(session, /val hiddenCatchUpFrame = !turbo && !idleSlot && behindSchedule && hiddenInARow < DS_MAX_HIDDEN_IN_A_ROW/);
   assert.match(session, /\} else if \(hiddenCatchUpFrame\) \{\n\s*runFrameNoVideo\(\)/);
   assert.match(session, /behindSchedule = framePacer\.waitForNext\(/);
 });
@@ -109,7 +109,8 @@ test('DS Speed Mode skips drawing hidden frames and takes the GL context once pe
 test('the in-game menu shows the speed a DS game really reaches', () => {
   const ds = read('app/src/main/java/com/retra/emulator/DsController.kt');
   const gameplay = read('app/src/main/java/com/retra/emulator/GameplayController.kt');
-  assert.match(ds, /this phone reaches \$\{String\.format\(java\.util\.Locale\.US, "%\.1f", reached\)\}×/);
+  assert.match(ds, /val digits = if \(reached < 1\.0\) "%\.2f" else "%\.1f"/);
+  assert.match(ds, /this phone reaches \$\{String\.format\(java\.util\.Locale\.US, digits, reached\)\}×/);
   assert.match(gameplay, /else speedModeSummary\(\)/);
-  assert.match(session, /if \(dsSpeed != null\) dsState\.reachedSpeed = dsSpeed\.reachedSpeed/);
+  assert.match(session, /dsSpeedMeter\?\.let \{\s*it\.onFrames\(framesThisSlice\)\s*dsState\.reachedSpeed = it\.speed/);
 });

@@ -1,3 +1,14 @@
+## Retra v1.5.0 — Exact DS Speed Mode and smoother DS frame pacing
+
+- **New Speed Mode steps**: 0.25×, 0.5×, 1×, 1.5×, 2×, 3×, 4×, 8× and 16× (0.2× is now 0.25×). Speeds such as 0.25× and 1.5× are labelled exactly instead of rounded.
+- **DS speeds follow the display**: on 60 and 120 Hz screens, slow motion and fast-forward now start every frame on a display refresh, as 1× already did, using a fixed whole-number schedule (1.5× runs 1 then 2 frames per refresh, 0.25× one frame every 4). Pictures arrive evenly instead of drifting against the screen, and the speed never drifts over time. Every frame still runs its CPUs, timers, sound and input in full; frames that are not shown only skip drawing.
+- **Falls back when the phone can't keep up**: if the phone cannot hold the chosen speed, or a refresh's frames do not finish with time left for the GPU, Speed Mode runs on its wall-clock timing for that speed, as before. Changing speed resynchronizes the timing at once. 90 Hz screens and 1× are unchanged.
+- **Measured speed**: the in-game menu and the DS Performance overlay show the speed the game really reaches at every setting, not the one selected.
+- **Exact audio at every speed**: 1.5× and 3× audio used to run at 2× and 4×, and 0.25× was stretched 5 times; audio now matches the game's speed exactly. Fast-forward audio still never slows the game.
+- **DS rewind holds the full 15 seconds** (before, often only 5) and each snapshot is smaller and quicker: only the DS's real RAM is stored, written straight into recycled buffers, and rewinding with CPU boost on restores the machine exactly.
+- **Fewer DS frame spikes**: saving a rewind snapshot no longer resets the JIT or the clock with CPU boost on, and melonDS's 3D thread runs at a higher priority inside Android's performance session.
+- New tools: `tools/ds-host-bench` (DS frame, rewind and per-speed benchmarks on a PC) and `tools/ds-speed-sim` (Speed Mode pacing on a simulated 60/90/120 Hz screen).
+
 ## Retra v1.4.1 — Browse UI fixes
 
 - **Game details page fixed**: the developer, publisher, status and platform icons and the Add to library, Import ROM, Download and Play buttons were drawn as huge black shapes; they are small line icons again, and Play has a filled triangle.

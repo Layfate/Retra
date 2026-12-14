@@ -55,6 +55,8 @@ internal object DsNative {
     @JvmStatic external fun dsStopPresentationTiming()
     /** When the last rewind capture ran (System.nanoTime base), 0 = none yet. Lock-free. */
     @JvmStatic external fun dsLastRewindCaptureNs(): Long
+    /** Thread ids of the DS core's worker threads (melonDS's 3D renderer), for the performance hint session. */
+    @JvmStatic external fun dsWorkerThreadIds(): IntArray
 }
 
 /**
@@ -165,13 +167,15 @@ internal fun MainActivity.isDsSession(): Boolean = romLoaded && currentPlatform 
 
 /**
  * Menu summary for Speed Mode: "Currently 8×", plus the speed a DS game really
- * reaches when the phone cannot hold the chosen one ("· this phone reaches 3.2×").
+ * runs at (measured, not the choice) when the phone cannot hold the chosen one
+ * ("· this phone reaches 3.2×").
  */
 internal fun MainActivity.speedModeSummary(): String {
     val chosen = EmulationSpeedPolicy.format(activeEmulationSpeed)
     val reached = dsState.reachedSpeed
     if (!isDsSession() || reached <= 0.0 || reached >= activeEmulationSpeed * 0.95) return "Currently $chosen"
-    return "Currently $chosen · this phone reaches ${String.format(java.util.Locale.US, "%.1f", reached)}×"
+    val digits = if (reached < 1.0) "%.2f" else "%.1f"
+    return "Currently $chosen · this phone reaches ${String.format(java.util.Locale.US, digits, reached)}×"
 }
 
 internal fun MainActivity.dsLayoutFor(portrait: Boolean): Int =

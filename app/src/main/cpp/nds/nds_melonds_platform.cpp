@@ -9,6 +9,7 @@
 
 namespace retra_nds {
 void setMelonLocalDirectory(const std::string&) {}
+std::vector<int> workerThreadIds() { return {}; }
 } // namespace retra_nds
 
 #else
@@ -21,6 +22,10 @@ void setMelonLocalDirectory(const std::string&) {}
 #include <dlfcn.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#if defined(__linux__)
+#include <pthread.h>
+#include <sys/resource.h>
+#endif
 
 #include <algorithm>
 #include <chrono>
@@ -29,10 +34,19 @@ void setMelonLocalDirectory(const std::string&) {}
 #include <cstdio>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 namespace retra_nds {
 namespace {
 std::string gLocalDirectory = "/data/local/tmp";
+std::mutex gWorkersLock;
+std::vector<int> gWorkers;   // live melonDS worker threads (Linux thread ids)
+}
+
+std::vector<int> workerThreadIds()
+{
+    std::lock_guard<std::mutex> lock(gWorkersLock);
+    return gWorkers;
 }
 void setMelonLocalDirectory(const std::string& path)
 {
@@ -140,8 +154,35 @@ void Log(LogLevel level, const char* fmt, ...)
 
 // ---------------------------------------------------------------- threads
 
+// melonDS starts one thread: the software renderer's 3D thread, which draws
+// the frame's 3D scene while the emulation thread runs the CPUs and waits for
+// it at the end of the frame. It is started by whichever thread loaded the
+// game, at the default priority: it gets the emulation thread's (Android's
+// THREAD_PRIORITY_DISPLAY, -4), and its id joins the emulation thread's
+// performance hint session (workerThreadIds).
+constexpr int WORKER_NICE = -4;
+
 struct Thread { std::thread t; };
-Thread* Thread_Create(std::function<void()> func) { return new Thread{std::thread(std::move(func))}; }
+Thread* Thread_Create(std::function<void()> func)
+{
+    return new Thread{std::thread([func = std::move(func)] {
+#if defined(__linux__)
+        const int tid = static_cast<int>(gettid());
+        pthread_setname_np(pthread_self(), "Retra-DS3D");
+        setpriority(PRIO_PROCESS, static_cast<id_t>(tid), WORKER_NICE);
+        {
+            std::lock_guard<std::mutex> lock(retra_nds::gWorkersLock);
+            retra_nds::gWorkers.push_back(tid);
+        }
+#endif
+        func();
+#if defined(__linux__)
+        std::lock_guard<std::mutex> lock(retra_nds::gWorkersLock);
+        auto& workers = retra_nds::gWorkers;
+        workers.erase(std::remove(workers.begin(), workers.end(), tid), workers.end());
+#endif
+    })};
+}
 void Thread_Free(Thread* thread)
 {
     if (thread->t.joinable()) thread->t.detach();

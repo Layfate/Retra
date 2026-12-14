@@ -5,7 +5,9 @@ PokeDaisy's patches applied (third_party/patches/melonds-pokedaisy*.patch).
 The patches port melonDS's OpenGL renderer to OpenGL ES 3, add frame skipping
 for frames nobody sees, make NDS::Current a plain static, take ROMs as owned
 buffers and fix a savestate field. They come from PokeDaisy (GPL-3.0-or-later,
-https://pokedaisy.com); see THIRD_PARTY_NOTICES.md.
+https://pokedaisy.com); see THIRD_PARTY_NOTICES.md. Retra's own patch
+(melonds-retra-compact-rewind.patch) lets rewind snapshots leave out the RAM a
+DS cannot address.
 
 Re-running is safe: tracked changes in third_party/melonDS are discarded and
 the patches applied again from scratch.
@@ -27,6 +29,7 @@ PATCHES = (
     "melonds-pokedaisy.patch",
     "melonds-pokedaisy-mmap.patch",
     "melonds-pokedaisy-metal.patch",
+    "melonds-retra-compact-rewind.patch",
 )
 
 
@@ -104,7 +107,7 @@ def main() -> None:
         run(git, "apply", "--whitespace=nowarn", patch, cwd=DEST)
 
     (DEST / ".retra-melonds-revision").write_text(f"{revision}\npatches={patch_digest()}\n", encoding="utf-8")
-    print(f"melonDS ready at {revision} with {len(PATCHES)} PokeDaisy patches")
+    print(f"melonDS ready at {revision} with {len(PATCHES)} patches")
 
 
 if __name__ == "__main__":

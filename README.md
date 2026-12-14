@@ -16,7 +16,7 @@ An open-source emulator for Game Boy, Game Boy Color and Game Boy Advance on [mG
 
 ## Download
 
-<a href="https://github.com/Layfate/Retra/releases/latest"><img src="https://img.shields.io/badge/version-v1.4.1-E0457B?style=for-the-badge&amp;label=Stable&amp;labelColor=27303D" height="24" alt="Retra Stable v1.4.1" /></a>
+<a href="https://github.com/Layfate/Retra/releases/latest"><img src="https://img.shields.io/badge/version-v1.5.0-E0457B?style=for-the-badge&amp;label=Stable&amp;labelColor=27303D" height="24" alt="Retra Stable v1.5.0" /></a>
 
 *Requires Android 8.0 or higher.*
 
@@ -45,7 +45,7 @@ An open-source emulator for Game Boy, Game Boy Color and Game Boy Advance on [mG
 | | |
 |---|---|
 | **Accurate timing** | Games run at the console's native rate (59.73 fps GB/GBA, 59.83 fps DS), with even frame pacing on every display. |
-| **Exact speeds** | 0.2×, 0.5×, 2×, 4×, 8× and 16× are each held precisely. At high speeds Retra skips drawing frames, never game logic. |
+| **Exact speeds** | 0.25×, 0.5×, 1.5×, 2×, 3×, 4×, 8× and 16× are each held precisely. At high speeds Retra skips drawing frames, never game logic. |
 | **Clean audio** | A band-limited resampler with an adaptive buffer prevents crackle, and audio stays in sync when the speed changes. |
 | **GPU shaders** | RetroArch `.slang` and `.glsl` shaders are compiled on the device and run on the GPU. |
 | **Fast start** | 0.74 s from launch to first frame.\* |

@@ -185,8 +185,10 @@ test('save states name their core and cart; old melonDS states still load safely
   assert.match(load, /if \(h\.gameCode != s\.core->gameCode\(\) \|\| h\.headerCrc != s\.core->headerCrc\(\)\) \{/);
   assert.match(load, /magic == MELONDS_RAW_MAGIC && s\.core->id\(\) == CORE_MELONDS/);
   // melonDS puts the machine back when a state does not load.
-  const melonLoad = fnBody(melon, 'bool loadState(const uint8_t* data, size_t size)');
-  assert.match(melonLoad, /backup->Rewind\(false\);/);
+  // (Quick loads and rewinds share restore(): a copy taken first goes back on failure.)
+  assert.match(fnBody(melon, 'bool loadState(const uint8_t* data, size_t size)'), /return restore\(data, size, false, 1\);/);
+  const melonRestore = fnBody(melon, 'bool restore(const uint8_t* data, size_t size, bool compact, u32 stateShift)');
+  assert.match(melonRestore, /if \(!loaded\) \{[\s\S]*Savestate back\(backup_\.data\(\), static_cast<u32>\(backupLength\), false\);\s*if \(!back\.Error\) nds_->DoSavestate\(&back\);/);
   // DSperate loads into a fresh machine and swaps it in only on success.
   assert.match(fnBody(dsperate, 'bool loadState(const uint8_t* data, size_t size)'), /auto next = boot\(\);/);
 });

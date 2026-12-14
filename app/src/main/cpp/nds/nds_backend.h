@@ -101,6 +101,19 @@ public:
     virtual bool saveState(std::vector<uint8_t>& out) = 0;
     virtual bool loadState(const uint8_t* data, size_t size) = 0;
 
+    // Rewind snapshots, taken once a second on the emulation thread, so their
+    // cost lands in a frame: written into [buffer] (recycled from older
+    // snapshots, grown only when too small), [length] bytes of it used. Only
+    // loadRewind() reads one back. melonDS leaves out the main RAM a DS cannot
+    // address, a snapshot a third the size of a save state file.
+    virtual bool saveRewind(std::vector<uint8_t>& buffer, size_t& length)
+    {
+        if (!saveState(buffer)) return false;
+        length = buffer.size();
+        return length > 0;
+    }
+    virtual bool loadRewind(const uint8_t* data, size_t size) { return loadState(data, size); }
+
     virtual void setCheats(const std::vector<Cheat>& cheats) = 0;
     virtual void reset() = 0;
     virtual void setThreaded3D(bool) {}

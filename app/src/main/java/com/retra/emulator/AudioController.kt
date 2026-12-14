@@ -7,6 +7,7 @@ import android.media.AudioTrack
 import android.os.Process
 import java.util.ArrayDeque
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 /**
  * Owns Android audio output for the native emulator core.
@@ -596,7 +597,7 @@ internal class AudioController(
                     trackLevel.framesWritten += primeCount / CHANNEL_COUNT
                     trackLevel.publish(track)
 
-                    // A 0.2x frame can contain more PCM than the small startup
+                    // A 0.25x frame can contain more PCM than the small startup
                     // pre-buffer target. Keep its unwritten tail queued rather
                     // than trying to fill a paused AudioTrack beyond the target.
                     if (!fullPacket) {
@@ -982,7 +983,7 @@ internal class AudioController(
         }
     }
 
-    /** Expand 0.5x/0.2x audio with continuous stereo linear interpolation. */
+    /** Expand 0.5x/0.25x audio with continuous stereo linear interpolation. */
     private fun appendSlowInterpolated(input: ShortArray, count: Int, factor: Int) {
         var i = 0
         while (i + 1 < count) {
@@ -1060,12 +1061,12 @@ internal class AudioController(
         val newFactor: Int
         when {
             speed >= 1.5 -> {
-                newMode = MODE_TURBO
-                newFactor = speed.toInt().coerceIn(2, 16)
+                newMode = MODE_TURBO // compressed natively; the factor keys each speed (1.5x = 6)
+                newFactor = (speed * 4).roundToInt().coerceIn(6, 64)
             }
             speed <= 0.75 -> {
                 newMode = MODE_SLOW
-                newFactor = if (speed <= 0.25) 5 else 2
+                newFactor = (1.0 / speed).roundToInt().coerceIn(2, 4) // 0.5x = 2, 0.25x = 4
             }
             else -> {
                 newMode = MODE_NORMAL
@@ -1090,14 +1091,12 @@ internal class AudioController(
         }
     }
 
+    // The exact Speed Mode choice (0.25x ... 16x): audio runs at the game's real speed.
+    // 1.5x and 3x are compressed by exactly 1.5 and 3 (they once rounded to 2x and 4x),
+    // and 0.25x is stretched 4 times (not 5), so picture and sound stay together.
     private fun normalizeSpeed(value: Double): Double = when {
-        value <= 0.35 -> 0.2
-        value <= 0.75 -> 0.5
-        value < 1.5 -> 1.0
-        value < 3.0 -> 2.0
-        value < 6.0 -> 4.0
-        value < 12.0 -> 8.0
-        else -> 16.0
+        value <= 0.0 -> 1.0
+        else -> EmulationSpeedPolicy.sanitize(value)
     }
 
     private fun requestFadeIn() {

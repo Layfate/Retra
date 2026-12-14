@@ -189,6 +189,25 @@ public:
         return true;
     }
 
+    bool saveRewind(std::vector<uint8_t>& buffer, size_t& length) override
+    {
+        if (!nds_) return false;
+        // The writer appends into the recycled buffer's memory: a fresh vector
+        // a second would page-fault several MiB in on the emulation thread.
+        ds::state::Writer w;
+        buffer.clear();
+        w.data().swap(buffer);
+        std::string err;
+        const bool ok = nds_->save_state(w, err);
+        buffer.swap(w.data());
+        if (!ok) {
+            LOGE("DSperate: savestate failed: %s", err.c_str());
+            return false;
+        }
+        length = buffer.size();
+        return length > 0;
+    }
+
     bool loadState(const uint8_t* data, size_t size) override
     {
         if (!nds_ || !data || !size) return false;

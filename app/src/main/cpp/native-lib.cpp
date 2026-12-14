@@ -40,6 +40,7 @@ extern "C" {
 }
 
 #include "nds/retra_nds.h"
+#include "nds/nds_melonds_host.h"
 
 #include <android/native_window_jni.h>
 
@@ -3054,6 +3055,17 @@ extern "C"
 JNIEXPORT jlong JNICALL
 Java_com_retra_emulator_DsNative_dsLastRewindCaptureNs(JNIEnv*, jclass) {
     return static_cast<jlong>(retra_nds::lastRewindCaptureNs());
+}
+
+extern "C"
+JNIEXPORT jintArray JNICALL
+Java_com_retra_emulator_DsNative_dsWorkerThreadIds(JNIEnv* env, jclass) {
+    const std::vector<int> ids = retra_nds::workerThreadIds();
+    jintArray result = env->NewIntArray(static_cast<jsize>(ids.size()));
+    if (result && !ids.empty()) {
+        env->SetIntArrayRegion(result, 0, static_cast<jsize>(ids.size()), reinterpret_cast<const jint*>(ids.data()));
+    }
+    return result;
 }
 
 extern "C"

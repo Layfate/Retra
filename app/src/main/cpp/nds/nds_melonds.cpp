@@ -50,6 +50,9 @@ namespace {
 constexpr long MAX_ROM_BYTES = 512L << 20;
 constexpr size_t SCRATCH_START = 12u << 20;
 constexpr size_t SCRATCH_MAX = 64u << 20;
+// Compact (rewind) states: the room kept above the largest one taken so far
+// (about 7.2 MiB for a DS game: 4 MiB of RAM, VRAM, the 3D engine's lists).
+constexpr size_t COMPACT_SLACK = 256u << 10;
 
 // True when this ARM64 code runs translated on an x86 Android (an Intel
 // Chromebook, an emulator's ndk_translation): the JIT's deliberate faults for
@@ -250,44 +253,59 @@ public:
     {
         if (!nds_) return false;
         gl::Scope scope;
-        // Into one reused scratch buffer (rewind takes a state every second):
-        // grown and retried when this game's state does not fit.
-        if (scratch_.empty()) scratch_.resize(SCRATCH_START);
-        for (;;) {
-            Savestate st(scratch_.data(), static_cast<u32>(scratch_.size()), true);
-            if (st.Error) return false;
-            // States are always taken at the DS's own clock.
-            setArm9Shift(1);
-            const bool taken = nds_->DoSavestate(&st) && !st.Error;
-            setArm9Shift(boostShift());
-            if (taken) {
-                st.Finish();
-                out.assign(scratch_.data(), scratch_.data() + st.Length());
-                return !st.Error && st.Length() > 0;
-            }
-            if (scratch_.size() >= SCRATCH_MAX) return false;
-            scratch_.resize(scratch_.size() * 2);
-        }
+        size_t length = 0;
+        if (!serialize(scratch_, length, false, false)) return false;
+        out.assign(scratch_.data(), scratch_.data() + length);
+        return true;
     }
 
-    bool loadState(const uint8_t* data, size_t size) override
+    bool loadState(const uint8_t* data, size_t size) override { return restore(data, size, false, 1); }
+
+    // A rewind snapshot: a compact melonDS state taken at the ARM9 clock the
+    // game runs at, then one byte naming that clock (ARM9ClockShift). With
+    // the CPU boost on, a state at the DS's own clock rounds the ARM9's
+    // timestamps; a snapshot never leaves memory, so it keeps them exact.
+    bool saveRewind(std::vector<uint8_t>& buffer, size_t& length) override
+    {
+        if (!nds_) return false;
+        gl::Scope scope;
+        // Straight into the rewind buffer: no scratch copy, and only the RAM
+        // the DS can address (melonds-retra-compact-rewind.patch).
+        if (!serialize(buffer, length, true, true)) return false;
+        if (buffer.size() <= length) buffer.resize(length + 1);
+        buffer[length++] = static_cast<uint8_t>(nds_->ARM9ClockShift);
+        return true;
+    }
+
+    bool loadRewind(const uint8_t* data, size_t size) override
+    {
+        if (!data || size < 17 || (data[size - 1] != 1 && data[size - 1] != 2)) return false;
+        return restore(data, size - 1, true, data[size - 1]);
+    }
+
+    // Loads a state taken at ARM9 clock [stateShift] (1: the DS's own).
+    bool restore(const uint8_t* data, size_t size, bool compact, u32 stateShift)
     {
         if (!nds_ || !data || size < 16) return false;
         gl::Scope scope;
-        // A failed load leaves the machine half-written: keep a copy to put back.
-        auto backup = std::make_unique<Savestate>(Savestate::DEFAULT_SIZE);
-        setArm9Shift(1);
-        if (backup->Error || !nds_->DoSavestate(backup.get()) || backup->Error) {
+        // A failed load leaves the machine half-written: keep a copy to put
+        // back (compact, and at the clock it is put back at).
+        setArm9Shift(stateShift);
+        size_t backupLength = 0;
+        if (!serialize(backup_, backupLength, true, true)) {
             setArm9Shift(boostShift());
             return false;
         }
         Savestate st(const_cast<uint8_t*>(data), static_cast<u32>(size), false);
         ignoreSaveWrites_ = true;
+        nds_->CompactSavestate = compact;
         bool loaded = !st.Error && nds_->DoSavestate(&st) && !st.Error;
         if (!loaded) {
-            backup->Rewind(false);
-            nds_->DoSavestate(backup.get());
+            nds_->CompactSavestate = true;
+            Savestate back(backup_.data(), static_cast<u32>(backupLength), false);
+            if (!back.Error) nds_->DoSavestate(&back);
         }
+        nds_->CompactSavestate = false;
         ignoreSaveWrites_ = false;
         setArm9Shift(boostShift());
         if (!loaded) return false;
@@ -417,6 +435,68 @@ private:
 
     u32 boostShift() const { return cpuBoost_ ? 2 : 1; }
 
+    // Writes the machine's state into [buffer] (reused; grown and retried
+    // when this game's state does not fit), [length] bytes of it used.
+    // [compact]: without the main RAM a DS cannot address (rewind, backups).
+    // [nativeClock]: the ARM9 timestamps as they are, for a state loaded back
+    // at the same clock; otherwise at the DS's own clock, as save files are.
+    bool serialize(std::vector<uint8_t>& buffer, size_t& length, bool compact, bool nativeClock)
+    {
+        // The first compact state is measured in the scratch buffer, so the
+        // rewind buffers are sized to fit (they count against its memory
+        // budget) instead of doubling past it.
+        if (compact && compactHint_ == 0 && &buffer != &scratch_) {
+            size_t measured = 0;
+            if (!serialize(scratch_, measured, true, nativeClock)) return false;
+        }
+        const size_t want = compact && compactHint_ ? compactHint_ : SCRATCH_START;
+        if (buffer.size() < want) buffer.resize(want);
+        for (;;) {
+            Savestate st(buffer.data(), static_cast<u32>(buffer.size()), true);
+            if (st.Error) return false;
+            nds_->CompactSavestate = compact;
+            const bool taken = takeState(st, nativeClock);
+            nds_->CompactSavestate = false;
+            if (taken) {
+                st.Finish();
+                if (st.Error || st.Length() == 0) return false;
+                length = st.Length();
+                // Room for the game to grow its 3D lists without a retry.
+                if (compact) compactHint_ = std::max(compactHint_, length + COMPACT_SLACK);
+                return true;
+            }
+            if (buffer.size() >= SCRATCH_MAX) return false;
+            buffer.resize(buffer.size() * 2);
+        }
+    }
+
+    // Save files are taken at the DS's own clock. With the CPU boost on, only
+    // the two ARM9 timestamps are put in DS-clock units for the write and
+    // restored exactly after it: no code runs in between, so the memory
+    // timings and the JIT's compiled blocks stay valid. (Going through
+    // setArm9Shift dropped every compiled block twice a second while rewind
+    // ran, and rounded the running game's timestamps each time.)
+    bool takeState(Savestate& st, bool nativeClock)
+    {
+        NDS& n = *nds_;
+        if (nativeClock) return n.DoSavestate(&st) && !st.Error;
+        const u32 shift = n.ARM9ClockShift;
+        const u64 timestamp = n.ARM9Timestamp;
+        const u64 target = n.ARM9Target;
+        if (shift != 1) {
+            n.ARM9Timestamp = (timestamp >> shift) << 1;
+            n.ARM9Target = (target >> shift) << 1;
+            n.ARM9ClockShift = 1;
+        }
+        const bool taken = n.DoSavestate(&st) && !st.Error;
+        if (shift != 1) {
+            n.ARM9ClockShift = shift;
+            n.ARM9Timestamp = timestamp;
+            n.ARM9Target = target;
+        }
+        return taken;
+    }
+
     void collectAudio()
     {
         SPU& spu = nds_->SPU;
@@ -434,6 +514,8 @@ private:
     uint32_t bottom_[SCREEN_PIXELS]{};
     std::vector<int16_t> audio_;
     std::vector<uint8_t> scratch_;
+    std::vector<uint8_t> backup_;
+    size_t compactHint_ = 0;
     bool drawn_ = true;
     bool stopped_ = false;
     bool saveDirty_ = false;
