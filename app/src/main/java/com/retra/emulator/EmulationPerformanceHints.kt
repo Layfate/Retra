@@ -10,14 +10,20 @@ internal class EmulationPerformanceHints(private val context: Context) {
     private var session: PerformanceHintManager.Session? = null
     private var targetNs = 0L
 
-    fun start(initialTargetNs: Long) {
+    /**
+     * [workerTids]: threads the calling (emulation) thread waits on every frame,
+     * such as the DS core's 3D renderer, so the hint lifts their cores too. A
+     * session that refuses them (a thread gone) starts with the caller alone.
+     */
+    fun start(initialTargetNs: Long, workerTids: IntArray = IntArray(0)) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || session != null) return
         val safeTarget = initialTargetNs.coerceAtLeast(MIN_TARGET_NS)
-        runCatching {
-            val manager = context.getSystemService(PerformanceHintManager::class.java) ?: return
-            session = manager.createHintSession(intArrayOf(Process.myTid()), safeTarget)
-            targetNs = safeTarget
-        }
+        val manager = runCatching { context.getSystemService(PerformanceHintManager::class.java) }.getOrNull() ?: return
+        val self = intArrayOf(Process.myTid())
+        val all = self + workerTids.filter { it > 0 && it != self[0] }
+        session = runCatching { manager.createHintSession(all, safeTarget) }.getOrNull()
+            ?: if (all.size > 1) runCatching { manager.createHintSession(self, safeTarget) }.getOrNull() else null
+        if (session != null) targetNs = safeTarget
     }
 
     fun report(actualWorkNs: Long, desiredTargetNs: Long) {

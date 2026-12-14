@@ -418,17 +418,24 @@ struct StateHeader {
 static_assert(sizeof(StateHeader) == 24, "state header layout");
 
 // ---------------------------------------------------------------- rewind
-// RAM ring of whole-machine states, one a second of gameplay (a DS state is
-// several MiB), into recycled buffers.
+// RAM ring of whole-machine states, one a second of gameplay, into recycled
+// buffers. A snapshot is taken on the emulation thread between two frames, so
+// its cost is part of that frame: the cores write it straight into a recycled
+// buffer, and melonDS leaves out the main RAM a DS cannot address (about 5 MiB
+// instead of 17.5 MiB, which also lets the budget below hold all 16 seconds).
 
 constexpr int64_t REWIND_INTERVAL_MS = 1000;
 constexpr int64_t REWIND_MAX_AGE_MS = 16'500;
 constexpr int64_t REWIND_MAX_FRAME_GAP_MS = 100;
-constexpr size_t REWIND_MAX_BYTES = 112u * 1024u * 1024u;
+// 17 compact melonDS snapshots (about 7.5 MiB each) for the full 16 seconds.
+// Less than the ring took before, with its 17.5 MiB states, the extra copy
+// buffer and two spares.
+constexpr size_t REWIND_MAX_BYTES = 128u * 1024u * 1024u;
 
 struct RewindSnapshot {
     int64_t timelineMs = 0;
-    std::vector<uint8_t> state;
+    std::vector<uint8_t> state;   // the buffer; its size counts against REWIND_MAX_BYTES
+    size_t length = 0;            // bytes of it the snapshot uses
 };
 std::deque<RewindSnapshot> gRewind;
 std::vector<std::vector<uint8_t>> gRewindSpare;
@@ -598,12 +605,13 @@ void captureRewind(Session& s)
     gLastRewindCaptureNs.store(std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count(), std::memory_order_relaxed);
     StageTimer timer(profileFrames ? &frameTiming.rewind : nullptr);
-    if (!s.core->saveState(bytes) || bytes.empty() || bytes.size() > REWIND_MAX_BYTES / 4) {
+    size_t length = 0;
+    if (!s.core->saveRewind(bytes, length) || length == 0 || bytes.size() > REWIND_MAX_BYTES / 4) {
         recycleRewindBuffer(std::move(bytes));
         return;
     }
     gRewindBytes += bytes.size();
-    gRewind.push_back({gRewindTimelineMs, std::move(bytes)});
+    gRewind.push_back({gRewindTimelineMs, std::move(bytes), length});
     while (gRewind.size() > 1 && gRewindBytes > REWIND_MAX_BYTES) dropOldestRewind();
 }
 
@@ -616,12 +624,13 @@ void afterStateChange(Session& s)
     gAudioFlush.fetch_add(1, std::memory_order_acq_rel);
 }
 
-// Loads a core state while keeping the battery save the player has now.
-bool loadKeepingSave(Session& s, const uint8_t* data, size_t size)
+// Loads a core state (or a rewind snapshot) while keeping the battery save
+// the player has now.
+bool loadKeepingSave(Session& s, const uint8_t* data, size_t size, bool rewind = false)
 {
     std::vector<uint8_t> save = s.core->saveData();
     const bool dirty = s.core->saveDirty();
-    if (!s.core->loadState(data, size)) return false;
+    if (!(rewind ? s.core->loadRewind(data, size) : s.core->loadState(data, size))) return false;
     if (!save.empty()) s.core->restoreSave(save);
     if (dirty) queueSave(s);
     else s.core->markSaveClean();
@@ -1041,11 +1050,11 @@ bool rewindBySeconds(int seconds)
             break;
         }
     }
-    if (!selected || selected->state.empty()) return false;
+    if (!selected || selected->length == 0) return false;
     Session& s = *gSession;
     std::optional<gl::Scope> scope;
     if (s.core->usesGl() && !gSliceGl) scope.emplace();
-    if (!loadKeepingSave(s, selected->state.data(), selected->state.size())) return false;
+    if (!loadKeepingSave(s, selected->state.data(), selected->length, true)) return false;
     // Later snapshots belong to the abandoned timeline.
     clearRewind();
     return true;

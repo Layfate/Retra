@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace retra_nds {
 
@@ -25,5 +26,9 @@ struct MelonHost {
 
 // Folder melonDS's relative file names resolve against (the app's files/ds).
 void setMelonLocalDirectory(const std::string& path);
+
+// Linux thread ids of melonDS's running worker threads (the software 3D
+// renderer's), for the emulation thread's performance hint session.
+std::vector<int> workerThreadIds();
 
 } // namespace retra_nds

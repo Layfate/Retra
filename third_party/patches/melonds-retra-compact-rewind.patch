@@ -1,0 +1,27 @@
+--- a/src/NDS.cpp
++++ b/src/NDS.cpp
+@@ -651,7 +651,8 @@
+         }
+     }
+ 
+-    file->VarArray(MainRAM, MainRAMMaxSize);
++    // Retra: a compact state leaves out the RAM a DS cannot address.
++    file->VarArray(MainRAM, CompactSavestate ? MainRAMMask + 1 : MainRAMMaxSize);
+     file->VarArray(SharedWRAM, SharedWRAMSize);
+     file->VarArray(ARM7WRAM, ARM7WRAMSize);
+ 
+--- a/src/NDS.h
++++ b/src/NDS.h
+@@ -298,6 +298,12 @@
+ 
+     const u32 MainRAMMaxSize = 0x1000000;
+ 
++    // Retra: while set, DoSavestate stores only the main RAM this console can
++    // address (4 MiB on a DS) instead of all MainRAMMaxSize bytes. Such a state
++    // can only be loaded with the flag set again: Retra uses it for in-memory
++    // rewind snapshots, which it takes once a second on the emulation thread.
++    bool CompactSavestate = false;
++
+     const u32 SharedWRAMSize = 0x8000;
+     u8* SharedWRAM;
+ 

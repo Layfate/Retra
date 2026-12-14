@@ -119,7 +119,7 @@
 
   const opt = (v, label, hint) => ({ value: v, label, hint });
   const onOff = (key, label, iconName, desc, extra = {}) => ({ type: 'toggle', key, label, icon: iconName, desc, ...extra });
-  const SPEEDS = ['0.2x', '0.5x', '1x', '2x', '4x', '8x', '16x'];
+  const SPEEDS = ['0.25x', '0.5x', '1x', '1.5x', '2x', '3x', '4x', '8x', '16x'];
   const speedLabel = v => String(v).replace('x', '×');
   const DS_SCREENS = [opt('0', 'Stacked'), opt('1', 'Side by side'), opt('2', 'One screen'), opt('3', 'Large + small')];
   const inGame = () => document.body.classList.contains('in-game-settings');
@@ -196,7 +196,7 @@
       id: 'gameplay', title: 'Gameplay', rows: [
         {
           type: 'choice', key: 'fastForwardSpeed', label: 'Speed Mode', icon: 'gauge',
-          options: SPEEDS.map(v => opt(v, speedLabel(v), v === '0.2x' || v === '0.5x' ? 'Slow motion' : v === '1x' ? 'Normal speed' : '')),
+          options: SPEEDS.map(v => opt(v, speedLabel(v), parseFloat(v) < 1 ? 'Slow motion' : v === '1x' ? 'Normal speed' : '')),
           format: speedLabel
         },
         onOff('autoSaveLoad', 'Auto save and resume', 'save-all', 'Pick up where you left off when you open a game'),
