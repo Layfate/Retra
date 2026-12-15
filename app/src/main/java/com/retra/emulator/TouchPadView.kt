@@ -6,9 +6,11 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -173,6 +175,7 @@ internal class TouchPadView(context: Context) : View(context) {
     private val dash = DashPathEffect(floatArrayOf(dp(5f), dp(4f)), 0f)
     private val crossPath = Path()   // the D-pad cross
     private val pressedPath = Path() // the pressed arms, clipped to the cross
+    private val dpadBevel = Paint(Paint.ANTI_ALIAS_FLAG) // the D-pad's top-lit gradient
     private var pressedPathMask = -1
     private val dpadPathKey = floatArrayOf(Float.NaN, Float.NaN, Float.NaN)
     private val tmp = RectF()
@@ -874,22 +877,29 @@ internal class TouchPadView(context: Context) : View(context) {
     }
 
     /**
-     * The D-pad: one cross with softly rounded corners (inside and out) and a
-     * small dimple in the middle, like a handheld's. Pressed arms light up as
-     * one shape (never drawn twice where they meet) and the centre stays unlit.
+     * The D-pad: a see-through dark cross with rounded arm ends, a soft light
+     * bevel along its top and a white line on each arm (vertical on up and
+     * down, horizontal on left and right), like a handheld's. Pressed arms
+     * light up as one shape clipped to the cross, and their lines brighten.
+     * No drop shadow: under a see-through body it shows as a dark smudge.
      */
     private fun drawDpad(canvas: Canvas, slot: Slot, a: Float) {
         val r = slot.rect
         val cx = slot.cx; val cy = slot.cy
         val arm = r.width() / 2f
-        val h = arm * 0.34f // half thickness of each arm
-        val colors = lookColors(false, false)
-        val pressedColors = lookColors(true, false)
+        val h = arm * 0.36f // half thickness of each arm
+        val outline = config.look == "outline"
 
         // Rebuilt only when the D-pad moves or resizes, or the pressed arms change.
         if (dpadPathKey[0] != cx || dpadPathKey[1] != cy || dpadPathKey[2] != arm) {
             dpadPathKey[0] = cx; dpadPathKey[1] = cy; dpadPathKey[2] = arm
-            buildCross(crossPath, cx, cy, arm, h, outer = h * 0.5f, inner = h * 0.35f)
+            buildCross(crossPath, cx, cy, arm, h, outer = h * 0.42f, inner = h * 0.14f)
+            dpadBevel.shader = LinearGradient(
+                0f, cy - arm, 0f, cy + arm,
+                intArrayOf(0x2EFFFFFF, 0x0AFFFFFF, 0x00FFFFFF, 0x14000000),
+                floatArrayOf(0f, 0.3f, 0.6f, 1f),
+                Shader.TileMode.CLAMP
+            )
             pressedPathMask = -1
         }
         if (pressedPathMask != dpadMask) {
@@ -906,24 +916,47 @@ internal class TouchPadView(context: Context) : View(context) {
             if (!pressedPath.isEmpty) pressedPath.op(crossPath, Path.Op.INTERSECT)
         }
 
-        fill.color = withAlpha(colors[0], a)
-        if (config.look != "outline") fill.setShadowLayer(dp(6f), 0f, dp(2f), withAlpha(0x40000000, a))
-        canvas.drawPath(crossPath, fill)
+        // Body: dark and see-through (darker for Solid, none for Outline).
         fill.clearShadowLayer()
+        if (!outline) {
+            fill.color = withAlpha(if (config.look == "solid") 0xE0232327.toInt() else 0x8C1C1C21.toInt(), a)
+            canvas.drawPath(crossPath, fill)
+            dpadBevel.alpha = (255 * a).toInt().coerceIn(0, 255)
+            canvas.drawPath(crossPath, dpadBevel)
+        }
 
+        // Pressed arms.
         if (dpadMask != 0) {
-            fill.color = withAlpha(pressedColors[0], a)
+            fill.color = withAlpha(if (outline) 0x59FFFFFF else 0x47FFFFFF, a)
             canvas.drawPath(pressedPath, fill)
         }
 
-        stroke.color = withAlpha(colors[1], a)
-        stroke.strokeWidth = dp(1.4f)
+        // Edge: a dark outline with a thin light rim inside it.
+        if (!outline) {
+            stroke.color = withAlpha(0x8C000000.toInt(), a)
+            stroke.strokeWidth = dp(1.6f)
+            canvas.drawPath(crossPath, stroke)
+        }
+        stroke.color = withAlpha(if (outline) 0xE6FFFFFF.toInt() else 0x47FFFFFF, a)
+        stroke.strokeWidth = dp(if (outline) 1.4f else 0.8f)
         canvas.drawPath(crossPath, stroke)
 
-        // Centre dimple.
-        stroke.color = withAlpha(colors[1], a * 0.5f)
-        stroke.strokeWidth = dp(1.2f)
-        canvas.drawCircle(cx, cy, h * 0.55f, stroke)
+        // The arm lines, centred in each arm between the centre square and its end.
+        val lineHalf = (arm - h) * 0.24f
+        val mid = h + (arm - h) * 0.5f
+        val oldCap = stroke.strokeCap
+        stroke.strokeCap = Paint.Cap.ROUND
+        fun mark(key: Int, x0: Float, y0: Float, x1: Float, y1: Float) {
+            val pressed = dpadMask and (1 shl key) != 0
+            stroke.color = withAlpha(if (pressed) 0xFFFFFFFF.toInt() else 0xD9FFFFFF.toInt(), a)
+            stroke.strokeWidth = arm * (if (pressed) 0.05f else 0.04f)
+            canvas.drawLine(x0, y0, x1, y1, stroke)
+        }
+        mark(MainActivity.KEY_UP, cx, cy - mid - lineHalf, cx, cy - mid + lineHalf)
+        mark(MainActivity.KEY_DOWN, cx, cy + mid - lineHalf, cx, cy + mid + lineHalf)
+        mark(MainActivity.KEY_LEFT, cx - mid - lineHalf, cy, cx - mid + lineHalf, cy)
+        mark(MainActivity.KEY_RIGHT, cx + mid - lineHalf, cy, cx + mid + lineHalf, cy)
+        stroke.strokeCap = oldCap
     }
 
     /**

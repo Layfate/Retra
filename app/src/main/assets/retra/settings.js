@@ -19,7 +19,7 @@
 
   const DEFAULTS = {
     enableCheats: true, romPatching: true, autoSaveLoad: true, confirmCloseReset: true,
-    immersiveFullscreen: true, linearFiltering: false,
+    immersiveFullscreen: true, linearFiltering: true,
     enableSound: true, volume: 100, muteFastForward: false, cartridgeSaveType: 'Automatic', useBios: false,
     bootBios: false, fastForwardButtonMode: 'Press to toggle', fastForwardSpeed: '4x', colorStyle: 'classic',
     glslShader: 'none', screenOrientation: 'Auto rotate', buttonsOpacity: 70, automaticArtwork: true,
@@ -28,7 +28,7 @@
     padEightWay: true, padShowSpeed: true, padShowQuickSave: false, padShowQuickLoad: false,
     padShowScreenshot: false, dsCore: 'auto', dsLayoutPortrait: '0', dsLayoutLandscape: '3', dsSwapScreens: false,
     dsScreenGap: '0', dsJit: true, dsFastMemory: true, dsThreaded3d: true, dsAudioInterpolation: '0',
-    dsSpeedSound: '0', dsPerfOverlay: false, dsRenderer: '2'
+    dsSpeedSound: '0', dsPerfOverlay: false, dsRenderer: '0'
   };
   const RANGE_KEYS = new Set(['buttonsOpacity', 'volume']);
   let state = {};
@@ -240,21 +240,24 @@
       ]
     },
     {
-      id: 'ds', title: 'Nintendo DS', badge: 'melonDS', rows: [
+      id: 'ds', title: 'Nintendo DS', badge: 'DSperate', rows: [
         {
           type: 'choice', key: 'dsCore', label: 'Emulator', icon: 'microchip', visible: dsReady,
           options: [
-            opt('auto', 'Automatic', 'melonDS, or DSperate on phones melonDS cannot run on'),
-            opt('melonds', 'melonDS', 'Full features and accurate emulation'),
-            opt('dsperate', 'DSperate', 'Lightweight, for weaker phones. Applies on the next game start')
+            opt('auto', 'Automatic', 'DSperate, or melonDS on phones DSperate cannot run on'),
+            opt('dsperate', 'DSperate', 'The most accurate game speed. Applies on the next game start'),
+            opt('melonds', 'melonDS', 'HD 3D graphics with OpenGL. Applies on the next game start')
           ]
         },
         {
           type: 'choice', key: 'dsRenderer', label: 'Renderer for this game', icon: 'layers',
           visible: () => inGame() && state.dsRunningCore === 0,
-          desc: () => state.dsRenderScale >= 2 ? 'Running in HD with OpenGL' : 'Running at native resolution with software rendering',
+          desc: () => state.dsRenderScale >= 2 ? `Running in HD ${state.dsRenderScale}× with OpenGL` : 'Running at native resolution with software rendering',
           options: [
-            opt('2', 'HD 2× OpenGL', 'Sharper 3D graphics'),
+            opt('0', 'Automatic HD', 'Matches this phone\'s screen and memory (2× to 4×)'),
+            opt('4', 'HD 4× OpenGL', 'Sharpest; for fast phones'),
+            opt('3', 'HD 3× OpenGL', 'Sharper 3D graphics'),
+            opt('2', 'HD 2× OpenGL', 'Sharp 3D graphics, lighter'),
             opt('1', 'Native 1× software', 'Original DS resolution')
           ]
         },

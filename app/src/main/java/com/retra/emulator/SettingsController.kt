@@ -95,7 +95,7 @@ internal fun MainActivity.settingsStateJson(): String = JSONObject().apply {
     // One modern toggle hides both system bars during play (formerly "Full screen" + "Immersive").
     put("immersiveFullscreen", prefs.getBoolean(FULLSCREEN_PREF, true) && prefs.getBoolean(IMMERSIVE_PREF, true))
     put("stretchToFit", prefs.getBoolean(STRETCH_TO_FIT_PREF, false))
-    put("linearFiltering", prefs.getBoolean(LINEAR_FILTERING_PREF, false))
+    put("linearFiltering", prefs.getBoolean(LINEAR_FILTERING_PREF, true))
     put("enableSound", prefs.getBoolean(ENABLE_SOUND_PREF, true))
     put("volume", prefs.getInt(VOLUME_PREF, 100).coerceIn(0, 100))
     put("muteFastForward", prefs.getBoolean(MUTE_FAST_FORWARD_PREF, false))
@@ -184,7 +184,7 @@ internal fun MainActivity.applyGameplayVisualSettings() {
     if (!hasBinding()) return
     val stretch = prefs.getBoolean(STRETCH_TO_FIT_PREF, false)
     binding.gameScreen.scaleType = if (stretch) ImageView.ScaleType.FIT_XY else ImageView.ScaleType.FIT_CENTER
-    val filter = prefs.getBoolean(LINEAR_FILTERING_PREF, false)
+    val filter = prefs.getBoolean(LINEAR_FILTERING_PREF, true)
     (binding.gameScreen.drawable as? android.graphics.drawable.BitmapDrawable)?.isFilterBitmap = filter
     val hardware = true // Software rendering was a legacy fallback; every supported device composites on the GPU.
     // The Activity window is already hardware accelerated. A forced hardware
