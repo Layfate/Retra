@@ -2,12 +2,15 @@
 // session (layout, touch, audio, rewind, cheats, state files) and drives one
 // Backend at a time:
 //
-//   melonDS  (nds_melonds.cpp)  - the main core: ARM64 JIT with fast memory,
-//                                 threaded software 3D or the OpenGL ES 3
-//                                 renderer at 2x+, frame skip for hidden frames.
-//   DSperate (nds_dsperate.cpp) - the lightweight core for weaker devices
+//   DSperate (nds_dsperate.cpp) - the default core: the most accurate speed
 //                                 (ARMv7 and ARMv8 JIT, software 3D on its own
 //                                 worker threads). Also what 32-bit phones run.
+//   melonDS  (nds_melonds.cpp)  - the HD core: ARM64 JIT with fast memory,
+//                                 threaded software 3D or the OpenGL ES 3
+//                                 renderer at 2x+, frame skip for hidden frames.
+//
+// Both read and write the same battery save file. Save states are each core's
+// own: Kotlin boots the core a state names before loading it (DsController.kt).
 //
 // The design follows PokeDaisy's DS cores (https://pokedaisy.com,
 // GPL-3.0-or-later; see THIRD_PARTY_NOTICES.md). Every call is made with

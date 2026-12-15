@@ -1,3 +1,12 @@
+## Retra v1.5.1 — DSperate by default, saves that follow you between DS cores
+
+- **DSperate is now the default DS core**: Settings > Nintendo DS > Emulator "Automatic" picks DSperate, whose game speed is the most accurate, and uses melonDS only on phones DSperate cannot run on. melonDS stays available for HD 3D.
+- **Switching DS cores no longer restarts your game**: both cores always shared the same battery save (.sav), but a save state (resume, quick save, slots) only loads on the core that made it, so after switching cores a resumed game started over from the title screen. Now a game whose resume state or chosen slot was made by the other core opens on that core, and a message says so, so you continue exactly where you were.
+- **Moving a game to the chosen core**: save in the game, then Reset. The game restarts on the chosen core (DSperate by default) from the same .sav; its next resume state is that core's.
+- **Automatic HD for melonDS**: the new default renderer picks 2×, 3× or 4× from the phone's screen resolution and memory (native 1× on low-memory phones). 4×, 3×, 2× and native 1× can still be chosen per game. DSperate always draws at the DS's own resolution.
+- **Smooth pixels is on by default** (Settings > Display). If you turned it off yourself, it stays off.
+- **New D-pad**: a see-through dark cross with rounded arm ends, a soft light edge and a white line on each arm. The pressed highlight is clean: the drop shadow that showed through the see-through body as a dark smudge is gone, and pressed arms light up with their line brightened.
+
 ## Retra v1.5.0 — Exact DS Speed Mode and smoother DS frame pacing
 
 - **New Speed Mode steps**: 0.25×, 0.5×, 1×, 1.5×, 2×, 3×, 4×, 8× and 16× (0.2× is now 0.25×). Speeds such as 0.25× and 1.5× are labelled exactly instead of rounded.

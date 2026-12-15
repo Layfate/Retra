@@ -4,7 +4,7 @@ import android.app.Dialog
 import android.widget.LinearLayout
 
 /**
- * Nintendo DS (melonDS) session glue: DraStic-style screen layouts per
+ * Nintendo DS (DSperate / melonDS) session glue: DraStic-style screen layouts per
  * orientation, touch-screen input, X/Y buttons and DS-only menu actions.
  *
  * The native side composes both DS screens into one frame for the chosen
@@ -21,8 +21,11 @@ internal object DsNative {
     @JvmStatic external fun isDsCoreAvailable(): Boolean
     /** Cores in this build: bit 0 melonDS, bit 1 DSperate. */
     @JvmStatic external fun dsBuiltCores(): Int
-    /** Core running the current game: 0 melonDS, 1 DSperate, -1 none. Lock-free. */
+    /** Core running the current game: [CORE_MELONDS], [CORE_DSPERATE], -1 none. Lock-free. */
     @JvmStatic external fun dsRunningCore(): Int
+
+    const val CORE_MELONDS = 0
+    const val CORE_DSPERATE = 1
     /**
      * Where the last shown DS frame went (lock-free): [FRAME_NONE] nothing new,
      * [FRAME_PIXELS] into the frame array, [FRAME_SURFACE] straight into the
@@ -73,6 +76,13 @@ internal fun GameplayFrameMailbox.Frame.withDsPixels(): GameplayFrameMailbox.Fra
 internal class DsSessionState {
     var appliedLayoutKey: String? = null // "layout/swap/gap" last sent to native
     var lidClosed = false
+    /**
+     * The core this launch booted because the save state it loads was made by
+     * it (see prepareDsCoreForLaunch), or -1 when it is the chosen core.
+     */
+    var launchStateCore = -1
+    /** Restart on the chosen core with the battery save only, no state (see restartDsOnChosenCore). */
+    var freshStartRomId: String? = null
     /** Speed Mode speed the game really reaches on this phone (0 = not measured yet). */
     @Volatile var reachedSpeed = 0.0
     /**
@@ -109,7 +119,7 @@ internal object DsPrefs {
     const val THREADED_3D = "ds_threaded_3d_v1"
     const val JIT = "ds_jit_v1"
     const val FAST_MEMORY = "ds_fast_memory_v1"
-    /** "auto" (melonDS, or DSperate where melonDS is not built), "melonds" or "dsperate". */
+    /** "auto" (DSperate, or melonDS where DSperate is not built), "melonds" or "dsperate". */
     const val CORE = "ds_core_v1"
     val CORE_VALUES = listOf("auto", "melonds", "dsperate")
     /**
@@ -124,8 +134,11 @@ internal object DsPrefs {
     /** Performance overlay (speed, frame times, audio buffer, underruns) in DS games. */
     const val PERF_OVERLAY = "ds_perf_overlay_v1"
 
+    /** Renderer choice: 0 = HD that adapts to the phone (dsAdaptiveScale), 1 = native, 2-4 = HD at that scale. */
+    const val AUTO_SCALE = 0
     const val NATIVE_SCALE = 1
     const val HD_SCALE = 2
+    const val MAX_SCALE = 4
 
     fun rendererKey(romId: String): String = "ds_renderer_v1_$romId"
 
@@ -183,12 +196,12 @@ internal fun MainActivity.dsLayoutFor(portrait: Boolean): Int =
     else prefs.getInt(DsPrefs.LAYOUT_LANDSCAPE, DsPrefs.DEFAULT_LANDSCAPE_LAYOUT).coerceIn(0, 3)
 
 private fun MainActivity.dsRendererChoice(romId: String): Int =
-    prefs.getInt(DsPrefs.rendererKey(romId), DsPrefs.HD_SCALE)
-        .coerceIn(DsPrefs.NATIVE_SCALE, DsPrefs.HD_SCALE)
+    prefs.getInt(DsPrefs.rendererKey(romId), DsPrefs.AUTO_SCALE)
+        .coerceIn(DsPrefs.AUTO_SCALE, DsPrefs.MAX_SCALE)
 
 internal fun MainActivity.storeDsRenderer(value: String): Boolean {
-    if (!isDsSession() || currentRomId.isBlank() || DsNative.dsRunningCore() != 0) return false
-    val scale = value.toIntOrNull()?.takeIf { it == DsPrefs.NATIVE_SCALE || it == DsPrefs.HD_SCALE }
+    if (!isDsSession() || currentRomId.isBlank() || DsNative.dsRunningCore() != DsNative.CORE_MELONDS) return false
+    val scale = value.toIntOrNull()?.takeIf { it in DsPrefs.AUTO_SCALE..DsPrefs.MAX_SCALE }
         ?: return false
     val romId = currentRomId
     runOnUiThread {
@@ -201,7 +214,42 @@ internal fun MainActivity.storeDsRenderer(value: String): Boolean {
 
 private fun MainActivity.dsRequestedScale(romId: String): Int =
     if (getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == true) DsPrefs.NATIVE_SCALE
-    else dsRendererChoice(romId)
+    else dsRendererChoice(romId).let { if (it == DsPrefs.AUTO_SCALE) dsAdaptiveScale() else it }
+
+/**
+ * The HD scale for this phone (melonDS's OpenGL renderer; DSperate draws at
+ * the DS's own resolution). A DS screen is 256 pixels wide and fills the
+ * screen's short side upright, so the scale that matches the phone's pixels is
+ * about shortSide / 256: 2x on 720p, 3x on 900p, 4x on 1080p and up. Memory
+ * and the phone's performance class cap it, since every step up draws and
+ * moves more pixels each frame.
+ */
+internal fun MainActivity.dsAdaptiveScale(): Int {
+    val am = getSystemService(android.app.ActivityManager::class.java)
+    if (am?.isLowRamDevice == true) return DsPrefs.NATIVE_SCALE
+    val (width, height) = if (android.os.Build.VERSION.SDK_INT >= 30) {
+        windowManager.maximumWindowMetrics.bounds.let { it.width() to it.height() }
+    } else {
+        android.util.DisplayMetrics().also {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay.getRealMetrics(it)
+        }.let { it.widthPixels to it.heightPixels }
+    }
+    val shortSide = minOf(width, height).coerceAtLeast(1)
+    val byScreen = kotlin.math.round(shortSide / 256f).toInt().coerceIn(DsPrefs.HD_SCALE, DsPrefs.MAX_SCALE)
+    val memory = android.app.ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }.totalMem
+    val gib = 1024L * 1024L * 1024L
+    val byMemory = when {
+        memory in 1 until 3L * gib -> 2   // 3 GB phones and below report under 3 GiB
+        memory in 1 until 5L * gib -> 3   // 4 GB phones
+        else -> 4
+    }
+    // Phones that declare a media performance class (Android 12+) are the
+    // current fast ones; the rest stop at 3x.
+    val byClass = if (android.os.Build.VERSION.SDK_INT >= 31 &&
+        android.os.Build.VERSION.MEDIA_PERFORMANCE_CLASS >= 31) 4 else 3
+    return minOf(byScreen, byMemory, byClass)
+}
 
 /** Scale the running DS game renders at, or 0 when no DS game runs. */
 internal fun MainActivity.dsRunningScale(): Int =
@@ -211,6 +259,7 @@ internal fun MainActivity.putDsSettingsState(state: org.json.JSONObject) {
     state.put("dsAvailable", runCatching { DsNative.isDsCoreAvailable() }.getOrDefault(false))
     state.put("dsRenderScale", dsRunningScale())
     state.put("dsRenderer", dsRendererChoice(currentRomId).toString())
+    state.put("dsAutoScale", runCatching { dsAdaptiveScale() }.getOrDefault(DsPrefs.HD_SCALE))
     state.put("dsLayoutPortrait", dsLayoutFor(true).toString())
     state.put("dsLayoutLandscape", dsLayoutFor(false).toString())
     state.put("dsSwapScreens", prefs.getBoolean(DsPrefs.SWAP_SCREENS, false))
@@ -228,6 +277,110 @@ internal fun MainActivity.putDsSettingsState(state: org.json.JSONObject) {
 
 internal fun MainActivity.dsCoreChoice(): String =
     prefs.getString(DsPrefs.CORE, "auto")?.takeIf { it in DsPrefs.CORE_VALUES } ?: "auto"
+
+internal fun dsCoreName(core: Int): String = if (core == DsNative.CORE_DSPERATE) "DSperate" else "melonDS"
+
+private fun dsCoreBuilt(core: Int): Boolean {
+    val built = runCatching { DsNative.dsBuiltCores() }.getOrDefault(0)
+    return built and (1 shl core) != 0
+}
+
+/** The core a DS game starts on: the chosen one, DSperate for Automatic. */
+internal fun MainActivity.dsChosenCore(): Int = when (dsCoreChoice()) {
+    "melonds" -> if (dsCoreBuilt(DsNative.CORE_MELONDS)) DsNative.CORE_MELONDS else DsNative.CORE_DSPERATE
+    else -> if (dsCoreBuilt(DsNative.CORE_DSPERATE)) DsNative.CORE_DSPERATE else DsNative.CORE_MELONDS
+}
+
+/**
+ * Which core made a DS save state file: [DsNative.CORE_MELONDS],
+ * [DsNative.CORE_DSPERATE], or -1 when it is not a DS state. Reads the
+ * "RNDS" header retra_nds.cpp writes (magic, version, core); a raw "MELN"
+ * state is an older Retra's melonDS state.
+ */
+internal fun dsStateCore(file: java.io.File): Int = try {
+    val head = ByteArray(8)
+    java.io.DataInputStream(file.inputStream()).use { it.readFully(head) }
+    val buffer = java.nio.ByteBuffer.wrap(head).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    when (buffer.getInt(0)) {
+        0x53444E52 -> buffer.getShort(6).toInt().takeIf { it == DsNative.CORE_MELONDS || it == DsNative.CORE_DSPERATE } ?: -1
+        0x4E4C454D -> DsNative.CORE_MELONDS
+        else -> -1
+    }
+} catch (_: Exception) {
+    -1
+}
+
+/**
+ * Before a DS game boots. Both cores share the battery save (.sav), but a save
+ * state only loads on the core that made it, so a game whose resume state or
+ * chosen slot was made by the other core boots that core this time: the game
+ * continues where it was instead of starting over. Afterwards
+ * [restoreDsCoreChoice] puts the chosen core back for the next start.
+ */
+internal fun MainActivity.prepareDsCoreForLaunch(state: java.io.File?) {
+    val chosen = dsChosenCore()
+    val stateCore = state?.takeIf { it.isFile && it.length() > 0L }?.let { dsStateCore(it) } ?: -1
+    val core = if (stateCore >= 0 && stateCore != chosen && dsCoreBuilt(stateCore)) stateCore else chosen
+    dsState.launchStateCore = if (core != chosen) core else -1
+    runCatching { setCoreConfigOption("retra.ds.core", if (core == DsNative.CORE_DSPERATE) "dsperate" else "melonds") }
+}
+
+internal fun MainActivity.restoreDsCoreChoice() {
+    runCatching { setCoreConfigOption("retra.ds.core", dsCoreChoice()) }
+}
+
+/** After a DS game started: says when it runs on another core than the chosen one, and why. */
+internal fun MainActivity.noticeDsCoreAfterLaunch(stateLoaded: Boolean) {
+    val running = runCatching { DsNative.dsRunningCore() }.getOrDefault(-1)
+    val chosen = dsChosenCore()
+    val forced = dsState.launchStateCore
+    dsState.launchStateCore = -1
+    if (running < 0 || running == chosen) return
+    val message = if (forced == running && stateLoaded) {
+        "Continued on ${dsCoreName(running)}, which made this save state. Save in the game, then Reset to play on ${dsCoreName(chosen)}"
+    } else if (forced != running) {
+        "${dsCoreName(chosen)} could not open this game or its save, so it runs on ${dsCoreName(running)}"
+    } else {
+        "Running on ${dsCoreName(running)} this time. Reset to play on ${dsCoreName(chosen)}"
+    }
+    RetraNotice.makeText(this, message, RetraNotice.LENGTH_LONG).show()
+}
+
+/** True when Reset should move the game onto the chosen core instead of restarting the same one. */
+internal fun MainActivity.dsResetSwitchesCore(): Boolean =
+    isDsSession() && runCatching { DsNative.dsRunningCore() }.getOrDefault(-1).let { it >= 0 && it != dsChosenCore() }
+
+/**
+ * Reset for a game that runs on the other core (it continued a state that core
+ * made): starts the game again on the chosen core with the battery save, the
+ * same .sav both cores use, and no state.
+ */
+internal fun MainActivity.restartDsOnChosenCore(): Boolean {
+    if (!isDsSession() || currentRomPath.isNullOrBlank()) return false
+    val rom = java.io.File(currentRomPath!!)
+    if (!rom.isFile) return false
+    dsState.freshStartRomId = currentRomId
+    loadRomFile(rom, currentRomTitle, null, currentRomId)
+    return romLoaded && runCatching { DsNative.dsRunningCore() }.getOrDefault(-1) == dsChosenCore()
+}
+
+/**
+ * A slot made by the other core than the one running: the game boots that
+ * core and loads the slot there (see prepareDsCoreForLaunch). Returns false
+ * when the slot is this core's own, or the other core is not in this build.
+ */
+internal fun MainActivity.reloadDsForStateSlot(slot: Int, state: java.io.File): Boolean {
+    if (!isDsSession() || currentRomPath.isNullOrBlank()) return false
+    val stateCore = dsStateCore(state)
+    val running = runCatching { DsNative.dsRunningCore() }.getOrDefault(-1)
+    if (stateCore < 0 || running < 0 || stateCore == running || !dsCoreBuilt(stateCore)) return false
+    val rom = java.io.File(currentRomPath!!)
+    if (!rom.isFile) return false
+    pendingStateLoadRomId = currentRomId
+    pendingStateLoadSlot = slot
+    loadRomFile(rom, currentRomTitle, null, currentRomId)
+    return romLoaded
+}
 
 private fun MainActivity.dsOrientationPortrait(): Boolean =
     if (hasBinding()) currentNativePortrait()

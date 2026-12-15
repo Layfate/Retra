@@ -67,7 +67,7 @@ test('melonDS runs its ARM64 JIT with fast memory, off only where it cannot work
   assert.match(melon, /SetThreaded\(threaded3D_, nds_->GPU\)/);
 });
 
-test('DSperate is the lightweight core and the one 32-bit phones run', () => {
+test('DSperate is the default core and the one 32-bit phones run', () => {
   assert.match(read('third_party/dsperate.lock'), /repository=https:\/\/github\.com\/beebono\/DSperate\.git/);
   assert.ok(exists('tools/prepare_dsperate.py'));
   assert.match(cmake, /ANDROID_ABI STREQUAL "armeabi-v7a"/);
@@ -79,9 +79,21 @@ test('DSperate is the lightweight core and the one 32-bit phones run', () => {
   assert.match(dsperate, /n\.gpu\.set_frame_skip\(!drawNext\);/);
   // A save of another size is never cut or padded and written back.
   assert.match(dsperate, /load_save\(save\.data\(\), save\.size\(\)\)\.fitted/);
-  // The user picks the core (applies to the next game); auto = melonDS where built.
+  // The user picks the core (applies to the next game); auto = DSperate where built.
   assert.match(core, /key == "retra\.ds\.core"/);
-  assert.match(core, /return melonDSBuilt\(\) \? CORE_MELONDS : CORE_DSPERATE;/);
+  assert.match(core, /return dsperateBuilt\(\) \? CORE_DSPERATE : CORE_MELONDS;/);
+  // A save state boots the core that made it, so switching cores never
+  // restarts a game; Reset then moves it onto the chosen core with the .sav.
+  const ds = read('app/src/main/java/com/retra/emulator/DsController.kt');
+  const session = read('app/src/main/java/com/retra/emulator/EmulationSessionManager.kt');
+  assert.match(ds, /fun dsStateCore\(file: java\.io\.File\): Int/);
+  assert.match(ds, /fun MainActivity\.prepareDsCoreForLaunch\(state: java\.io\.File\?\)/);
+  assert.match(ds, /fun MainActivity\.restartDsOnChosenCore\(\): Boolean/);
+  assert.match(session, /prepareDsCoreForLaunch\(launchState\)/);
+  assert.match(session, /if \(isDsRom\) restoreDsCoreChoice\(\)/);
+  // HD adapts to the phone by default.
+  assert.match(ds, /prefs\.getInt\(DsPrefs\.rendererKey\(romId\), DsPrefs\.AUTO_SCALE\)/);
+  assert.match(ds, /fun MainActivity\.dsAdaptiveScale\(\): Int/);
   assert.match(read('.github/workflows/regression.yml'), /python3 tools\/prepare_dsperate\.py/);
 });
 

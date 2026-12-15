@@ -76,7 +76,24 @@ internal fun MainActivity.loadRomFile(file: File, requestedTitle: String, patchF
         return
     }
 
-    if (isDsRom) prepareDsVideoForLaunch(resolvedRomId)
+    // A Reset that moves the game onto the chosen DS core starts it from the
+    // battery save alone (restartDsOnChosenCore).
+    val dsFreshStart = isDsRom && dsState.freshStartRomId == resolvedRomId
+    dsState.freshStartRomId = null
+    if (isDsRom) {
+        prepareDsVideoForLaunch(resolvedRomId)
+        // The state this launch loads decides the core: a state only loads on
+        // the core that made it (prepareDsCoreForLaunch).
+        val launchSlot = pendingStateLoadSlot
+        val launchState = when {
+            dsFreshStart -> null
+            launchSlot != null && pendingStateLoadRomId == resolvedRomId -> saveStates.stateFile(launchSlot, resolvedRomId)
+            pendingForceAutoResumeRomId == resolvedRomId || prefs.getBoolean(AUTO_SAVE_LOAD_PREF, true) ->
+                saveStates.autoFile(resolvedRomId).takeIf { saveStates.isAutoCompatible(resolvedRomId) }
+            else -> null
+        }
+        prepareDsCoreForLaunch(launchState)
+    }
     val loaded = try {
         if (patchFile != null) {
             loadRomWithPatch(file.absolutePath, patchFile.absolutePath, saveFile.absolutePath)
@@ -86,6 +103,7 @@ internal fun MainActivity.loadRomFile(file: File, requestedTitle: String, patchF
     } catch (_: Throwable) {
         false
     }
+    if (isDsRom) restoreDsCoreChoice()
 
     if (!loaded) {
         romLoaded = false
@@ -94,7 +112,7 @@ internal fun MainActivity.loadRomFile(file: File, requestedTitle: String, patchF
         RetraNotice.makeText(
             this,
             when {
-                isDsRom -> "melonDS could not load this DS ROM"
+                isDsRom -> "Could not load this DS ROM"
                 patchFile != null -> "mGBA could not load this ROM + patch"
                 else -> "mGBA could not load this ROM"
             },
@@ -130,8 +148,10 @@ internal fun MainActivity.loadRomFile(file: File, requestedTitle: String, patchF
     pendingStateLoadRomId = null
     pendingStateLoadSlot = null
     pendingForceAutoResumeRomId = null
-    if (shouldLoadPendingState) {
-        loadStateFromSlot(requestedStateSlot!!)
+    val stateLoaded = if (dsFreshStart) {
+        false
+    } else if (shouldLoadPendingState) {
+        loadStateFromSlot(requestedStateSlot!!, switchDsCore = false)
     } else if (shouldForceAutoResume) {
         // Resume is an explicit user action, so restore the last close/back
         // state even when the general Auto save/load preference is off.
@@ -139,6 +159,7 @@ internal fun MainActivity.loadRomFile(file: File, requestedTitle: String, patchF
     } else {
         loadAutoStateIfEnabled()
     }
+    if (isDsRom) noticeDsCoreAfterLaunch(stateLoaded)
 
     activeEmulationSpeed = 1.0
     updateFastForwardUi()

@@ -643,7 +643,8 @@ internal fun MainActivity.loadStateFromSlot(
     slot: Int,
     successMessage: String? = null,
     failureMessage: String? = null,
-    showNotice: Boolean = true
+    showNotice: Boolean = true,
+    switchDsCore: Boolean = true
 ): Boolean {
     if (!romLoaded) return false
     if (localLinkActive) {
@@ -656,6 +657,9 @@ internal fun MainActivity.loadStateFromSlot(
         RetraNotice.makeText(this, "This save state belongs to a different ROM revision", RetraNotice.LENGTH_LONG).show()
         return false
     }
+    // A DS state made by the other core: the game restarts on that core and
+    // loads the state there (the launch loads it, so not again here).
+    if (switchDsCore && reloadDsForStateSlot(slot, state)) return true
     val ok = try { quickLoadState(state.absolutePath) } catch (_: Throwable) { false }
     requestDsResyncIfNeeded(ok)
     if (showNotice) {
@@ -906,13 +910,20 @@ internal fun MainActivity.applyStoredCheatsToCore(): Boolean {
     }
 }
 
+private fun MainActivity.resetNotice(ok: Boolean, switchedCore: Boolean): String = when {
+    !ok -> "Could not reset game"
+    switchedCore -> "Game reset on ${dsCoreName(dsChosenCore())}"
+    else -> "Game reset"
+}
+
 internal fun MainActivity.showResetConfirmation(dialog: Dialog) {
     if (!prefs.getBoolean(CONFIRM_CLOSE_RESET_PREF, true)) {
         gameplayModalPauseActive = true
         dialog.dismiss()
-        val ok = try { resetCore() } catch (_: Throwable) { false }
+        val switchCore = dsResetSwitchesCore()
+        val ok = try { if (switchCore) restartDsOnChosenCore() else resetCore() } catch (_: Throwable) { false }
         gameplayModalPauseActive = false
-        RetraNotice.makeText(this, if (ok) "Game reset" else "Could not reset game", RetraNotice.LENGTH_SHORT).show()
+        RetraNotice.makeText(this, resetNotice(ok, switchCore), RetraNotice.LENGTH_SHORT).show()
         if (romLoaded && binding.emulatorOverlay.visibility == View.VISIBLE && !inGameSettingsActive) startEmulation()
         return
     }
@@ -923,11 +934,15 @@ internal fun MainActivity.showResetConfirmation(dialog: Dialog) {
 
     val alert = AlertDialog.Builder(this)
         .setTitle("⚠ Reset")
-        .setMessage("Are you sure you want to reset the current game?")
+        .setMessage(
+            if (dsResetSwitchesCore()) "The game restarts on ${dsCoreName(dsChosenCore())} from your in-game save. Progress you have not saved in the game is lost."
+            else "Are you sure you want to reset the current game?"
+        )
         .setNegativeButton("Cancel", null)
         .setPositiveButton("Reset") { _, _ ->
-            val ok = try { resetCore() } catch (_: Throwable) { false }
-            RetraNotice.makeText(this, if (ok) "Game reset" else "Could not reset game", RetraNotice.LENGTH_SHORT).show()
+            val switchCore = dsResetSwitchesCore()
+            val ok = try { if (switchCore) restartDsOnChosenCore() else resetCore() } catch (_: Throwable) { false }
+            RetraNotice.makeText(this, resetNotice(ok, switchCore), RetraNotice.LENGTH_SHORT).show()
         }
         .create()
 

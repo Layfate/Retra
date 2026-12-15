@@ -655,7 +655,9 @@ int preferredCore()
 {
     if (gCoreChoice == CHOICE_DSPERATE && dsperateBuilt()) return CORE_DSPERATE;
     if (gCoreChoice == CHOICE_MELONDS && melonDSBuilt()) return CORE_MELONDS;
-    return melonDSBuilt() ? CORE_MELONDS : CORE_DSPERATE;
+    // Automatic: DSperate, whose speed is the most accurate; melonDS where
+    // this build has no DSperate.
+    return dsperateBuilt() ? CORE_DSPERATE : CORE_MELONDS;
 }
 
 } // namespace

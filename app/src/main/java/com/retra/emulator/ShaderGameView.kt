@@ -171,7 +171,7 @@ class ShaderGameView @JvmOverloads constructor(
         private var viewportWidth = 1
         private var viewportHeight = 1
         private var stretch = false
-        private var linearFiltering = false
+        private var linearFiltering = true
         private var textureId = 0
         private var textureWidth = 0
         private var textureHeight = 0
