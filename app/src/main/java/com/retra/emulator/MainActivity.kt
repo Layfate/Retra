@@ -292,7 +292,8 @@ class MainActivity : AppCompatActivity() {
             },
             isGameplayVisible = {
                 ::binding.isInitialized && binding.emulatorOverlay.visibility == View.VISIBLE
-            }
+            },
+            isDsGame = { currentPlatform == PLATFORM_DS }
         )
     }
 
@@ -613,6 +614,7 @@ class MainActivity : AppCompatActivity() {
                         RetraNotice.LENGTH_LONG
                     ).show()
                     syncCloudAsync(showResult = false)
+                    if (imported > 0) refreshWebRomDetail()
                 }
             }
         }

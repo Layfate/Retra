@@ -1,3 +1,11 @@
+## Retra v1.5.2 — HD for Game Boy and GBA, Save game in the menu
+
+- **HD is the default for Game Boy and GBA**: a new HD shader (Settings > Display > Shader) draws every game pixel crisp at the screen's full resolution, all the same size, and blends only the one-screen-pixel seam between them. No uneven pixels, no shimmer while scrolling, no blur and nothing redrawn. It is light on the GPU and looks the same with Smooth pixels on or off. If you already picked a shader (or Off), your choice stays. DS games keep their own picture.
+- **Save game in the in-game menu**: the two buttons at the bottom are now Save game (saves to the Quick slot at once) and Close game. Reset game moved into the menu list under System, still with its confirmation.
+- **Play / Resume label fixed**: after adding the missing ROM with "Add ROM to Play", or importing saves, the game page now shows Play or Resume right away instead of after restarting Retra.
+- **Smoother D-pad highlight**: a pressed direction glows brightest at the arm's tip and fades toward the centre, and fades out softly when you let go. Presses still register instantly.
+- **Cleaner A/B and X/Y**: the inner ring is gone, so each face button is a single circle.
+
 ## Retra v1.5.1 — DSperate by default, saves that follow you between DS cores
 
 - **DSperate is now the default DS core**: Settings > Nintendo DS > Emulator "Automatic" picks DSperate, whose game speed is the most accurate, and uses melonDS only on phones DSperate cannot run on. melonDS stays available for HD 3D.

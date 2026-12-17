@@ -16,7 +16,7 @@ An open-source emulator for Game Boy, Game Boy Color and Game Boy Advance on [mG
 
 ## Download
 
-<a href="https://github.com/Layfate/Retra/releases/latest"><img src="https://img.shields.io/badge/version-v1.5.1-E0457B?style=for-the-badge&amp;label=Stable&amp;labelColor=27303D" height="24" alt="Retra Stable v1.5.1" /></a>
+<a href="https://github.com/Layfate/Retra/releases/latest"><img src="https://img.shields.io/badge/version-v1.5.2-E0457B?style=for-the-badge&amp;label=Stable&amp;labelColor=27303D" height="24" alt="Retra Stable v1.5.2" /></a>
 
 *Requires Android 8.0 or higher.*
 

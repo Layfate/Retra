@@ -14,7 +14,9 @@ class ShaderController(
     private val shaderView: ShaderGameView,
     private val onSettingsChanged: () -> Unit,
     private val latestFrame: () -> FrameSnapshot?,
-    private val isGameplayVisible: () -> Boolean
+    private val isGameplayVisible: () -> Boolean,
+    /** DS games draw their own HD picture (melonDS), so the GB/GBA HD shader skips them. */
+    private val isDsGame: () -> Boolean = { false }
 ) {
     data class FrameSnapshot(val pixels: IntArray, val width: Int, val height: Int)
 
@@ -124,20 +126,25 @@ class ShaderController(
             return
         }
         val source = repository.sourceFor(selected)
-        if (selected == "none" || source == null) {
+        val hdOnDs = selected == ShaderRepository.HD_ID && isDsGame()
+        if (selected == "none" || source == null || hdOnDs) {
             // Normal gameplay also uses the dedicated GL surface. The ImageView is
             // retained only as an OEM compatibility fallback, so the UI thread no
             // longer performs Bitmap.setPixels() on every visible game frame.
             normalView.visibility = View.INVISIBLE
             shaderView.visibility = View.VISIBLE
-            if (selected != "none") repository.select("none")
+            // A missing shader is forgotten; HD stays chosen for the next GB/GBA game.
+            if (source == null && selected != "none") repository.select("none")
             shaderView.usePassthrough { ok, _ ->
                 if (!ok) {
                     shaderView.visibility = View.GONE
                     normalView.visibility = View.VISIBLE
                 }
             }
-            if (showToast) RetraNotice.makeText(activity, "GLSL shader: None", RetraNotice.LENGTH_SHORT).show()
+            if (showToast) {
+                val message = if (hdOnDs) "HD shader is for Game Boy and GBA games" else "GLSL shader: None"
+                RetraNotice.makeText(activity, message, RetraNotice.LENGTH_SHORT).show()
+            }
             return
         }
 

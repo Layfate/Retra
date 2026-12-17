@@ -544,8 +544,27 @@ function renderLibraryFromStorage({ force = false } = {}){
   filterCards();
   updateLibrarySelectionUi();
   scheduleUiBackgroundTask(() => scheduleAutomaticCoverLookups(false), 900);
+  refreshCurrentRomDetail();
   return true;
 }
+
+// The grid was rebuilt, so an open ROM detail page still points at the old
+// card. Re-attach it to the fresh card and refresh what may have changed
+// (e.g. "Add ROM to Play" becoming Play/Resume after the ROM was added).
+function refreshCurrentRomDetail(){
+  if (!currentRomCard) return;
+  const id = String(currentRomCard.dataset.romId || '');
+  const fresh = id ? renderedLibraryCards.get(id) : null;
+  if (fresh && fresh !== currentRomCard) {
+    currentRomCard = fresh;
+    if (detailStatus) detailStatus.textContent = fresh.dataset.status || 'Ready to Play';
+    if (detailSource) detailSource.textContent = fresh.dataset.source || 'Local Library';
+  }
+  refreshRomRecentSaves(currentRomCard);
+  updateRomLaunchAction(currentRomCard);
+}
+
+window.retraRefreshRomDetail = refreshCurrentRomDetail;
 
 async function importRomFiles(fileList){
   const files = [...(fileList || [])];

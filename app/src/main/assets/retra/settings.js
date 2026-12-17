@@ -22,7 +22,7 @@
     immersiveFullscreen: true, linearFiltering: true,
     enableSound: true, volume: 100, muteFastForward: false, cartridgeSaveType: 'Automatic', useBios: false,
     bootBios: false, fastForwardButtonMode: 'Press to toggle', fastForwardSpeed: '4x', colorStyle: 'classic',
-    glslShader: 'none', screenOrientation: 'Auto rotate', buttonsOpacity: 70, automaticArtwork: true,
+    glslShader: 'hd', screenOrientation: 'Auto rotate', buttonsOpacity: 70, automaticArtwork: true,
     artworkWifiOnly: false, cloudSync: false, cloudWifiOnly: false, biosFileLabel: 'No BIOS selected',
     screenMode: 'fit', padPreset: 'classic', padLook: 'glass', padSize: 'medium', padFadeIdle: false,
     padEightWay: true, padShowSpeed: true, padShowQuickSave: false, padShowQuickLoad: false,
