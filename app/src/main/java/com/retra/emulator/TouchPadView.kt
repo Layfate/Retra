@@ -174,9 +174,14 @@ internal class TouchPadView(context: Context) : View(context) {
     }
     private val dash = DashPathEffect(floatArrayOf(dp(5f), dp(4f)), 0f)
     private val crossPath = Path()   // the D-pad cross
-    private val pressedPath = Path() // the pressed arms, clipped to the cross
     private val dpadBevel = Paint(Paint.ANTI_ALIAS_FLAG) // the D-pad's top-lit gradient
-    private var pressedPathMask = -1
+    // Pressed-arm glow: one path per arm (up, down, left, right) clipped to the
+    // cross, lit by a gradient that is brightest at the arm's tip and fades out
+    // toward the centre. A released arm fades out instead of switching off.
+    private val armKeys = intArrayOf(MainActivity.KEY_UP, MainActivity.KEY_DOWN, MainActivity.KEY_LEFT, MainActivity.KEY_RIGHT)
+    private val armPaths = Array(4) { Path() }
+    private val armGlowPaints = Array(4) { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val armReleasedAt = LongArray(4) // uptime of the release; 0 = not fading
     private val dpadPathKey = floatArrayOf(Float.NaN, Float.NaN, Float.NaN)
     private val tmp = RectF()
 
@@ -217,6 +222,7 @@ internal class TouchPadView(context: Context) : View(context) {
         fingers.clear()
         dpadPointer = MotionEvent.INVALID_POINTER_ID
         dpadMask = 0
+        armReleasedAt.fill(0L)
         if (screenPointer != MotionEvent.INVALID_POINTER_ID) {
             screenPointer = MotionEvent.INVALID_POINTER_ID
             host?.padScreenTouch(0f, 0f, false)
@@ -663,6 +669,12 @@ internal class TouchPadView(context: Context) : View(context) {
             val bit = 1 shl key
             if ((previous and bit) != (next and bit)) host?.padKey(key, next and bit != 0)
         }
+        val now = SystemClock.uptimeMillis()
+        for (i in armKeys.indices) {
+            val bit = 1 shl armKeys[i]
+            if (next and bit != 0) armReleasedAt[i] = 0L
+            else if (previous and bit != 0) armReleasedAt[i] = now
+        }
         dpadMask = next
         invalidate()
     }
@@ -855,12 +867,6 @@ internal class TouchPadView(context: Context) : View(context) {
         canvas.drawRoundRect(r, radius, radius, stroke)
 
         val ink = withAlpha(colors[2], a)
-        if (c.face && config.look != "outline") {
-            // A faint inner ring gives the face buttons some depth.
-            stroke.color = withAlpha(0x26FFFFFF, a)
-            stroke.strokeWidth = dp(1f)
-            canvas.drawCircle(slot.cx, slot.cy, r.width() / 2f - dp(4f) * slot.scale, stroke)
-        }
         if (c.extra) {
             drawIcon(canvas, c, slot.cx, slot.cy, r.width() * 0.48f, ink)
         } else {
@@ -879,8 +885,9 @@ internal class TouchPadView(context: Context) : View(context) {
     /**
      * The D-pad: a see-through dark cross with rounded arm ends, a soft light
      * bevel along its top and a white line on each arm (vertical on up and
-     * down, horizontal on left and right), like a handheld's. Pressed arms
-     * light up as one shape clipped to the cross, and their lines brighten.
+     * down, horizontal on left and right), like a handheld's. A pressed arm
+     * glows brightest at its tip and fades toward the centre; on release the
+     * glow fades out, and its line brightens while lit.
      * No drop shadow: under a see-through body it shows as a dark smudge.
      */
     private fun drawDpad(canvas: Canvas, slot: Slot, a: Float) {
@@ -890,7 +897,7 @@ internal class TouchPadView(context: Context) : View(context) {
         val h = arm * 0.36f // half thickness of each arm
         val outline = config.look == "outline"
 
-        // Rebuilt only when the D-pad moves or resizes, or the pressed arms change.
+        // Rebuilt only when the D-pad moves or resizes.
         if (dpadPathKey[0] != cx || dpadPathKey[1] != cy || dpadPathKey[2] != arm) {
             dpadPathKey[0] = cx; dpadPathKey[1] = cy; dpadPathKey[2] = arm
             buildCross(crossPath, cx, cy, arm, h, outer = h * 0.42f, inner = h * 0.14f)
@@ -900,20 +907,23 @@ internal class TouchPadView(context: Context) : View(context) {
                 floatArrayOf(0f, 0.3f, 0.6f, 1f),
                 Shader.TileMode.CLAMP
             )
-            pressedPathMask = -1
-        }
-        if (pressedPathMask != dpadMask) {
-            pressedPathMask = dpadMask
-            pressedPath.reset()
-            fun add(key: Int, l: Float, t: Float, rt: Float, b: Float) {
-                if (dpadMask and (1 shl key) != 0) pressedPath.addRect(l, t, rt, b, Path.Direction.CW)
+            // Each arm runs from its tip to the middle of the centre square;
+            // the gradient goes from the tip (bright) to the centre (clear).
+            fun arm(i: Int, l: Float, t: Float, rt: Float, b: Float, x0: Float, y0: Float, x1: Float, y1: Float) {
+                armPaths[i].reset()
+                armPaths[i].addRect(l, t, rt, b, Path.Direction.CW)
+                armPaths[i].op(crossPath, Path.Op.INTERSECT)
+                armGlowPaints[i].shader = LinearGradient(
+                    x0, y0, x1, y1,
+                    intArrayOf(0xFFFFFFFF.toInt(), 0xB3FFFFFF.toInt(), 0x40FFFFFF, 0x00FFFFFF),
+                    floatArrayOf(0f, 0.35f, 0.75f, 1f),
+                    Shader.TileMode.CLAMP
+                )
             }
-            // Each arm from the edge of the centre square outward.
-            add(MainActivity.KEY_UP, cx - arm, cy - arm, cx + arm, cy - h)
-            add(MainActivity.KEY_DOWN, cx - arm, cy + h, cx + arm, cy + arm)
-            add(MainActivity.KEY_LEFT, cx - arm, cy - arm, cx - h, cy + arm)
-            add(MainActivity.KEY_RIGHT, cx + h, cy - arm, cx + arm, cy + arm)
-            if (!pressedPath.isEmpty) pressedPath.op(crossPath, Path.Op.INTERSECT)
+            arm(0, cx - arm, cy - arm, cx + arm, cy, cx, cy - arm, cx, cy)
+            arm(1, cx - arm, cy, cx + arm, cy + arm, cx, cy + arm, cx, cy)
+            arm(2, cx - arm, cy - arm, cx, cy + arm, cx - arm, cy, cx, cy)
+            arm(3, cx, cy - arm, cx + arm, cy + arm, cx + arm, cy, cx, cy)
         }
 
         // Body: dark and see-through (darker for Solid, none for Outline).
@@ -925,11 +935,19 @@ internal class TouchPadView(context: Context) : View(context) {
             canvas.drawPath(crossPath, dpadBevel)
         }
 
-        // Pressed arms.
-        if (dpadMask != 0) {
-            fill.color = withAlpha(if (outline) 0x59FFFFFF else 0x47FFFFFF, a)
-            canvas.drawPath(pressedPath, fill)
+        // Pressed arms: a glow that fades from the tip toward the centre, and
+        // fades out over a short moment when the arm is let go.
+        val now = SystemClock.uptimeMillis()
+        var fading = false
+        val peak = if (outline) 0.42f else 0.36f
+        for (i in armKeys.indices) {
+            val glow = armGlow(i, now)
+            if (glow <= 0f) continue
+            if (armReleasedAt[i] != 0L) fading = true
+            armGlowPaints[i].alpha = (255 * peak * glow * a).toInt().coerceIn(0, 255)
+            canvas.drawPath(armPaths[i], armGlowPaints[i])
         }
+        if (fading) postInvalidateOnAnimation()
 
         // Edge: a dark outline with a thin light rim inside it.
         if (!outline) {
@@ -947,9 +965,9 @@ internal class TouchPadView(context: Context) : View(context) {
         val oldCap = stroke.strokeCap
         stroke.strokeCap = Paint.Cap.ROUND
         fun mark(key: Int, x0: Float, y0: Float, x1: Float, y1: Float) {
-            val pressed = dpadMask and (1 shl key) != 0
-            stroke.color = withAlpha(if (pressed) 0xFFFFFFFF.toInt() else 0xD9FFFFFF.toInt(), a)
-            stroke.strokeWidth = arm * (if (pressed) 0.05f else 0.04f)
+            val glow = armGlow(armKeys.indexOf(key), now)
+            stroke.color = withAlpha(Color.argb((0xD9 + (0xFF - 0xD9) * glow).toInt(), 255, 255, 255), a)
+            stroke.strokeWidth = arm * (0.04f + 0.01f * glow)
             canvas.drawLine(x0, y0, x1, y1, stroke)
         }
         mark(MainActivity.KEY_UP, cx, cy - mid - lineHalf, cx, cy - mid + lineHalf)
@@ -957,6 +975,17 @@ internal class TouchPadView(context: Context) : View(context) {
         mark(MainActivity.KEY_LEFT, cx - mid - lineHalf, cy, cx - mid + lineHalf, cy)
         mark(MainActivity.KEY_RIGHT, cx + mid - lineHalf, cy, cx + mid + lineHalf, cy)
         stroke.strokeCap = oldCap
+    }
+
+    /** 1 while arm [i] is held, easing to 0 over [DPAD_RELEASE_FADE_MS] after release. */
+    private fun armGlow(i: Int, now: Long): Float {
+        if (dpadMask and (1 shl armKeys[i]) != 0) return 1f
+        val releasedAt = armReleasedAt[i]
+        if (releasedAt == 0L) return 0f
+        val t = (now - releasedAt).toFloat() / DPAD_RELEASE_FADE_MS
+        if (t >= 1f) { armReleasedAt[i] = 0L; return 0f }
+        val left = 1f - t
+        return left * left // ease out: quick at first, soft at the end
     }
 
     /**
@@ -1096,5 +1125,6 @@ internal class TouchPadView(context: Context) : View(context) {
         const val MAX_SCALE = 2f
         const val IDLE_ALPHA = 0.18f
         const val FADE_AFTER_MS = 4000L
+        const val DPAD_RELEASE_FADE_MS = 180f
     }
 }

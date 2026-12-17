@@ -457,13 +457,23 @@ internal fun MainActivity.renderGameplayMainMenu(dialog: Dialog) {
         addMenuAction(content, "Link local", "Two games on this phone", R.drawable.ic_menu_link) { renderLinkLocalScreen(dialog) }
     }
 
-    // Reset and Close stay at the bottom, outside the scrolling list.
+    // Reset lives in the scrolling list, away from the footer, so it is not
+    // tapped by accident next to Save game / Close game.
+    addMenuSection(content, "System")
+    addMenuAction(content, "Reset game", "Restart the game from the beginning", R.drawable.ic_menu_rotate_ccw) {
+        showResetConfirmation(dialog)
+    }
+
+    // Save and Close stay at the bottom, outside the scrolling list.
     val footer = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         setPadding(0, dpInt(12), 0, 0)
     }
-    footer.addView(menuFooterButton("Reset", R.drawable.ic_menu_rotate_ccw, primary = false) {
-        showResetConfirmation(dialog)
+    // Save game writes the Quick slot right away; the menu stays open so the
+    // player can close the game next.
+    footer.addView(menuFooterButton("Save game", R.drawable.ic_menu_save, primary = false) {
+        if (localLinkActive || remoteTransport.isActive) showLocalLinkStateRestriction()
+        else saveStateToSlot(0, successMessage = "Game saved to Quick slot", failureMessage = "Could not save game")
     }, LinearLayout.LayoutParams(0, dpInt(52), 1f))
     // Closing from the gameplay menu must use the same durable exit path as
     // Android Back: write the dedicated auto-resume state, stop mGBA, commit

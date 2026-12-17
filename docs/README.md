@@ -98,6 +98,7 @@ CI (`.github/workflows/regression.yml`) runs the tests, Kotlin compile and lint 
 
 | Version | Highlights |
 |---|---|
+| v1.5.2 | HD shader by default for Game Boy and GBA (crisp, even pixels at full resolution); Save game and Close game at the bottom of the in-game menu, Reset game in the list; Play/Resume label updates right after adding a ROM or importing saves; D-pad highlight fades from the tip; single-circle A/B/X/Y |
 | v1.5.1 | DSperate is the default DS core; a save state opens on the core that made it, so switching cores no longer restarts a game, and Reset moves it to the chosen core with the shared .sav; Automatic HD (2×–4×) for melonDS; Smooth pixels on by default; new see-through D-pad with a cleaner pressed highlight |
 | v1.5.0 | DS Speed Mode with 0.25×, 0.5×, 1.5×, 2×, 3×, 4×, 8×, 16× on an exact multiplier/divisor schedule locked to the display, measured speed shown, exact 1.5×/3×/0.25× audio; DS rewind holds the full 15 s and costs less per snapshot; melonDS 3D thread in the performance session |
 | v1.4.1 | Browse fixes: game details icons and buttons, readable Information list, Source page header in one pill |

@@ -60,7 +60,8 @@ class ShaderRepository(
     private val pipelineCache = java.util.concurrent.ConcurrentHashMap<String, RetroArchShaders.Pipeline>()
 
     fun selectedId(): String {
-        val stored = prefs.getString(SELECTED_PREF, "none") ?: "none"
+        // Nothing chosen yet: HD, the default for Game Boy and GBA games.
+        val stored = prefs.getString(SELECTED_PREF, DEFAULT_ID) ?: DEFAULT_ID
         if (BUILT_IN_BY_ID.containsKey(stored)) return stored
         if (stored.startsWith("custom:")) {
             val safe = sanitizeName(stored.removePrefix("custom:"))
@@ -410,12 +411,23 @@ class ShaderRepository(
         private const val MAX_SHADER_BYTES = 128 * 1024
         private val ALLOWED_EXTENSIONS = setOf("glsl", "frag", "fs", "fsh")
 
+        /** The HD upscaler: the default for Game Boy and GBA (DS games show their own picture). */
+        const val HD_ID = "hd"
+        const val DEFAULT_ID = HD_ID
+
         private val BUILT_INS = listOf(
+            BuiltInShader(
+                id = HD_ID,
+                label = "HD",
+                impact = "Low",
+                description = "Default • crisp, even pixels at full screen resolution for Game Boy and GBA",
+                source = HD_SHADER
+            ),
             BuiltInShader(
                 id = "none",
                 label = "Off",
                 impact = "None",
-                description = "Default renderer • no extra GPU cost",
+                description = "Original pixels • no extra GPU cost",
                 source = null
             ),
             BuiltInShader(
@@ -484,6 +496,54 @@ class ShaderRepository(
         )
 
         private val BUILT_IN_BY_ID = BUILT_INS.associateBy { it.id }
+
+        /**
+         * HD: sharp-bilinear, the filter professional emulators use for pixel
+         * art. Every game pixel stays exactly as the game drew it and is drawn
+         * crisp at the screen's full resolution; only the one-screen-pixel seam
+         * between two game pixels is blended (in linear light, so edges keep
+         * their natural brightness). Pixels come out the same size everywhere,
+         * with no shimmer when scrolling, no blur and no repainted shapes.
+         * Samples are taken at texel centres, so Smooth pixels on or off gives
+         * the same picture.
+         */
+        private const val HD_SHADER = """
+            #ifdef GL_FRAGMENT_PRECISION_HIGH
+            #define HP highp
+            #else
+            #define HP mediump
+            #endif
+            precision mediump float;
+            uniform sampler2D uTexture;
+            uniform vec2 uTextureSize;
+            uniform vec2 uOutputSize;
+            uniform float uTime;
+            varying vec2 vTexCoord;
+
+            vec3 toLinear(vec3 c) { return c * c; }
+            vec3 toDisplay(vec3 c) { return sqrt(c); }
+
+            void main() {
+                HP vec2 size = max(uTextureSize, vec2(1.0));
+                HP vec2 texel = 1.0 / size;
+                // Screen pixels per game pixel (the picture keeps its shape).
+                float scale = max(min(uOutputSize.x * texel.x, uOutputSize.y * texel.y), 1.0);
+
+                HP vec2 p = vTexCoord * size - 0.5;
+                HP vec2 cell = floor(p);
+                vec2 f = p - cell;
+                // Hold each game pixel solid, then cross to the next within one screen pixel.
+                f = clamp((f - 0.5) * scale + 0.5, 0.0, 1.0);
+
+                HP vec2 c00 = (cell + 0.5) * texel;
+                vec3 a = toLinear(texture2D(uTexture, c00).rgb);
+                vec3 b = toLinear(texture2D(uTexture, c00 + vec2(texel.x, 0.0)).rgb);
+                vec3 c = toLinear(texture2D(uTexture, c00 + vec2(0.0, texel.y)).rgb);
+                vec3 d = toLinear(texture2D(uTexture, c00 + texel).rgb);
+                vec3 color = mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+                gl_FragColor = vec4(toDisplay(color), 1.0);
+            }
+        """
 
         private const val GBA_COLOR_CORRECTED_SHADER = """
             precision mediump float;

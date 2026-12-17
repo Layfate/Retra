@@ -69,7 +69,10 @@ internal fun MainActivity.handleSaveImportPickerResult(uri: Uri?) {
             val result = saveTransfer.importBatterySave(uri, targetRomId = null)
             runOnUiThread {
                 RetraNotice.makeText(this, result.message, RetraNotice.LENGTH_LONG).show()
-                if (result.success) syncCloudAsync(showResult = false)
+                if (result.success) {
+                    syncCloudAsync(showResult = false)
+                    refreshWebRomDetail()
+                }
             }
         }
         return
@@ -114,5 +117,16 @@ internal fun MainActivity.handleSaveImportPickerResult(uri: Uri?) {
             RetraNotice.makeText(this, result.message, RetraNotice.LENGTH_LONG).show()
             if (result.success) syncCloudAsync(showResult = false)
         }
+    }
+}
+
+/** Ask the Web UI to re-read the open ROM page (Play / Resume label, saves). */
+internal fun MainActivity.refreshWebRomDetail() {
+    if (!hasBinding()) return
+    runOnUiThread {
+        binding.webView.evaluateJavascript(
+            "window.retraRefreshRomDetail && window.retraRefreshRomDetail()",
+            null
+        )
     }
 }
