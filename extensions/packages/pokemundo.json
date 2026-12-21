@@ -4,18 +4,6 @@
   "versionCode": 1,
   "sources": [
     {
-      "id": "pokemundo-gba",
-      "name": "PokeMundo GBA",
-      "platforms": [
-        "GBA"
-      ],
-      "latest": true,
-      "catalogUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemundo-gba.json",
-      "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemundo.png",
-      "website": "https://pokemundo.com/en/",
-      "searchUrl": "https://pokemundo.com/en/?s={query}"
-    },
-    {
       "id": "pokemundo-gbc",
       "name": "PokeMundo GBC",
       "platforms": [
@@ -23,6 +11,18 @@
       ],
       "latest": true,
       "catalogUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemundo-gbc.json",
+      "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemundo.png",
+      "website": "https://pokemundo.com/en/",
+      "searchUrl": "https://pokemundo.com/en/?s={query}"
+    },
+    {
+      "id": "pokemundo-gba",
+      "name": "PokeMundo GBA",
+      "platforms": [
+        "GBA"
+      ],
+      "latest": true,
+      "catalogUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemundo-gba.json",
       "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemundo.png",
       "website": "https://pokemundo.com/en/",
       "searchUrl": "https://pokemundo.com/en/?s={query}"

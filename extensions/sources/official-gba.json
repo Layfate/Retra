@@ -1601,6 +1601,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Aero%20the%20Acro-Bat%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Aero%20the%20Acro-Bat"
     },
     {
@@ -1844,7 +1845,7 @@
       "gameType": "official",
       "updatedAt": 1041379200000,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/All-Star%20Baseball%202004%20featuring%20Derek%20Jeter%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/All-Star%20Baseball%202004%20Featuring%20Derek%20Jeter%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=All-Star%20Baseball%202004%20Featuring%20Derek%20Jeter"
     },
     {
@@ -2835,7 +2836,7 @@
       "gameType": "official",
       "updatedAt": 1167609600000,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Barbie%20as%20the%20Island%20Princess%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Barbie%20as%20The%20Island%20Princess%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Barbie%20as%20The%20Island%20Princess"
     },
     {
@@ -5804,6 +5805,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Cross%20Town%20Heroes%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Cross%20Town%20Heroes"
     },
     {
@@ -7406,7 +7408,7 @@
       "gameType": "official",
       "updatedAt": 1041379200000,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Dr.%20Seuss'%20The%20Cat%20in%20the%20Hat%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Dr.%20Seuss'%20the%20Cat%20in%20the%20Hat%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Dr.%20Seuss'%20The%20Cat%20in%20the%20Hat"
     },
     {
@@ -10668,6 +10670,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (Australia). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Glucoboy%20(Australia).png",
       "website": "https://www.romsgames.net/search/?q=Glucoboy"
     },
     {
@@ -11117,6 +11120,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Guru%20Logichamp%20(Japan).png",
       "website": "https://www.romsgames.net/search/?q=Guru%20Logichamp"
     },
     {
@@ -12904,7 +12908,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Jonny%20Moseley%20Mad%20Trix%20(USA%2C%20Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Jonny%20Moseley%20Mad%20Trix%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Jonny%20Moseley%20Mad%20Trix"
     },
     {
@@ -13175,7 +13179,7 @@
       "gameType": "official",
       "updatedAt": 978307200000,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Kao%20the%20Kangaroo%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/KAO%20the%20Kangaroo%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl).png",
       "website": "https://www.romsgames.net/search/?q=KAO%20the%20Kangaroo"
     },
     {
@@ -13462,7 +13466,7 @@
       "gameType": "official",
       "updatedAt": 1072915200000,
       "description": "Official Game Boy Advance release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Kidou%20Senshi%20Gundam%20Seed%20-%20Tomo%20to%20Kimi%20to%20Koko%20de.%20(Japan).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Kidou%20Senshi%20Gundam%20SEED%20-%20Tomo%20to%20Kimi%20to%20Koko%20de.%20(Japan).png",
       "website": "https://www.romsgames.net/search/?q=Kidou%20Senshi%20Gundam%20Seed%20-%20Tomo%20to%20Kimi%20to%20Koko%20de."
     },
     {
@@ -13473,6 +13477,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Kidou%20Senshi%20Gundam%20SEED%20Destiny%20(Japan).png",
       "website": "https://www.romsgames.net/search/?q=Kidou%20Senshi%20Gundam%20SEED%20Destiny"
     },
     {
@@ -16056,6 +16061,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Mega%20Man%20-%20Battle%20Chip%20Challenge%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Mega%20Man%20-%20Battle%20Chip%20Challenge"
     },
     {
@@ -16066,6 +16072,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Mega%20Man%20-%20Battle%20Network%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Mega%20Man%20-%20Battle%20Network"
     },
     {
@@ -16076,6 +16083,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Mega%20Man%20-%20Battle%20Network%202%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Mega%20Man%20-%20Battle%20Network%202"
     },
     {
@@ -16086,6 +16094,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Mega%20Man%20-%20Battle%20Network%203%20-%20Blue%20Version%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Mega%20Man%20-%20Battle%20Network%203%20-%20Blue%20Version"
     },
     {
@@ -16096,6 +16105,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Mega%20Man%20-%20Battle%20Network%203%20-%20White%20Version%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Mega%20Man%20-%20Battle%20Network%203%20-%20White%20Version"
     },
     {
@@ -16106,6 +16116,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Mega%20Man%20-%20Battle%20Network%204%20-%20Blue%20Moon%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Mega%20Man%20-%20Battle%20Network%204%20-%20Blue%20Moon"
     },
     {
@@ -16116,6 +16127,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Mega%20Man%20-%20Battle%20Network%204%20-%20Red%20Sun%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Mega%20Man%20-%20Battle%20Network%204%20-%20Red%20Sun"
     },
     {
@@ -16126,6 +16138,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Mega%20Man%20-%20Battle%20Network%205%20-%20Team%20Colonel%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Mega%20Man%20-%20Battle%20Network%205%20-%20Team%20Colonel"
     },
     {
@@ -16136,6 +16149,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Mega%20Man%20-%20Battle%20Network%205%20-%20Team%20Protoman%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Mega%20Man%20-%20Battle%20Network%205%20-%20Team%20Protoman"
     },
     {
@@ -16146,6 +16160,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Mega%20Man%20-%20Battle%20Network%206%20-%20Cybeast%20Falzar%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Mega%20Man%20-%20Battle%20Network%206%20-%20Cybeast%20Falzar"
     },
     {
@@ -16156,6 +16171,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Mega%20Man%20-%20Battle%20Network%206%20-%20Cybeast%20Gregar%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Mega%20Man%20-%20Battle%20Network%206%20-%20Cybeast%20Gregar"
     },
     {
@@ -16566,7 +16582,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA, Australia). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Metroid%20-%20Zero%20Mission%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt)%20(Virtual%20Console).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Metroid%20-%20Zero%20Mission%20(USA%2C%20Australia).png",
       "website": "https://www.romsgames.net/search/?q=Metroid%20-%20Zero%20Mission"
     },
     {
@@ -17091,7 +17107,7 @@
       "gameType": "official",
       "updatedAt": 1072915200000,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Mobile%20Suit%20Gundam%20Seed%20-%20Battle%20Assault%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Mobile%20Suit%20Gundam%20SEED%20-%20Battle%20Assault%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Mobile%20Suit%20Gundam%20Seed%20-%20Battle%20Assault"
     },
     {
@@ -17537,6 +17553,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Moto%20Racer%20Advance%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Moto%20Racer%20Advance"
     },
     {
@@ -17732,7 +17749,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (USA, Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/MX%202002%20featuring%20Ricky%20Carmichael%20(USA%2C%20Europe).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/MX%202002%20Featuring%20Ricky%20Carmichael%20(USA%2C%20Europe).png",
       "website": "https://www.romsgames.net/search/?q=MX%202002%20Featuring%20Ricky%20Carmichael"
     },
     {
@@ -20952,7 +20969,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (World). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Racing%20Fever%20(Europe)%20(En%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Racing%20Fever%20(World)%20(En%2CDe%2CEs%2CIt)%20(Evercade).png",
       "website": "https://www.romsgames.net/search/?q=Racing%20Fever"
     },
     {
@@ -22253,7 +22270,7 @@
       "gameType": "official",
       "updatedAt": 1041379200000,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Sega%20Arcade%20Gallery%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/SEGA%20Arcade%20Gallery%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=SEGA%20Arcade%20Gallery"
     },
     {
@@ -22268,7 +22285,7 @@
       "gameType": "official",
       "updatedAt": 1041379200000,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Sega%20Rally%20Championship%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/SEGA%20Rally%20Championship%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=SEGA%20Rally%20Championship"
     },
     {
@@ -22283,7 +22300,7 @@
       "gameType": "official",
       "updatedAt": 1009843200000,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Sega%20Smash%20Pack%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/SEGA%20Smash%20Pack%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=SEGA%20Smash%20Pack"
     },
     {
@@ -22461,6 +22478,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (World). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Shantae%20Advance%20-%20Risky%20Revolution%20(World)%20(Limited%20Run%20Games).png",
       "website": "https://www.romsgames.net/search/?q=Shantae%20Advance%20-%20Risky%20Revolution"
     },
     {
@@ -23005,6 +23023,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (World). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Sigma%20Star%20Saga%20DX%20(World)%20(Limited%20Run%20Games).png",
       "website": "https://www.romsgames.net/search/?q=Sigma%20Star%20Saga%20DX"
     },
     {
@@ -23753,7 +23772,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/SpongeBob%20SquarePants%20and%20Friends%20Unite!%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/SpongeBob%20SquarePants%20and%20Friends%20Unite!%20(Europe)%20(En%2CFr%2CDe%2CEs%2CNl).png",
       "website": "https://www.romsgames.net/search/?q=SpongeBob%20SquarePants%20and%20Friends%20Unite!"
     },
     {
@@ -28184,7 +28203,7 @@
       "gameType": "official",
       "updatedAt": 1041379200000,
       "description": "Official Game Boy Advance release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Wakeboarding%20Unleashed%20featuring%20Shaun%20Murray%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Wakeboarding%20Unleashed%20Featuring%20Shaun%20Murray%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Wakeboarding%20Unleashed%20Featuring%20Shaun%20Murray"
     },
     {
@@ -28735,7 +28754,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Game Boy Advance release (World). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Worms%20Blast%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Worms%20Blast%20(World)%20(En%2CFr%2CDe%2CEs%2CIt)%20(Evercade).png",
       "website": "https://www.romsgames.net/search/?q=Worms%20Blast"
     },
     {
