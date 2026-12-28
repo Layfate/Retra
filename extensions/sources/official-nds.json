@@ -251,6 +251,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/12%20(Europe).png",
       "website": "https://www.romsgames.net/search/?q=12"
     },
     {
@@ -535,7 +536,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/2%20in%201%20-%20Mahjong%20%2B%20Mahjong%20Around%20the%20World%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/2%20in%201%20-%20Mahjong%20%2B%20Mahjong%20Around%20the%20World%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=2%20in%201%20-%20Mahjong%20%2B%20Mahjong%20Around%20the%20World"
     },
     {
@@ -677,7 +678,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/2006%20FIFA%20World%20Cup%20-%20Germany%202006%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/2006%20FIFA%20World%20Cup%20-%20Germany%202006%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=2006%20FIFA%20World%20Cup%20-%20Germany%202006"
     },
     {
@@ -759,12 +760,24 @@
     },
     {
       "id": "3-in-1-my-riding-stables-life-with-horses-my-pet-hotel-2-my-pet-school",
+      "title": "3 in 1 - My Riding Stables - Life with Horses + My Pet Hotel 2 _ + My Pet School",
+      "platform": "NDS",
+      "region": "Europe",
+      "gameType": "official",
+      "updatedAt": 0,
+      "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/3%20in%201%20-%20My%20Riding%20Stables%20-%20Life%20with%20Horses%20%2B%20My%20Pet%20Hotel%202%20_%20%2B%20My%20Pet%20School%20(Europe)%20(Fr%2CDe%2CIt).png",
+      "website": "https://www.romsgames.net/search/?q=3%20in%201%20-%20My%20Riding%20Stables%20-%20Life%20with%20Horses%20%2B%20My%20Pet%20Hotel%202%20_%20%2B%20My%20Pet%20School"
+    },
+    {
+      "id": "3-in-1-my-riding-stables-life-with-horses-my-pet-hotel-2-my-pet-school-2",
       "title": "3 in 1 - My Riding Stables - Life with Horses + My Pet Hotel 2 & + My Pet School",
       "platform": "NDS",
       "region": "Europe",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/3%20in%201%20-%20My%20Riding%20Stables%20-%20Life%20with%20Horses%20%2B%20My%20Pet%20Hotel%202%20_%20%2B%20My%20Pet%20School%20(Europe)%20(Fr%2CDe%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=3%20in%201%20-%20My%20Riding%20Stables%20-%20Life%20with%20Horses%20%2B%20My%20Pet%20Hotel%202%20%26%20%2B%20My%20Pet%20School"
     },
     {
@@ -939,7 +952,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (France). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/50%20Jeux%20Incontournables%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/50%20Jeux%20Incontournables%20(France)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl).png",
       "website": "https://www.romsgames.net/search/?q=50%20Jeux%20Incontournables"
     },
     {
@@ -1049,6 +1062,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (France). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Prendre%20ou%20a%20Laisser%2C%20A%20-%20Le%20Jeu%20Officiel%20(France).png",
       "website": "https://www.romsgames.net/search/?q=A%20Prendre%20ou%20a%20Laisser%20-%20Le%20Jeu%20Officiel"
     },
     {
@@ -1115,6 +1129,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Actionloop%20-%20Multiplayer%20(Europe)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Actionloop%20-%20Multiplayer"
     },
     {
@@ -1212,7 +1227,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (France). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Adibou%20-%20Je%20Joue%20a%20Lire%20et%20a%20Compter%20(France)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Adibou%20-%20Je%20Joue%20a%20Lire%20et%20a%20Compter%20(France).png",
       "website": "https://www.romsgames.net/search/?q=Adibou%20-%20Je%20Joue%20a%20Lire%20et%20a%20Compter"
     },
     {
@@ -1223,7 +1238,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (France). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Adibou%20-%20Je%20Joue%20avec%20les%20Lettres%20et%20les%20Nombres%20(France)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Adibou%20-%20Je%20Joue%20avec%20les%20Lettres%20et%20les%20Nombres%20(France).png",
       "website": "https://www.romsgames.net/search/?q=Adibou%20-%20Je%20Joue%20avec%20les%20Lettres%20et%20les%20Nombres"
     },
     {
@@ -1819,6 +1834,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/America's%20Test%20Kitchen%20-%20Let's%20Get%20Cooking%20-%20Single%20Recipe%20Download%20Version%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=America's%20Test%20Kitchen%20-%20Let's%20Get%20Cooking%20-%20Single%20Recipe%20Download%20Version"
     },
     {
@@ -1994,6 +2010,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Animal%20Crossing%20-%20City%20Folk%20-%20Moving%20Van%20(USA)%20(Wii%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Animal%20Crossing%20-%20City%20Folk%20-%20Moving%20Van"
     },
     {
@@ -2004,6 +2021,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Animal%20Crossing%20-%20City%20Folk%20-%20Suitcase%20(USA)%20(Wii%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Animal%20Crossing%20-%20City%20Folk%20-%20Suitcase"
     },
     {
@@ -2014,6 +2032,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Animal%20Crossing%20-%20Let's%20Go%20to%20the%20City%20-%20Moving%20Van%20(Europe)%20(Wii%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Animal%20Crossing%20-%20Let's%20Go%20to%20the%20City%20-%20Moving%20Van"
     },
     {
@@ -2024,6 +2043,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Animal%20Crossing%20-%20Let's%20Go%20to%20the%20City%20-%20Suitcase%20(Europe)%20(Wii%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Animal%20Crossing%20-%20Let's%20Go%20to%20the%20City%20-%20Suitcase"
     },
     {
@@ -2204,14 +2224,14 @@
     },
     {
       "id": "animates-",
-      "title": "Animates!",
+      "title": "AniMates!",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Animates!%20(USA)%20(En%2CFr).png",
-      "website": "https://www.romsgames.net/search/?q=Animates!"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/AniMates!%20(USA)%20(En%2CFr).png",
+      "website": "https://www.romsgames.net/search/?q=AniMates!"
     },
     {
       "id": "ankh-curse-of-the-scarab-king",
@@ -2243,7 +2263,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (France). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Ankh%20-%20La%20Malediction%20du%20Roi%20Scarabee%20(France)%20(En%2CFr)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Ankh%20-%20La%20Malediction%20du%20Roi%20Scarabee%20(France)%20(En%2CFr).png",
       "website": "https://www.romsgames.net/search/?q=Ankh%20-%20La%20Malediction%20du%20Roi%20Scarabee"
     },
     {
@@ -2331,7 +2351,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Korea). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Annyeong!%20Haemtori%20-%20Haemtoriwa%20BanggaBangga%20Chingudeul%20(Korea)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Annyeong!%20Haemtori%20-%20Haemtoriwa%20BanggaBangga%20Chingudeul%20(Korea).png",
       "website": "https://www.romsgames.net/search/?q=Annyeong!%20Haemtori%20-%20Haemtoriwa%20BanggaBangga%20Chingudeul"
     },
     {
@@ -2725,7 +2745,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Army%20Men%20-%20Soldiers%20of%20Misfortune%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Army%20Men%20-%20Soldiers%20of%20Misfortune%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Army%20Men%20-%20Soldiers%20of%20Misfortune"
     },
     {
@@ -3198,7 +3218,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (France). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Au%20Pays%20des%20PooYoos%20-%20Activites%20d'Eveil%20(France)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Au%20Pays%20des%20PooYoos%20-%20Activites%20d'Eveil%20(France).png",
       "website": "https://www.romsgames.net/search/?q=Au%20Pays%20des%20PooYoos%20-%20Activites%20d'Eveil"
     },
     {
@@ -3913,6 +3933,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Germany). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Bastian%20Sick%20-%20Der%20Dativ%20ist%20dem%20Genitiv%20sein%20Tod%20(Germany).png",
       "website": "https://www.romsgames.net/search/?q=Bastian%20Sick%20-%20Der%20Dativ%20ist%20dem%20Genitiv%20sein%20Tod"
     },
     {
@@ -4088,7 +4109,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Beauty%20Salon%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Beauty%20Salon%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Beauty%20Salon"
     },
     {
@@ -4482,6 +4503,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Beyblade%20-%20Metal%20Fusion%20-%20Cyber%20Pegasus%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Beyblade%20-%20Metal%20Fusion%20-%20Cyber%20Pegasus"
     },
     {
@@ -4514,7 +4536,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/BFF%20TV%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/BFF%20TV%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=BFF%20TV"
     },
     {
@@ -4766,7 +4788,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Biker%20Mice%20from%20Mars%20(Europe).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Biker%20Mice%20from%20Mars%20(USA)%20(En%2CFr%2CEs).png",
       "website": "https://www.romsgames.net/search/?q=Biker%20Mice%20from%20Mars"
     },
     {
@@ -4821,7 +4843,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Korea). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Bisanggu%20-%20Exit%20DS%20(Korea)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Bisanggu%20-%20Exit%20DS%20(Korea).png",
       "website": "https://www.romsgames.net/search/?q=Bisanggu%20-%20Exit%20DS"
     },
     {
@@ -5107,7 +5129,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Boku%20to%20Sim%20no%20Machi%20-%20Kingdom%20(Japan).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Boku%20to%20Sim%20no%20Machi%20-%20Kingdom%20(Japan)%20(En%2CJa).png",
       "website": "https://www.romsgames.net/search/?q=Boku%20to%20Sim%20no%20Machi%20-%20Kingdom"
     },
     {
@@ -5140,7 +5162,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Boku%20to%20Sim%20no%20Machi%20-%20Resort%20ni%20Genki%20o%20Torimodosou!%20(Japan).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Boku%20to%20Sim%20no%20Machi%20-%20Resort%20ni%20Genki%20o%20Torimodosou!%20(Japan)%20(En%2CJa).png",
       "website": "https://www.romsgames.net/search/?q=Boku%20to%20Sim%20no%20Machi%20-%20Resort%20ni%20Genki%20o%20Torimodosou!"
     },
     {
@@ -5441,6 +5463,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Brain%20Age%20-%20Train%20Your%20Brain%20in%20Minutes%20a%20Day!%20-%20Calculation%20Battle%20x%2030%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Brain%20Age%20-%20Train%20Your%20Brain%20in%20Minutes%20a%20Day!%20-%20Calculation%20Battle%20x%2030"
     },
     {
@@ -5462,6 +5485,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Brain%20Age%202%20-%20More%20Training%20in%20Minutes%20a%20Day!%20-%20Vs.%20Training%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Brain%20Age%202%20-%20More%20Training%20in%20Minutes%20a%20Day!%20-%20Vs.%20Training"
     },
     {
@@ -6535,14 +6559,14 @@
     },
     {
       "id": "castlevania-order-of-ecclesia",
-      "title": "Castlevania - Order of Ecclesia",
+      "title": "Castlevania - Order Of Ecclesia",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Castlevania%20-%20Order%20of%20Ecclesia%20(USA)%20(En%2CFr).png",
-      "website": "https://www.romsgames.net/search/?q=Castlevania%20-%20Order%20of%20Ecclesia"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Castlevania%20-%20Order%20Of%20Ecclesia%20(USA)%20(Video).png",
+      "website": "https://www.romsgames.net/search/?q=Castlevania%20-%20Order%20Of%20Ecclesia"
     },
     {
       "id": "castlevania-portrait-of-ruin",
@@ -6699,12 +6723,24 @@
     },
     {
       "id": "cavallo-pony-la-scuola-di-equitazione",
+      "title": "Cavallo _ Pony - La Scuola di Equitazione",
+      "platform": "NDS",
+      "region": "Europe",
+      "gameType": "official",
+      "updatedAt": 0,
+      "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Cavallo%20_%20Pony%20-%20La%20Scuola%20di%20Equitazione%20(Europe)%20(Fr%2CIt).png",
+      "website": "https://www.romsgames.net/search/?q=Cavallo%20_%20Pony%20-%20La%20Scuola%20di%20Equitazione"
+    },
+    {
+      "id": "cavallo-pony-la-scuola-di-equitazione-2",
       "title": "Cavallo & Pony - La Scuola di Equitazione",
       "platform": "NDS",
       "region": "Europe",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Cavallo%20_%20Pony%20-%20La%20Scuola%20di%20Equitazione%20(Europe)%20(Fr%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Cavallo%20%26%20Pony%20-%20La%20Scuola%20di%20Equitazione"
     },
     {
@@ -6890,7 +6926,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Charlotte's%20Web%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Charlotte's%20Web%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Charlotte's%20Web"
     },
     {
@@ -6978,7 +7014,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Chess%20for%20Kids%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Chess%20for%20Kids%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Chess%20for%20Kids"
     },
     {
@@ -7077,7 +7113,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Chicken%20Little%20-%20Ace%20in%20Action%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Chicken%20Little%20-%20Ace%20in%20Action%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Chicken%20Little%20-%20Ace%20in%20Action"
     },
     {
@@ -8087,14 +8123,14 @@
     },
     {
       "id": "colin-mcrae-dirt-2",
-      "title": "Colin McRae - Dirt 2",
+      "title": "Colin McRae - DiRT 2",
       "platform": "NDS",
       "region": "Europe",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Colin%20McRae%20-%20Dirt%202%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
-      "website": "https://www.romsgames.net/search/?q=Colin%20McRae%20-%20Dirt%202"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Colin%20McRae%20-%20DiRT%202%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "website": "https://www.romsgames.net/search/?q=Colin%20McRae%20-%20DiRT%202"
     },
     {
       "id": "color-cross",
@@ -8306,6 +8342,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Cooking%20Mama%202%20-%20Cook%20Off%20(Europe)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Cooking%20Mama%202%20-%20Cook%20Off"
     },
     {
@@ -8327,6 +8364,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Cooking%20Mama%202%20-%20Dinner%20with%20Friends%20-%20Cook%20Off%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Cooking%20Mama%202%20-%20Dinner%20with%20Friends%20-%20Cook%20Off"
     },
     {
@@ -8348,6 +8386,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Cooking%20Mama%203%20-%20Multiplayer%20(Europe)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Cooking%20Mama%203%20-%20Multiplayer"
     },
     {
@@ -8362,6 +8401,17 @@
       "website": "https://www.romsgames.net/search/?q=Cooking%20Mama%203%20-%20Shop%20_%20Chop"
     },
     {
+      "id": "cooking-mama-3-shop-chop-multiplayer",
+      "title": "Cooking Mama 3 - Shop _ Chop - Multiplayer",
+      "platform": "NDS",
+      "region": "USA",
+      "gameType": "official",
+      "updatedAt": 0,
+      "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Cooking%20Mama%203%20-%20Shop%20_%20Chop%20-%20Multiplayer%20(USA)%20(DS%20Broadcast).png",
+      "website": "https://www.romsgames.net/search/?q=Cooking%20Mama%203%20-%20Shop%20_%20Chop%20-%20Multiplayer"
+    },
+    {
       "id": "cooking-mama-3-shop-chop-2",
       "title": "Cooking Mama 3 - Shop & Chop",
       "platform": "NDS",
@@ -8373,13 +8423,14 @@
       "website": "https://www.romsgames.net/search/?q=Cooking%20Mama%203%20-%20Shop%20%26%20Chop"
     },
     {
-      "id": "cooking-mama-3-shop-chop-multiplayer",
+      "id": "cooking-mama-3-shop-chop-multiplayer-2",
       "title": "Cooking Mama 3 - Shop & Chop - Multiplayer",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Cooking%20Mama%203%20-%20Shop%20_%20Chop%20-%20Multiplayer%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Cooking%20Mama%203%20-%20Shop%20%26%20Chop%20-%20Multiplayer"
     },
     {
@@ -8533,6 +8584,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Corvette%20Evolution%20GT%20-%20Multiplayer%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Corvette%20Evolution%20GT%20-%20Multiplayer"
     },
     {
@@ -8631,7 +8683,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Countdown%20-%20The%20Game%20(Europe)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Countdown%20-%20The%20Game%20(Europe).png",
       "website": "https://www.romsgames.net/search/?q=Countdown%20-%20The%20Game"
     },
     {
@@ -8696,6 +8748,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Crafting%20Mama%20-%20Multiplayer%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Crafting%20Mama%20-%20Multiplayer"
     },
     {
@@ -9036,6 +9089,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Crosswords%20DS%20(USA)%20(Video).png",
       "website": "https://www.romsgames.net/search/?q=Crosswords%20DS"
     },
     {
@@ -9298,7 +9352,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Dance%20Floor%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl%2CPt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Dance%20Floor%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl%2CPt).png",
       "website": "https://www.romsgames.net/search/?q=Dance%20Floor"
     },
     {
@@ -9423,14 +9477,14 @@
     },
     {
       "id": "das-weiss-doch-jedes-kind-",
-      "title": "Das Weiss Doch Jedes Kind!",
+      "title": "Das weiss doch jedes Kind!",
       "platform": "NDS",
       "region": "Germany",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Germany). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Das%20Weiss%20Doch%20Jedes%20Kind!%20(Germany).png",
-      "website": "https://www.romsgames.net/search/?q=Das%20Weiss%20Doch%20Jedes%20Kind!"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Das%20weiss%20doch%20jedes%20Kind!%20(Germany).png",
+      "website": "https://www.romsgames.net/search/?q=Das%20weiss%20doch%20jedes%20Kind!"
     },
     {
       "id": "date-ni-gametsui-wake-ja-nee-dungeon-maker-girls-type",
@@ -9693,7 +9747,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Deep%20Sea%20Aquarium%20by%20DS%20(Europe)%20(En%2CFr%2CIt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Deep%20Sea%20Aquarium%20by%20DS%20(Europe)%20(En%2CFr%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Deep%20Sea%20Aquarium%20by%20DS"
     },
     {
@@ -9913,6 +9967,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Densetsu%20no%20Starfy%20-%20Taiketsu!%20Dile%20Kaizoku%20Dan%20-%20Minigame%20Multiplayer%20(Japan)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Densetsu%20no%20Starfy%20-%20Taiketsu!%20Dile%20Kaizoku%20Dan%20-%20Minigame%20Multiplayer"
     },
     {
@@ -9923,6 +9978,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Densetsu%20no%20Starfy%20-%20Taiketsu!%20Dile%20Kaizoku%20Dan%20-%20Multiplayer%20(Japan)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Densetsu%20no%20Starfy%20-%20Taiketsu!%20Dile%20Kaizoku%20Dan%20-%20Multiplayer"
     },
     {
@@ -10208,14 +10264,14 @@
     },
     {
       "id": "digging-for-dinosaurs",
-      "title": "Digging For Dinosaurs",
+      "title": "Digging for Dinosaurs",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Digging%20For%20Dinosaurs%20(USA).png",
-      "website": "https://www.romsgames.net/search/?q=Digging%20For%20Dinosaurs"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Digging%20for%20Dinosaurs%20(USA).png",
+      "website": "https://www.romsgames.net/search/?q=Digging%20for%20Dinosaurs"
     },
     {
       "id": "digimon-championship",
@@ -10428,14 +10484,14 @@
     },
     {
       "id": "dirt-2",
-      "title": "Dirt 2",
+      "title": "DiRT 2",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Dirt%202%20(USA)%20(En%2CFr%2CEs).png",
-      "website": "https://www.romsgames.net/search/?q=Dirt%202"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/DiRT%202%20(USA)%20(En%2CFr%2CEs).png",
+      "website": "https://www.romsgames.net/search/?q=DiRT%202"
     },
     {
       "id": "discovery-kids-dolphin-discovery",
@@ -10677,7 +10733,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Diva%20Girls%20-%20Making%20the%20Music%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Diva%20Girls%20-%20Making%20the%20Music%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Diva%20Girls%20-%20Making%20the%20Music"
     },
     {
@@ -11657,7 +11713,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Dragon%20Quest%20VI%20-%20Realms%20of%20Revelation%20(USA)%20(En%2CFr%2CEs).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Dragon%20Quest%20VI%20-%20Realms%20of%20Revelation%20(USA)%20(Video).png",
       "website": "https://www.romsgames.net/search/?q=Dragon%20Quest%20VI%20-%20Realms%20of%20Revelation"
     },
     {
@@ -11842,7 +11898,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Dream%20Chronicles%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Dream%20Chronicles%20(USA)%20(En%2CFr).png",
       "website": "https://www.romsgames.net/search/?q=Dream%20Chronicles"
     },
     {
@@ -12400,6 +12456,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/DS%20Kageyama%20Method%20Dennou%20Hanpuku%20-%20Masu%20x%20Masu%20Hyaku%20Masu%20Keisan%20-%20Study%20Together%20(Japan)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=DS%20Kageyama%20Method%20Dennou%20Hanpuku%20-%20Masu%20x%20Masu%20Hyaku%20Masu%20Keisan%20-%20Study%20Together"
     },
     {
@@ -13353,7 +13410,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Korea). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Elebits%20-%20Kaiwa%20Zeroui%20Sinbihan%20Yeohaeng%20(Korea)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Elebits%20-%20Kaiwa%20Zeroui%20Sinbihan%20Yeohaeng%20(Korea).png",
       "website": "https://www.romsgames.net/search/?q=Elebits%20-%20Kaiwa%20Zeroui%20Sinbihan%20Yeohaeng"
     },
     {
@@ -13544,7 +13601,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Elminage%20II%20-%20Sousei%20no%20Megami%20to%20Unmei%20no%20Daichi%20-%20DS%20Remix%20(Japan)%20(NDSi%20Enhanced)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Elminage%20II%20-%20Sousei%20no%20Megami%20to%20Unmei%20no%20Daichi%20-%20DS%20Remix%20(Japan)%20(NDSi%20Enhanced).png",
       "website": "https://www.romsgames.net/search/?q=Elminage%20II%20-%20Sousei%20no%20Megami%20to%20Unmei%20no%20Daichi%20-%20DS%20Remix"
     },
     {
@@ -13654,7 +13711,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Emily%20-%20My%20Dog%20Paradise%20(Europe)%20(En%2CFr%2CIt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Emily%20-%20My%20Dog%20Paradise%20(Europe)%20(En%2CFr%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Emily%20-%20My%20Dog%20Paradise"
     },
     {
@@ -13841,6 +13898,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/English%20Training%20-%20Have%20Fun%20Improving%20Your%20Skills%20-%20Dictation%20Sprint%20(Europe)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=English%20Training%20-%20Have%20Fun%20Improving%20Your%20Skills%20-%20Dictation%20Sprint"
     },
     {
@@ -13851,6 +13909,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/English%20Training%20-%20Have%20Fun%20Improving%20Your%20Skills%20-%20Vs.%20Vocabulary%20(Europe)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=English%20Training%20-%20Have%20Fun%20Improving%20Your%20Skills%20-%20Vs.%20Vocabulary"
     },
     {
@@ -13949,7 +14008,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (France). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Equitation%20-%20Galops%201%20a%207%20(France)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Equitation%20-%20Galops%201%20a%207%20(France).png",
       "website": "https://www.romsgames.net/search/?q=Equitation%20-%20Galops%201%20a%207"
     },
     {
@@ -14004,6 +14063,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/eSMART%202.0%20(Japan)%20(Not%20for%20Resale).png",
       "website": "https://www.romsgames.net/search/?q=eSMART%202.0"
     },
     {
@@ -14563,7 +14623,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/FIFA%20Soccer%2007%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/FIFA%20Soccer%2007%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl).png",
       "website": "https://www.romsgames.net/search/?q=FIFA%20Soccer%2007"
     },
     {
@@ -14640,7 +14700,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Fifi%20and%20the%20Flowertots%20(Europe)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Fifi%20and%20the%20Flowertots%20(Europe).png",
       "website": "https://www.romsgames.net/search/?q=Fifi%20and%20the%20Flowertots"
     },
     {
@@ -14684,7 +14744,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Korea). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Figure%20Skating%20-%20Eunban%20wiui%20Yojeong%20(Korea)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Figure%20Skating%20-%20Eunban%20wiui%20Yojeong%20(Korea).png",
       "website": "https://www.romsgames.net/search/?q=Figure%20Skating%20-%20Eunban%20wiui%20Yojeong"
     },
     {
@@ -14739,6 +14799,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Final%20Fantasy%20Fables%20-%20Chocobo%20Tales%20-%20Bonus%20Content%20(USA)%20(Save%20Data).png",
       "website": "https://www.romsgames.net/search/?q=Final%20Fantasy%20Fables%20-%20Chocobo%20Tales%20-%20Bonus%20Content"
     },
     {
@@ -14760,7 +14821,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Final%20Fantasy%20IV%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Final%20Fantasy%20IV%20(USA)%20(Video).png",
       "website": "https://www.romsgames.net/search/?q=Final%20Fantasy%20IV"
     },
     {
@@ -15144,7 +15205,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Flunkerne%20-%20Superskurke%20(Europe)%20(No%2CDa)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Flunkerne%20-%20Superskurke%20(Europe)%20(No%2CDa).png",
       "website": "https://www.romsgames.net/search/?q=Flunkerne%20-%20Superskurke"
     },
     {
@@ -15254,6 +15315,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Fossil%20Fighters%20-%20Gift%20Fossil%20-%20Air%20(USA)%20(Save%20Data).png",
       "website": "https://www.romsgames.net/search/?q=Fossil%20Fighters%20-%20Gift%20Fossil%20-%20Air"
     },
     {
@@ -15264,6 +15326,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Fossil%20Fighters%20-%20Gift%20Fossil%20-%20Earth%20(USA)%20(Save%20Data).png",
       "website": "https://www.romsgames.net/search/?q=Fossil%20Fighters%20-%20Gift%20Fossil%20-%20Earth"
     },
     {
@@ -15274,6 +15337,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Fossil%20Fighters%20-%20Gift%20Fossil%20-%20Fire%20(USA)%20(Save%20Data).png",
       "website": "https://www.romsgames.net/search/?q=Fossil%20Fighters%20-%20Gift%20Fossil%20-%20Fire"
     },
     {
@@ -15284,6 +15348,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Fossil%20Fighters%20-%20Gift%20Fossil%20-%20Neutral%20(USA)%20(Save%20Data).png",
       "website": "https://www.romsgames.net/search/?q=Fossil%20Fighters%20-%20Gift%20Fossil%20-%20Neutral"
     },
     {
@@ -15294,6 +15359,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Fossil%20Fighters%20-%20Gift%20Fossil%20-%20Water%20(USA)%20(Save%20Data).png",
       "website": "https://www.romsgames.net/search/?q=Fossil%20Fighters%20-%20Gift%20Fossil%20-%20Water"
     },
     {
@@ -15359,6 +15425,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Germany). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Franzis%20Gedaechtnis%20Trainer%20(Germany).png",
       "website": "https://www.romsgames.net/search/?q=Franzis%20Gedaechtnis%20Trainer"
     },
     {
@@ -16005,7 +16072,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Gakuen%20Hetalia%20DS%20(Japan)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Gakuen%20Hetalia%20DS%20(Japan).png",
       "website": "https://www.romsgames.net/search/?q=Gakuen%20Hetalia%20DS"
     },
     {
@@ -16269,6 +16336,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Gardening%20Mama%20-%20Multiplayer%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Gardening%20Mama%20-%20Multiplayer"
     },
     {
@@ -16530,6 +16598,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Geometry%20Wars%20-%20Retro%20Evolved%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Geometry%20Wars%20-%20Retro%20Evolved"
     },
     {
@@ -17012,7 +17081,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Golden%20Sun%20-%20Dark%20Dawn%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Golden%20Sun%20-%20Dark%20Dawn%20(USA)%20(Video).png",
       "website": "https://www.romsgames.net/search/?q=Golden%20Sun%20-%20Dark%20Dawn"
     },
     {
@@ -17201,7 +17270,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Grease%20-%20The%20Official%20Video%20Game%20(Europe)%20(NDSi%20Enhanced).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Grease%20-%20The%20Official%20Video%20Game%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt)%20(NDSi%20Enhanced).png",
       "website": "https://www.romsgames.net/search/?q=Grease%20-%20The%20Official%20Video%20Game"
     },
     {
@@ -17300,7 +17369,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Groovy%20Chick%20-%20My%20Fashion%20World%20(Europe)%20(En%2CDe%2CEs%2CIt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Groovy%20Chick%20-%20My%20Fashion%20World%20(Europe)%20(En%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Groovy%20Chick%20-%20My%20Fashion%20World"
     },
     {
@@ -17366,6 +17435,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Germany). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Grundschule%201.-4.%20Klasse%20-%20Fit%20fuers%20Gymnasium%202014%20(Germany).png",
       "website": "https://www.romsgames.net/search/?q=Grundschule%201.-4.%20Klasse%20-%20Fit%20fuers%20Gymnasium%202014"
     },
     {
@@ -17926,7 +17996,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Happy%20Feet%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Happy%20Feet%20(USA)%20(En%2CFr).png",
       "website": "https://www.romsgames.net/search/?q=Happy%20Feet"
     },
     {
@@ -18553,7 +18623,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Henry%20Hatsworth%20in%20the%20Puzzling%20Adventure%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Henry%20Hatsworth%20in%20the%20Puzzling%20Adventure%20(USA)%20(Rev%201)%20(Video).png",
       "website": "https://www.romsgames.net/search/?q=Henry%20Hatsworth%20in%20the%20Puzzling%20Adventure"
     },
     {
@@ -19344,7 +19414,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Horse%20Life%203%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Horse%20Life%203%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl).png",
       "website": "https://www.romsgames.net/search/?q=Horse%20Life%203"
     },
     {
@@ -19355,7 +19425,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Horseland%20(Europe)%20(En%2CDe%2CNl%2CSv)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Horseland%20(Europe)%20(Fr%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Horseland"
     },
     {
@@ -19806,7 +19876,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/I%20Did%20It%20Mum!%20-%20Picture%20Book%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/I%20Did%20It%20Mum!%20-%20Picture%20Book%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=I%20Did%20It%20Mum!%20-%20Picture%20Book"
     },
     {
@@ -19817,7 +19887,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/I%20Did%20It%20Mum!%20-%20Spelling%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/I%20Did%20It%20Mum!%20-%20Spelling%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=I%20Did%20It%20Mum!%20-%20Spelling"
     },
     {
@@ -19927,6 +19997,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/I%20Spy%20-%20Castle%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=I%20Spy%20-%20Castle"
     },
     {
@@ -19937,6 +20008,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/I%20Spy%20-%20Fun%20House%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=I%20Spy%20-%20Fun%20House"
     },
     {
@@ -19947,6 +20019,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/I%20Spy%20-%20Game%20Pack%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=I%20Spy%20-%20Game%20Pack"
     },
     {
@@ -19957,6 +20030,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/I%20Spy%20-%20Universe%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=I%20Spy%20-%20Universe"
     },
     {
@@ -21518,7 +21592,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/J'Apprends%20l'Anglais%20CP-CM1%20(Europe)%20(Fr%2CIt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/J'Apprends%20l'Anglais%20CP-CM1%20(Europe)%20(Fr%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=J'Apprends%20l'Anglais%20CP-CM1"
     },
     {
@@ -21705,7 +21779,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Jambo!%20Safari%20-%20Animal%20Rescue%20(Europe)%20(En%2CFr%2CDe%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Jambo!%20Safari%20-%20Animal%20Rescue%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Jambo!%20Safari%20-%20Animal%20Rescue"
     },
     {
@@ -22188,7 +22262,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (France). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Jewel%20Quest%20-%20Solitaire%20(France)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Jewel%20Quest%20-%20Solitaire%20(France).png",
       "website": "https://www.romsgames.net/search/?q=Jewel%20Quest%20-%20Solitaire"
     },
     {
@@ -22419,7 +22493,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Jillian%20Michaels%20Fitness%20Ultimatum%202010%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Jillian%20Michaels%20Fitness%20Ultimatum%202010%20(USA)%20(En%2CEs).png",
       "website": "https://www.romsgames.net/search/?q=Jillian%20Michaels%20Fitness%20Ultimatum%202010"
     },
     {
@@ -22637,7 +22711,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Jojo's%20Fashion%20Show%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Jojo's%20Fashion%20Show%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Jojo's%20Fashion%20Show"
     },
     {
@@ -22779,7 +22853,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Josefine%20-%20Magi%20i%20Eventyrland%20(Europe)%20(Sv%2CNo)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Josefine%20-%20Magi%20i%20Eventyrland%20(Europe)%20(Sv%2CNo).png",
       "website": "https://www.romsgames.net/search/?q=Josefine%20-%20Magi%20i%20Eventyrland"
     },
     {
@@ -23043,7 +23117,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Junior%20Mystery%20Quest%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Junior%20Mystery%20Quest%20(USA)%20(En%2CFr%2CEs).png",
       "website": "https://www.romsgames.net/search/?q=Junior%20Mystery%20Quest"
     },
     {
@@ -23076,7 +23150,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Just%20in%20Time%20Translations%20-%20Say%20It%20in%206%20Languages%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Just%20in%20Time%20Translations%20-%20Say%20It%20in%206%20Languages%20(USA)%20(En%2CJa%2CFr%2CDe%2CEs%2CIt%2CZh).png",
       "website": "https://www.romsgames.net/search/?q=Just%20in%20Time%20Translations%20-%20Say%20It%20in%206%20Languages"
     },
     {
@@ -24240,6 +24314,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Kids%20Learn%20-%202Think%20-%20A%2B%20Edition%20-%20Multiplayer%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Kids%20Learn%20-%202Think%20-%20A%2B%20Edition%20-%20Multiplayer"
     },
     {
@@ -25646,6 +25721,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Kurutore%20eCDP%20(Japan)%20(Not%20for%20Resale).png",
       "website": "https://www.romsgames.net/search/?q=Kurutore%20eCDP"
     },
     {
@@ -27382,7 +27458,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Lovely%20Lisa%20and%20Friends%20(USA)%20(NDSi%20Enhanced).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Lovely%20Lisa%20and%20Friends%20(USA)%20(En%2CFr)%20(NDSi%20Enhanced).png",
       "website": "https://www.romsgames.net/search/?q=Lovely%20Lisa%20and%20Friends"
     },
     {
@@ -27648,6 +27724,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Korea). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Mabeop%20Cheonjamun%20DS%20(Korea).png",
       "website": "https://www.romsgames.net/search/?q=Mabeop%20Cheonjamun%20DS"
     },
     {
@@ -27658,6 +27735,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Korea). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Mabeop%20Cheonjamun%20DS%202%20-%20Choehuui%20Hanja%20Mabeop%20(Korea).png",
       "website": "https://www.romsgames.net/search/?q=Mabeop%20Cheonjamun%20DS%202%20-%20Choehuui%20Hanja%20Mabeop"
     },
     {
@@ -28107,6 +28185,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Magnetica%20-%20Multiplayer%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Magnetica%20-%20Multiplayer"
     },
     {
@@ -28595,12 +28674,24 @@
     },
     {
       "id": "make-up-style",
+      "title": "Make-up _ Style",
+      "platform": "NDS",
+      "region": "Germany",
+      "gameType": "official",
+      "updatedAt": 0,
+      "description": "Official Nintendo DS release (Germany). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Make-up%20_%20Style%20(Germany)%20(NDSi%20Enhanced).png",
+      "website": "https://www.romsgames.net/search/?q=Make-up%20_%20Style"
+    },
+    {
+      "id": "make-up-style-2",
       "title": "Make-up & Style",
       "platform": "NDS",
       "region": "Germany",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Germany). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Make-up%20_%20Style%20(Germany)%20(NDSi%20Enhanced).png",
       "website": "https://www.romsgames.net/search/?q=Make-up%20%26%20Style"
     },
     {
@@ -28874,7 +28965,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Mario%20_%20Luigi%20-%20Bowser's%20Inside%20Story%20(USA)%20(En%2CFr%2CEs).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Mario%20_%20Luigi%20-%20Bowser's%20Inside%20Story%20(USA)%20(Video).png",
       "website": "https://www.romsgames.net/search/?q=Mario%20_%20Luigi%20-%20Bowser's%20Inside%20Story"
     },
     {
@@ -28984,6 +29075,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Mario%20_%20Luigi%20-%20Bowser's%20Inside%20Story%20(USA)%20(Video).png",
       "website": "https://www.romsgames.net/search/?q=Mario%20%26%20Luigi%20-%20Bowser's%20Inside%20Story"
     },
     {
@@ -29599,7 +29691,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA, Australia). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Master%20of%20Illusion%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Master%20of%20Illusion%20(USA%2C%20Australia).png",
       "website": "https://www.romsgames.net/search/?q=Master%20of%20Illusion"
     },
     {
@@ -29786,7 +29878,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Maus%20DS%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Maus%20DS%20(Europe).png",
       "website": "https://www.romsgames.net/search/?q=Maus%20DS"
     },
     {
@@ -29862,7 +29954,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Maya%20(Europe)%20(Es%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Maya%20(Europe)%20(Fr%2CEs).png",
       "website": "https://www.romsgames.net/search/?q=Maya"
     },
     {
@@ -30027,6 +30119,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Mega%20Man%20Star%20Force%202%20-%20Battle%20Card%20-%20KngGrndeur%20(USA)%20(Rev%201)%20(Save%20Data).png",
       "website": "https://www.romsgames.net/search/?q=Mega%20Man%20Star%20Force%202%20-%20Battle%20Card%20-%20KngGrndeur"
     },
     {
@@ -30047,6 +30140,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Mega%20Man%20Star%20Force%202%20-%20Brother%20-%201stMegaMan%20(USA)%20(Rev%201)%20(Save%20Data).png",
       "website": "https://www.romsgames.net/search/?q=Mega%20Man%20Star%20Force%202%20-%20Brother%20-%201stMegaMan"
     },
     {
@@ -30057,6 +30151,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Mega%20Man%20Star%20Force%202%20-%20Brother%20-%20L.%20M.%20Shin%20(USA)%20(Rev%201)%20(Save%20Data).png",
       "website": "https://www.romsgames.net/search/?q=Mega%20Man%20Star%20Force%202%20-%20Brother%20-%20L.%20M.%20Shin"
     },
     {
@@ -30636,6 +30731,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Meteos%20-%20Vs.%20Anasaze%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Meteos%20-%20Vs.%20Anasaze"
     },
     {
@@ -30646,6 +30742,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Meteos%20-%20Vs.%20Firen%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Meteos%20-%20Vs.%20Firen"
     },
     {
@@ -30656,6 +30753,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Meteos%20-%20Vs.%20Geolyte%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Meteos%20-%20Vs.%20Geolyte"
     },
     {
@@ -30666,6 +30764,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Meteos%20-%20Vs.%20Oleana%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Meteos%20-%20Vs.%20Oleana"
     },
     {
@@ -32034,7 +32133,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Monster%20Jam%20-%20Path%20of%20Destruction%20(Europe)%20(En%2CFr%2CDe%2CIt%2CNl).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Monster%20Jam%20-%20Path%20of%20Destruction%20(USA)%20(En%2CFr).png",
       "website": "https://www.romsgames.net/search/?q=Monster%20Jam%20-%20Path%20of%20Destruction"
     },
     {
@@ -33658,6 +33757,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/My%20Word%20Coach%20-%20Develop%20Your%20Vocabulary%20-%20Multiplayer%20(Europe)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=My%20Word%20Coach%20-%20Develop%20Your%20Vocabulary%20-%20Multiplayer"
     },
     {
@@ -33679,6 +33779,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/My%20Word%20Coach%20-%20Improving%20Your%20Vocabulary%20-%20Multiplayer%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=My%20Word%20Coach%20-%20Improving%20Your%20Vocabulary%20-%20Multiplayer"
     },
     {
@@ -33799,6 +33900,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/MySims%20SkyHeroes%20-%20Multiplayer%20(Europe)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=MySims%20SkyHeroes%20-%20Multiplayer"
     },
     {
@@ -33809,6 +33911,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/MySims%20SkyHeroes%20DS%20-%20Multiplayer%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=MySims%20SkyHeroes%20DS%20-%20Multiplayer"
     },
     {
@@ -34877,7 +34980,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Need%20for%20Speed%20Carbon%20-%20Own%20the%20City%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Need%20for%20Speed%20Carbon%20-%20Own%20the%20City%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Need%20for%20Speed%20Carbon%20-%20Own%20the%20City"
     },
     {
@@ -35532,6 +35635,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA, Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Nintendo%20DS%20Browser%20(USA%2C%20Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Nintendo%20DS%20Browser"
     },
     {
@@ -36661,6 +36765,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Denmark). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Orla%20Froesnapper%20(Denmark).png",
       "website": "https://www.romsgames.net/search/?q=Orla%20Froesnapper"
     },
     {
@@ -37121,7 +37226,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Paint%20by%20DS%20-%20Classic%20Masterpieces%20(Europe)%20(En%2CFr%2CIt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Paint%20by%20DS%20-%20Classic%20Masterpieces%20(Europe)%20(En%2CFr%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Paint%20by%20DS%20-%20Classic%20Masterpieces"
     },
     {
@@ -37165,6 +37270,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Panel%20de%20Pon%20DS%20-%20Multiplayer%20(Japan)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Panel%20de%20Pon%20DS%20-%20Multiplayer"
     },
     {
@@ -37230,7 +37336,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pass%20Your%20Driving%20Theory%20Test%20(Europe)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pass%20Your%20Driving%20Theory%20Test%20(Europe).png",
       "website": "https://www.romsgames.net/search/?q=Pass%20Your%20Driving%20Theory%20Test"
     },
     {
@@ -37263,7 +37369,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (France). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Passeport%20du%20CE2%20au%20CM1%20(France)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Passeport%20du%20CE2%20au%20CM1%20(France).png",
       "website": "https://www.romsgames.net/search/?q=Passeport%20du%20CE2%20au%20CM1"
     },
     {
@@ -37285,7 +37391,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (France). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Passeport%20du%20CM2%20a%20la%206eme%20(France)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Passeport%20du%20CM2%20a%20la%206eme%20(France).png",
       "website": "https://www.romsgames.net/search/?q=Passeport%20du%20CM2%20a%20la%206eme"
     },
     {
@@ -37932,6 +38038,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (France). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Petit%20Fute%20-%20Travel%20and%20Play%20(France).png",
       "website": "https://www.romsgames.net/search/?q=Petit%20Fute%20-%20Travel%20and%20Play"
     },
     {
@@ -38140,7 +38247,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Petz%20-%20Horseshoe%20Ranch%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl%2CSv%2CNo%2CDa)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Petz%20-%20Horseshoe%20Ranch%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl%2CSv%2CNo%2CDa).png",
       "website": "https://www.romsgames.net/search/?q=Petz%20-%20Horseshoe%20Ranch"
     },
     {
@@ -38195,7 +38302,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Petz%20-%20Monkeyz%20House%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl%2CSv%2CNo%2CDa)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Petz%20-%20Monkeyz%20House%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl%2CSv%2CNo%2CDa).png",
       "website": "https://www.romsgames.net/search/?q=Petz%20-%20Monkeyz%20House"
     },
     {
@@ -38294,7 +38401,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Petz%20-%20Pony%20Beauty%20Pageant%20(USA)%20(En%2CFr%2CEs)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Petz%20-%20Pony%20Beauty%20Pageant%20(USA)%20(En%2CFr%2CEs).png",
       "website": "https://www.romsgames.net/search/?q=Petz%20-%20Pony%20Beauty%20Pageant"
     },
     {
@@ -38404,7 +38511,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Petz%20Rescue%20-%20Endangered%20Paradise%20(USA)%20(En%2CFr%2CEs)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Petz%20Rescue%20-%20Endangered%20Paradise%20(USA)%20(En%2CFr%2CEs).png",
       "website": "https://www.romsgames.net/search/?q=Petz%20Rescue%20-%20Endangered%20Paradise"
     },
     {
@@ -38415,7 +38522,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Petz%20Rescue%20-%20Ocean%20Patrol%20(USA)%20(En%2CFr%2CEs)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Petz%20Rescue%20-%20Ocean%20Patrol%20(USA)%20(En%2CFr%2CEs).png",
       "website": "https://www.romsgames.net/search/?q=Petz%20Rescue%20-%20Ocean%20Patrol"
     },
     {
@@ -38426,7 +38533,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Petz%20Rescue%20-%20Wildlife%20Vet%20(USA)%20(En%2CFr%2CEs%2CPt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Petz%20Rescue%20-%20Wildlife%20Vet%20(USA)%20(En%2CFr%2CEs%2CPt).png",
       "website": "https://www.romsgames.net/search/?q=Petz%20Rescue%20-%20Wildlife%20Vet"
     },
     {
@@ -38808,7 +38915,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pinball%20Deluxe%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pinball%20Deluxe%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Pinball%20Deluxe"
     },
     {
@@ -38830,6 +38937,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Ping%20Pals%20-%20Multiplayer%20(Europe)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Ping%20Pals%20-%20Multiplayer"
     },
     {
@@ -38873,6 +38981,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Korea). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pinky%20Street%20-%20Kirakira%20Music%20Hour%20-%20Sinnaneun%20Dance%20Battle%20(Korea).png",
       "website": "https://www.romsgames.net/search/?q=Pinky%20Street%20-%20Kirakira%20Music%20Hour%20-%20Sinnaneun%20Dance%20Battle"
     },
     {
@@ -39101,6 +39210,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Planet%2051%20-%20The%20Game%20-%20Multiplayer%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Planet%2051%20-%20The%20Game%20-%20Multiplayer"
     },
     {
@@ -39126,6 +39236,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Planet%20Puzzle%20League%20-%20Multiplayer%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Planet%20Puzzle%20League%20-%20Multiplayer"
     },
     {
@@ -39463,6 +39574,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Point%20Blank%20DS%20-%20Multiplayer%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Point%20Blank%20DS%20-%20Multiplayer"
     },
     {
@@ -39516,7 +39628,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA, Australia). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pokemon%20-%20Diamond%20Version%20(Europe)%20(Rev%205).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pokemon%20-%20Diamond%20Version%20(USA%2C%20Australia)%20(Rev%205).png",
       "website": "https://www.romsgames.net/search/?q=Pokemon%20-%20Diamond%20Version"
     },
     {
@@ -40779,7 +40891,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Press%20Your%20Luck%20-%202010%20Edition%20(USA)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Press%20Your%20Luck%20-%202010%20Edition%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Press%20Your%20Luck%20-%202010%20Edition"
     },
     {
@@ -40986,6 +41098,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Germany). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Prinzessin%20Lillifee%20-%20Feenzauber%20(Germany).png",
       "website": "https://www.romsgames.net/search/?q=Prinzessin%20Lillifee%20-%20Feenzauber"
     },
     {
@@ -41247,6 +41360,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Professor%20Kageyama's%20Maths%20Training%20-%20The%20Hundred%20Cell%20Calculation%20Method%20-%20Study%20Together%20(Europe)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Professor%20Kageyama's%20Maths%20Training%20-%20The%20Hundred%20Cell%20Calculation%20Method%20-%20Study%20Together"
     },
     {
@@ -41747,6 +41861,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Puzzle%20League%20DS%20-%20Multiplayer%20(Europe)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Puzzle%20League%20DS%20-%20Multiplayer"
     },
     {
@@ -42219,7 +42334,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Germany). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Quiz%20Taxi%20(Germany)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Quiz%20Taxi%20(Germany).png",
       "website": "https://www.romsgames.net/search/?q=Quiz%20Taxi"
     },
     {
@@ -43381,6 +43496,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Rockman%20EXE%20-%20Operate%20Shooting%20Star%20-%20Tsuika%20Data%20Haishinban%20-%20Battle%20Chip%20-%20Burai%20B%20(Japan)%20(Save%20Data).png",
       "website": "https://www.romsgames.net/search/?q=Rockman%20EXE%20-%20Operate%20Shooting%20Star%20-%20Tsuika%20Data%20Haishinban%20-%20Battle%20Chip%20-%20Burai%20B"
     },
     {
@@ -43391,6 +43507,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Rockman%20EXE%20-%20Operate%20Shooting%20Star%20-%20Tsuika%20Data%20Haishinban%20-%20Battle%20Chip%20-%20Forte%20F%20(Japan)%20(Save%20Data).png",
       "website": "https://www.romsgames.net/search/?q=Rockman%20EXE%20-%20Operate%20Shooting%20Star%20-%20Tsuika%20Data%20Haishinban%20-%20Battle%20Chip%20-%20Forte%20F"
     },
     {
@@ -43554,7 +43671,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Rubik's%20World%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Rubik's%20World%20(USA)%20(En%2CFr%2CEs).png",
       "website": "https://www.romsgames.net/search/?q=Rubik's%20World"
     },
     {
@@ -44026,7 +44143,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Salon%20Superstar%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Salon%20Superstar%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Salon%20Superstar"
     },
     {
@@ -44700,14 +44817,14 @@
     },
     {
       "id": "secret-flirts-make-everyone-fall-for-you-",
-      "title": "Secret Flirts - Make Everyone Fall For You!",
+      "title": "Secret Flirts - Make Everyone Fall for You!",
       "platform": "NDS",
       "region": "Europe",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Secret%20Flirts%20-%20Make%20Everyone%20Fall%20For%20You!%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl).png",
-      "website": "https://www.romsgames.net/search/?q=Secret%20Flirts%20-%20Make%20Everyone%20Fall%20For%20You!"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Secret%20Flirts%20-%20Make%20Everyone%20Fall%20for%20You!%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt%2CNl).png",
+      "website": "https://www.romsgames.net/search/?q=Secret%20Flirts%20-%20Make%20Everyone%20Fall%20for%20You!"
     },
     {
       "id": "secret-key-distribution-2009",
@@ -44727,7 +44844,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (France). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Secret%20Story%20-%20Le%20Jeu%20Officiel%20de%20l'Emission%20(France)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Secret%20Story%20-%20Le%20Jeu%20Officiel%20de%20l'Emission%20(France).png",
       "website": "https://www.romsgames.net/search/?q=Secret%20Story%20-%20Le%20Jeu%20Officiel%20de%20l'Emission"
     },
     {
@@ -44743,36 +44860,36 @@
     },
     {
       "id": "sega-casino",
-      "title": "Sega Casino",
+      "title": "SEGA Casino",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Sega%20Casino%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt).png",
-      "website": "https://www.romsgames.net/search/?q=Sega%20Casino"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/SEGA%20Casino%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "website": "https://www.romsgames.net/search/?q=SEGA%20Casino"
     },
     {
       "id": "sega-presents-touch-darts",
-      "title": "Sega Presents - Touch Darts",
+      "title": "SEGA Presents - Touch Darts",
       "platform": "NDS",
       "region": "Europe",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Sega%20Presents%20-%20Touch%20Darts%20(Europe).png",
-      "website": "https://www.romsgames.net/search/?q=Sega%20Presents%20-%20Touch%20Darts"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/SEGA%20Presents%20-%20Touch%20Darts%20(Europe).png",
+      "website": "https://www.romsgames.net/search/?q=SEGA%20Presents%20-%20Touch%20Darts"
     },
     {
       "id": "sega-superstars-tennis",
-      "title": "Sega Superstars Tennis",
+      "title": "SEGA Superstars Tennis",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Sega%20Superstars%20Tennis%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt).png",
-      "website": "https://www.romsgames.net/search/?q=Sega%20Superstars%20Tennis"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/SEGA%20Superstars%20Tennis%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "website": "https://www.romsgames.net/search/?q=SEGA%20Superstars%20Tennis"
     },
     {
       "id": "seiken-densetsu-heroes-of-mana",
@@ -45923,7 +46040,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Denmark). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Silke%20-%20Pixelines%20Lillesoester%20-%20Syng%2C%20Leg%20og%20Laer%20(Denmark)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Silke%20-%20Pixelines%20Lillesoester%20-%20Syng%2C%20Leg%20og%20Laer%20(Denmark).png",
       "website": "https://www.romsgames.net/search/?q=Silke%20-%20Pixelines%20Lillesoester%20-%20Syng%2C%20Leg%20og%20Laer"
     },
     {
@@ -46769,7 +46886,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Smart%20Girl's%20Party%20Game%20(USA)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Smart%20Girl's%20Party%20Game%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=Smart%20Girl's%20Party%20Game"
     },
     {
@@ -47308,6 +47425,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Space%20Bust-a-Move%20-%20Multiplayer%20(USA)%20(En)%20(Multiplayer)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Space%20Bust-a-Move%20-%20Multiplayer"
     },
     {
@@ -47428,7 +47546,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Spectrobes%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Spectrobes%20(USA)%20(Video).png",
       "website": "https://www.romsgames.net/search/?q=Spectrobes"
     },
     {
@@ -47809,14 +47927,14 @@
     },
     {
       "id": "spongebob-squarepants-featuring-nicktoons-globs-of-doom",
-      "title": "SpongeBob SquarePants featuring Nicktoons - Globs of Doom",
+      "title": "SpongeBob SquarePants Featuring Nicktoons - Globs of Doom",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/SpongeBob%20SquarePants%20featuring%20Nicktoons%20-%20Globs%20of%20Doom%20(USA)%20(En%2CFr).png",
-      "website": "https://www.romsgames.net/search/?q=SpongeBob%20SquarePants%20featuring%20Nicktoons%20-%20Globs%20of%20Doom"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/SpongeBob%20SquarePants%20Featuring%20Nicktoons%20-%20Globs%20of%20Doom%20(USA)%20(En%2CFr).png",
+      "website": "https://www.romsgames.net/search/?q=SpongeBob%20SquarePants%20Featuring%20Nicktoons%20-%20Globs%20of%20Doom"
     },
     {
       "id": "spongebob-to-atlantis-ikitain-desu",
@@ -48111,7 +48229,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Star%20Fox%20Command%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Star%20Fox%20Command%20(USA)%20(Video).png",
       "website": "https://www.romsgames.net/search/?q=Star%20Fox%20Command"
     },
     {
@@ -48177,7 +48295,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Star%20Wars%20-%20The%20Clone%20Wars%20-%20Jedi%20Alliance%20(Europe)%20(En%2CFr%2CDe%2CEs).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Star%20Wars%20-%20The%20Clone%20Wars%20-%20Jedi%20Alliance%20(USA)%20(Video).png",
       "website": "https://www.romsgames.net/search/?q=Star%20Wars%20-%20The%20Clone%20Wars%20-%20Jedi%20Alliance"
     },
     {
@@ -48199,7 +48317,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Star%20Wars%20-%20The%20Force%20Unleashed%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Star%20Wars%20-%20The%20Force%20Unleashed%20(USA)%20(Video).png",
       "website": "https://www.romsgames.net/search/?q=Star%20Wars%20-%20The%20Force%20Unleashed"
     },
     {
@@ -48243,7 +48361,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Steal%20Princess%20-%20Touzoku%20Koujo%20(Japan)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Steal%20Princess%20-%20Touzoku%20Koujo%20(Japan).png",
       "website": "https://www.romsgames.net/search/?q=Steal%20Princess%20-%20Touzoku%20Koujo"
     },
     {
@@ -48375,6 +48493,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Street%20Football%20II%20(Europe)%20(En%2CFr%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Street%20Football%20II"
     },
     {
@@ -48990,7 +49109,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Super%20Fun%20Chess%20(Europe)%20(En%2CDe%2CEs%2CIt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Super%20Fun%20Chess%20(Europe)%20(En%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Super%20Fun%20Chess"
     },
     {
@@ -49176,7 +49295,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Superman%20Returns%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Superman%20Returns%20(USA)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Superman%20Returns"
     },
     {
@@ -49330,7 +49449,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Sweet%2016%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Sweet%2016%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
       "website": "https://www.romsgames.net/search/?q=Sweet%2016"
     },
     {
@@ -50607,6 +50726,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Tetris%20Party%20Deluxe%20-%20Multiplayer%20(USA)%20(DS%20Broadcast).png",
       "website": "https://www.romsgames.net/search/?q=Tetris%20Party%20Deluxe%20-%20Multiplayer"
     },
     {
@@ -50768,7 +50888,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Amazing%20Spider-Man%2C%20The%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Amazing%20Spider-Man%2C%20The%20(USA)%20(En%2CFr%2CEs).png",
       "website": "https://www.romsgames.net/search/?q=The%20Amazing%20Spider-Man"
     },
     {
@@ -51186,7 +51306,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Legend%20of%20Zelda%2C%20The%20-%20Spirit%20Tracks%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt)%20(Rev%201).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Legend%20of%20Zelda%2C%20The%20-%20Spirit%20Tracks%20(USA)%20(Video).png",
       "website": "https://www.romsgames.net/search/?q=The%20Legend%20of%20Zelda%20-%20Spirit%20Tracks"
     },
     {
@@ -51754,6 +51874,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Sun%2C%20The%20-%20Crossword%20Challenge%20(Europe).png",
       "website": "https://www.romsgames.net/search/?q=The%20Sun%20-%20Crossword%20Challenge"
     },
     {
@@ -51965,14 +52086,14 @@
     },
     {
       "id": "theta",
-      "title": "Theta",
+      "title": "theta",
       "platform": "NDS",
       "region": "Japan",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Theta%20(Japan).png",
-      "website": "https://www.romsgames.net/search/?q=Theta"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/theta%20(Japan).png",
+      "website": "https://www.romsgames.net/search/?q=theta"
     },
     {
       "id": "think-kids-speel-je-slim-",
@@ -52073,58 +52194,58 @@
     },
     {
       "id": "thinksmart-chess-for-kids",
-      "title": "ThinkSmart - Chess for Kids",
+      "title": "thinkSMART - Chess for Kids",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/ThinkSmart%20-%20Chess%20for%20Kids%20(USA)%20(En%2CFr%2CEs).png",
-      "website": "https://www.romsgames.net/search/?q=ThinkSmart%20-%20Chess%20for%20Kids"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/thinkSMART%20-%20Chess%20for%20Kids%20(USA)%20(En%2CFr%2CEs).png",
+      "website": "https://www.romsgames.net/search/?q=thinkSMART%20-%20Chess%20for%20Kids"
     },
     {
       "id": "thinksmart-labyrinth",
-      "title": "ThinkSmart - Labyrinth",
+      "title": "thinkSMART - Labyrinth",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/ThinkSmart%20-%20Labyrinth%20(USA)%20(En%2CFr).png",
-      "website": "https://www.romsgames.net/search/?q=ThinkSmart%20-%20Labyrinth"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/thinkSMART%20-%20Labyrinth%20(USA)%20(En%2CFr).png",
+      "website": "https://www.romsgames.net/search/?q=thinkSMART%20-%20Labyrinth"
     },
     {
       "id": "thinksmart-power-up-your-brain-",
-      "title": "ThinkSmart - Power Up Your Brain!",
+      "title": "thinkSMART - Power UP your brain!",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/ThinkSmart%20-%20Power%20Up%20Your%20Brain!%20(USA)%20(Rev%201).png",
-      "website": "https://www.romsgames.net/search/?q=ThinkSmart%20-%20Power%20Up%20Your%20Brain!"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/thinkSMART%20-%20Power%20UP%20your%20brain!%20(USA)%20(Rev%201).png",
+      "website": "https://www.romsgames.net/search/?q=thinkSMART%20-%20Power%20UP%20your%20brain!"
     },
     {
       "id": "thinksmart-power-up-your-brain-kids-8-",
-      "title": "ThinkSmart - Power Up Your Brain! - Kids 8+",
+      "title": "thinkSMART - Power UP your brain! - Kids 8+",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/ThinkSmart%20-%20Power%20Up%20Your%20Brain!%20-%20Kids%208%2B%20(USA)%20(Rev%201).png",
-      "website": "https://www.romsgames.net/search/?q=ThinkSmart%20-%20Power%20Up%20Your%20Brain!%20-%20Kids%208%2B"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/thinkSMART%20-%20Power%20UP%20your%20brain!%20-%20Kids%208%2B%20(USA)%20(Rev%201).png",
+      "website": "https://www.romsgames.net/search/?q=thinkSMART%20-%20Power%20UP%20your%20brain!%20-%20Kids%208%2B"
     },
     {
       "id": "thinksmart-games-scotland-yard-hunting-mister-x",
-      "title": "ThinkSmart Games - Scotland Yard - Hunting Mister X",
+      "title": "thinkSMART Games - Scotland Yard - Hunting Mister X",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/ThinkSmart%20Games%20-%20Scotland%20Yard%20-%20Hunting%20Mister%20X%20(USA).png",
-      "website": "https://www.romsgames.net/search/?q=ThinkSmart%20Games%20-%20Scotland%20Yard%20-%20Hunting%20Mister%20X"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/thinkSMART%20Games%20-%20Scotland%20Yard%20-%20Hunting%20Mister%20X%20(USA).png",
+      "website": "https://www.romsgames.net/search/?q=thinkSMART%20Games%20-%20Scotland%20Yard%20-%20Hunting%20Mister%20X"
     },
     {
       "id": "thomas-friends-hero-of-the-rails",
@@ -52475,7 +52596,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/To%20Love-Ru%20-%20Trouble%20-%20Waku%20Waku!%20Rinkan%20Gakkou%20Hen%20(Japan)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/To%20Love-Ru%20-%20Trouble%20-%20Waku%20Waku!%20Rinkan%20Gakkou%20Hen%20(Japan).png",
       "website": "https://www.romsgames.net/search/?q=To%20Love-Ru%20-%20Trouble%20-%20Waku%20Waku!%20Rinkan%20Gakkou%20Hen"
     },
     {
@@ -52596,7 +52717,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Tokimeki%20Memorial%20Girl's%20Side%20-%201st%20Love%20Plus%20(Japan)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Tokimeki%20Memorial%20Girl's%20Side%20-%201st%20Love%20Plus%20(Japan).png",
       "website": "https://www.romsgames.net/search/?q=Tokimeki%20Memorial%20Girl's%20Side%20-%201st%20Love%20Plus"
     },
     {
@@ -53069,7 +53190,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Tokyo%20Twilight%20Busters%20-%20Kindan%20no%20Ikenie%20Teito%20Jigokuhen%20(Japan)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Tokyo%20Twilight%20Busters%20-%20Kindan%20no%20Ikenie%20Teito%20Jigokuhen%20(Japan).png",
       "website": "https://www.romsgames.net/search/?q=Tokyo%20Twilight%20Busters%20-%20Kindan%20no%20Ikenie%20Teito%20Jigokuhen"
     },
     {
@@ -53080,7 +53201,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Tom%20and%20Jerry%20Tales%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Tom%20and%20Jerry%20Tales%20(USA)%20(En%2CFr%2CEs).png",
       "website": "https://www.romsgames.net/search/?q=Tom%20and%20Jerry%20Tales"
     },
     {
@@ -53453,7 +53574,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Totally%20Spies!%20-%20My%20Secret%20Diary%20(Europe)%20(En%2CFr%2CEs%2CNl)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Totally%20Spies!%20-%20My%20Secret%20Diary%20(Europe)%20(En%2CFr%2CEs%2CNl).png",
       "website": "https://www.romsgames.net/search/?q=Totally%20Spies!%20-%20My%20Secret%20Diary"
     },
     {
@@ -53541,6 +53662,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Touch%20Comic%20Adventure%20-%20Garaku%20Tale%20(Japan).png",
       "website": "https://www.romsgames.net/search/?q=Touch%20Comic%20Adventure%20-%20Garaku%20Tale"
     },
     {
@@ -53705,7 +53827,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Touch!%20Bomberman%20Land%20(Korea).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Touch!%20Bomberman%20Land%20(Japan).png",
       "website": "https://www.romsgames.net/search/?q=Touch!%20Bomberman%20Land"
     },
     {
@@ -53716,6 +53838,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Touch!%20Bomberman%20Land%20-%20Star%20Bomber%20no%20Miracle%20World%20(Japan).png",
       "website": "https://www.romsgames.net/search/?q=Touch!%20Bomberman%20Land%20-%20Star%20Bomber%20no%20Miracle%20World"
     },
     {
@@ -53792,7 +53915,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Toudai%20Shougi%20-%20Meijinsen%20Doujou%20DS%20(Japan)%20%5Bb%5D.png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Toudai%20Shougi%20-%20Meijinsen%20Doujou%20DS%20(Japan).png",
       "website": "https://www.romsgames.net/search/?q=Toudai%20Shougi%20-%20Meijinsen%20Doujou%20DS"
     },
     {
@@ -54074,6 +54197,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Toy%20Story%203%20-%20To%20The%20Rescue!%20Edition%20(USA)%20(En%2CFr%2CEs)%20(Target%20Exclusive)%20(NDSi%20Enhanced).png",
       "website": "https://www.romsgames.net/search/?q=Toy%20Story%203%20-%20To%20The%20Rescue!%20Edition"
     },
     {
@@ -54721,7 +54845,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Ultimate%20Card%20Games%20(USA).png",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Ultimate%20Card%20Games%20(USA)%20(En%2CFr%2CEs).png",
       "website": "https://www.romsgames.net/search/?q=Ultimate%20Card%20Games"
     },
     {
@@ -55049,6 +55173,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/USA%20Today%20-%20Crossword%20Challenge%20(USA)%20(En%2CEs).png",
       "website": "https://www.romsgames.net/search/?q=USA%20Today%20-%20Crossword%20Challenge"
     },
     {
@@ -55059,6 +55184,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/USA%20Today%20-%20Puzzle%20Craze%20(USA).png",
       "website": "https://www.romsgames.net/search/?q=USA%20Today%20-%20Puzzle%20Craze"
     },
     {
@@ -56392,14 +56518,14 @@
     },
     {
       "id": "wo-auf-der-welt-ist-carmen-sandiego-das-geheimnis-am-ende-der-welt",
-      "title": "Wo auf der Welt Ist Carmen Sandiego - Das Geheimnis am Ende der Welt",
+      "title": "Wo auf der Welt ist Carmen Sandiego - Das Geheimnis am Ende der Welt",
       "platform": "NDS",
       "region": "Europe",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Europe). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Wo%20auf%20der%20Welt%20Ist%20Carmen%20Sandiego%20-%20Das%20Geheimnis%20am%20Ende%20der%20Welt%20(Europe)%20(De%2CEs).png",
-      "website": "https://www.romsgames.net/search/?q=Wo%20auf%20der%20Welt%20Ist%20Carmen%20Sandiego%20-%20Das%20Geheimnis%20am%20Ende%20der%20Welt"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Wo%20auf%20der%20Welt%20ist%20Carmen%20Sandiego%20-%20Das%20Geheimnis%20am%20Ende%20der%20Welt%20(Europe)%20(De%2CEs).png",
+      "website": "https://www.romsgames.net/search/?q=Wo%20auf%20der%20Welt%20ist%20Carmen%20Sandiego%20-%20Das%20Geheimnis%20am%20Ende%20der%20Welt"
     },
     {
       "id": "wonder-pets-save-the-animals-",
@@ -56596,6 +56722,7 @@
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/World%20Soccer%20-%20Winning%20Eleven%20DS%20-%20Goal%20x%20Goal!%20(Japan).png",
       "website": "https://www.romsgames.net/search/?q=World%20Soccer%20-%20Winning%20Eleven%20DS%20-%20Goal%20x%20Goal!"
     },
     {
@@ -56637,14 +56764,14 @@
     },
     {
       "id": "wwe-smackdown-dae-raw-2008-featuring-ecw",
-      "title": "WWE SmackDown dae Raw 2008 featuring ECW",
+      "title": "WWE SmackDown dae Raw 2008 Featuring ECW",
       "platform": "NDS",
       "region": "Korea",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Korea). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/WWE%20SmackDown%20dae%20Raw%202008%20featuring%20ECW%20(Korea).png",
-      "website": "https://www.romsgames.net/search/?q=WWE%20SmackDown%20dae%20Raw%202008%20featuring%20ECW"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/WWE%20SmackDown%20dae%20Raw%202008%20Featuring%20ECW%20(Korea).png",
+      "website": "https://www.romsgames.net/search/?q=WWE%20SmackDown%20dae%20Raw%202008%20Featuring%20ECW"
     },
     {
       "id": "wwe-smackdown-dae-raw-2009-featuring-ecw",
@@ -56658,36 +56785,36 @@
     },
     {
       "id": "wwe-smackdown-vs-raw-2008-featuring-ecw",
-      "title": "WWE SmackDown vs Raw 2008 featuring ECW",
+      "title": "WWE SmackDown vs Raw 2008 Featuring ECW",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/WWE%20SmackDown%20vs%20Raw%202008%20featuring%20ECW%20(USA).png",
-      "website": "https://www.romsgames.net/search/?q=WWE%20SmackDown%20vs%20Raw%202008%20featuring%20ECW"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/WWE%20SmackDown%20vs%20Raw%202008%20Featuring%20ECW%20(USA).png",
+      "website": "https://www.romsgames.net/search/?q=WWE%20SmackDown%20vs%20Raw%202008%20Featuring%20ECW"
     },
     {
       "id": "wwe-smackdown-vs-raw-2009-featuring-ecw",
-      "title": "WWE SmackDown vs Raw 2009 featuring ECW",
+      "title": "WWE SmackDown vs Raw 2009 Featuring ECW",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/WWE%20SmackDown%20vs%20Raw%202009%20featuring%20ECW%20(USA)%20(En%2CFr).png",
-      "website": "https://www.romsgames.net/search/?q=WWE%20SmackDown%20vs%20Raw%202009%20featuring%20ECW"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/WWE%20SmackDown%20vs%20Raw%202009%20Featuring%20ECW%20(USA)%20(En%2CFr).png",
+      "website": "https://www.romsgames.net/search/?q=WWE%20SmackDown%20vs%20Raw%202009%20Featuring%20ECW"
     },
     {
       "id": "wwe-smackdown-vs-raw-2010-featuring-ecw",
-      "title": "WWE SmackDown vs Raw 2010 featuring ECW",
+      "title": "WWE SmackDown vs Raw 2010 Featuring ECW",
       "platform": "NDS",
       "region": "USA",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (USA). Add it to your Library, then use Import ROM to link your own cartridge dump.",
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/WWE%20SmackDown%20vs%20Raw%202010%20featuring%20ECW%20(USA)%20(En%2CFr%2CEs).png",
-      "website": "https://www.romsgames.net/search/?q=WWE%20SmackDown%20vs%20Raw%202010%20featuring%20ECW"
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/WWE%20SmackDown%20vs%20Raw%202010%20Featuring%20ECW%20(USA)%20(En%2CFr%2CEs).png",
+      "website": "https://www.romsgames.net/search/?q=WWE%20SmackDown%20vs%20Raw%202010%20Featuring%20ECW"
     },
     {
       "id": "x-men-destiny",
@@ -57539,17 +57666,18 @@
       "website": "https://www.romsgames.net/search/?q=Zaidan%20Houjin%20Nihon%20Kanji%20Nouryoku%20Kentei%20Kyoukai%20Koushiki%20Soft%20-%20200%20Mannin%20no%20Kanken%20-%20Tokoton%20Kanji%20Nou"
     },
     {
-      "id": "zaidan-houjin-nihon-kanji-nouryoku-kentei-kyoukai-koushiki-soft-250-mannin-no-kanken-shin-tokoton-kanji-nou-47-000-jouyou-kanj-2",
+      "id": "zaidan-houjin-nihon-kanji-nouryoku-kentei-kyoukai-koushiki-soft-250-mannin-no-kanken-shin-tokoton-kanji-nou-47-000-jouyou-kanji-",
       "title": "Zaidan Houjin Nihon Kanji Nouryoku Kentei Kyoukai Koushiki Soft - 250 Mannin no Kanken - Shin Tokoton Kanji Nou - 47,000 + Jouyou Kanji Jiten Yoji Jukugo Jiten",
       "platform": "NDS",
       "region": "Japan",
       "gameType": "official",
       "updatedAt": 0,
       "description": "Official Nintendo DS release (Japan). Add it to your Library, then use Import ROM to link your own cartridge dump.",
+      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Zaidan%20Houjin%20Nihon%20Kanji%20Nouryoku%20Kentei%20Kyoukai%20Koushiki%20Soft%20-%20250%20Mannin%20no%20Kanken%20-%20Shin%20Tokoton%20Kanji%20Nou%20-%2047%2C000%20%2B%20Jouyou%20Kanji%20Jiten%20Yoji%20Jukugo%20Jiten%20(Japan).png",
       "website": "https://www.romsgames.net/search/?q=Zaidan%20Houjin%20Nihon%20Kanji%20Nouryoku%20Kentei%20Kyoukai%20Koushiki%20Soft%20-%20250%20Mannin%20no%20Kanken%20-%20Shin%20Tokoton%20Kanji%20Nou%20-%2047%2C000%20%2B%20Jouyou%20Kanji%20Jiten%20Yoji%20Jukugo%20Jiten"
     },
     {
-      "id": "zaidan-houjin-nihon-kanji-nouryoku-kentei-kyoukai-koushiki-soft-250-mannin-no-kanken-shin-tokoton-kanji-nou-47-000-jouyou-kanji-",
+      "id": "zaidan-houjin-nihon-kanji-nouryoku-kentei-kyoukai-koushiki-soft-250-mannin-no-kanken-shin-tokoton-kanji-nou-47-000-jouyou-kanj-2",
       "title": "Zaidan Houjin Nihon Kanji Nouryoku Kentei Kyoukai Koushiki Soft - 250 Mannin no Kanken - Shin Tokoton Kanji Nou - 47,000 + Jouyou Kanji Jiten, Yoji Jukugo Jiten",
       "platform": "NDS",
       "region": "Japan",

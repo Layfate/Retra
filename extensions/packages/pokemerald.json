@@ -4,18 +4,6 @@
   "versionCode": 1,
   "sources": [
     {
-      "id": "pokemerald-gba",
-      "name": "PokéMerald GBA",
-      "platforms": [
-        "GBA"
-      ],
-      "latest": true,
-      "catalogUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemerald-gba.json",
-      "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemerald.png",
-      "website": "https://pokemerald.com/",
-      "searchUrl": "https://pokemerald.com/?s={query}"
-    },
-    {
       "id": "pokemerald-gbc",
       "name": "PokéMerald GBC",
       "platforms": [
@@ -23,6 +11,18 @@
       ],
       "latest": true,
       "catalogUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemerald-gbc.json",
+      "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemerald.png",
+      "website": "https://pokemerald.com/",
+      "searchUrl": "https://pokemerald.com/?s={query}"
+    },
+    {
+      "id": "pokemerald-gba",
+      "name": "PokéMerald GBA",
+      "platforms": [
+        "GBA"
+      ],
+      "latest": true,
+      "catalogUrl": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemerald-gba.json",
       "icon": "https://raw.githubusercontent.com/Layfate/Retra/main/extensions/sources/pokemerald.png",
       "website": "https://pokemerald.com/",
       "searchUrl": "https://pokemerald.com/?s={query}"

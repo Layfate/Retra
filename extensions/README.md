@@ -10,7 +10,7 @@ https://raw.githubusercontent.com/Layfate/Retra/main/extensions/index.json
 
 Each website is its own extension. Install the ones you want under **Browse → Extensions**; their GB, GBC and GBA sources then appear in **Sources**, where you can open and search them. Sites with Nintendo DS games also have a separate **DS** extension (for example *PokéHarbor DS*), which needs a Retra version with Nintendo DS support.
 
-- **FE Universe**: GBA: 252 ROM hacks with cover art, plus website search and downloads into Library
+- **FE Universe**: GBA: 253 ROM hacks with cover art, plus website search and downloads into Library
 - **GameBrew**: GBA: 81 ROM hacks with cover art, plus website search and downloads into Library
 - **Hackdex**: GB, GBC, GBA: website source, searched and downloaded in Retra's in-app browser
 - **Operation iDroid**: GBC, GBA: 109 ROM hacks with cover art, plus website search and downloads into Library
@@ -26,8 +26,8 @@ Each website is its own extension. Install the ones you want under **Browse → 
 - **PokeMundo DS**: NDS: 30 ROM hacks with cover art, plus website search and downloads into Library
 - **RHDI**: GB, GBC, GBA: website source, searched and downloaded in Retra's in-app browser
 - **Romhacking.net**: GB, GBC, GBA: website source, searched and downloaded in Retra's in-app browser
-- **Roms Games**: GB, GBC, GBA: official releases (No-Intro) with box art, 4,641 games; each opens a title search on the website
-- **Roms Games DS**: NDS: official releases (No-Intro) with box art, 5,301 games; each opens a title search on the website
+- **Roms Games**: GB, GBC, GBA: official releases (No-Intro) with box art, 4,642 games; each opens a title search on the website
+- **Roms Games DS**: NDS: official releases (No-Intro) with box art, 5,305 games; each opens a title search on the website
 
 These extensions replace the former all-in-one Retra Sources extension. Retra removes Retra Sources after the repository refreshes; games you added to Library keep working, and pinned sources stay pinned once you install their website again.
 
